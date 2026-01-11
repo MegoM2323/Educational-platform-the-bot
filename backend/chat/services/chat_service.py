@@ -121,9 +121,7 @@ class ChatService:
                 .prefetch_related(
                     Prefetch(
                         "participants",
-                        queryset=ChatParticipant.objects.select_related("user").exclude(
-                            user=user
-                        ),
+                        queryset=ChatParticipant.objects.select_related("user"),
                     ),
                     Prefetch(
                         "messages",

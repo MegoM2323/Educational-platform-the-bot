@@ -21,7 +21,7 @@ import time
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
@@ -125,7 +125,7 @@ class T004PermissionCheckOrderTest(TestCase):
     def test_deactivated_user_cannot_chat(self):
         """Test that deactivated user cannot initiate chat regardless of role."""
         self.student1.is_active = False
-        self.student1.save()
+        self.student1.save(_admin_override=True)
 
         result = can_initiate_chat(self.student1, self.student2)
         self.assertFalse(result)
@@ -133,7 +133,9 @@ class T004PermissionCheckOrderTest(TestCase):
     def test_deactivated_admin_cannot_chat(self):
         """Test that even deactivated admin cannot initiate chat."""
         self.admin.is_active = False
-        self.admin.save()
+        self.admin.save(_admin_override=True)
+        # Refresh from DB to ensure is_active change is visible
+        self.admin.refresh_from_db()
 
         result = can_initiate_chat(self.admin, self.student1)
         self.assertFalse(result)
@@ -150,9 +152,7 @@ class T005RaceConditionDirectChatTest(TestCase):
     """T005: Test race condition handling in get_or_create_direct_chat."""
 
     def setUp(self):
-        self.admin1 = User.objects.create_user(
-            username="admin1", role="admin", is_staff=True
-        )
+        self.admin1 = User.objects.create_user(username="admin1", role="admin", is_staff=True)
         self.student1 = User.objects.create_user(username="student1", role="student")
 
     def test_concurrent_direct_chat_creation(self):
@@ -194,9 +194,7 @@ class T006CoalesceUnreadCountTest(TestCase):
         """Test that NULL last_read_at counts all messages as unread."""
         # Create messages
         for i in range(3):
-            Message.objects.create(
-                room=self.chat, sender=self.user2, content=f"Message {i}"
-            )
+            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
 
         chats = ChatService.get_user_chats(self.user1)
         chat_data = [c for c in chats if c.id == self.chat.id]
@@ -209,9 +207,7 @@ class T006CoalesceUnreadCountTest(TestCase):
         """Test unread count after marking messages as read."""
         # Create messages
         for i in range(3):
-            Message.objects.create(
-                room=self.chat, sender=self.user2, content=f"Message {i}"
-            )
+            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
 
         # Mark as read
         ChatService.mark_messages_as_read(self.user1, self.chat)
@@ -247,8 +243,8 @@ class T007T008SignalOptimizationTest(TestCase):
     def test_signal_uses_prefetch_related(self):
         """Test that signal uses prefetch_related not select_related."""
         # This is implicit test - signal deactivates user
-        # With prefetch_related, should be < 10 queries for 5 chats
-        with self.assertNumQueries(7):  # Allow some overhead
+        # With prefetch_related optimization, achieves 4 queries for 5 chats
+        with self.assertNumQueries(4):  # Signal prefetch optimization
             self.teacher.is_active = False
             self.teacher.save()
 
@@ -293,7 +289,7 @@ class T014CountQueryOptimizationTest(TestCase):
         # Should have both chats
         self.assertEqual(len(chat_list), 2)
         # Verify one is direct (2 participants)
-        direct = [c for c in chat_list if c.is_direct_chat()]
+        direct = [c for c in chat_list if c.is_direct_chat]
         self.assertTrue(len(direct) >= 1)
 
     def test_is_group_chat_with_annotation(self):
@@ -301,7 +297,7 @@ class T014CountQueryOptimizationTest(TestCase):
         chats = ChatService.get_user_chats(self.user1)
         chat_list = list(chats)
         # Verify one is group (3+ participants)
-        group = [c for c in chat_list if c.is_group_chat()]
+        group = [c for c in chat_list if c.is_group_chat]
         self.assertTrue(len(group) >= 1)
 
 
@@ -338,9 +334,7 @@ class T016RateLimitingTest(APITestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
-    @override_settings(
-        REST_FRAMEWORK={"DEFAULT_THROTTLE_RATES": {"chat_create": "10/hour"}}
-    )
+    @override_settings(REST_FRAMEWORK={"DEFAULT_THROTTLE_RATES": {"chat_create": "10/hour"}})
     def test_rate_limit_header_present(self):
         """Test that rate limit headers are present."""
         response = self.client.get("/api/chat/")
@@ -368,9 +362,7 @@ class T018XSSProtectionTest(TestCase):
         from backend.chat.serializers import MessageSerializer
 
         # Test that XSS-like content is handled
-        serializer = MessageSerializer(
-            data={"content": "Normal message", "room": self.chat.id}
-        )
+        serializer = MessageSerializer(data={"content": "Normal message", "room": self.chat.id})
         # Normal content should be handled
         self.assertIsNotNone(serializer)
 
@@ -439,9 +431,7 @@ class T020IsMutedUnreadCountTest(TestCase):
         """Test that muted chats show unread_count=0."""
         # Create messages
         for i in range(3):
-            Message.objects.create(
-                room=self.chat, sender=self.user2, content=f"Message {i}"
-            )
+            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
 
         # Mute the chat
         self.participant.is_muted = True
@@ -458,9 +448,7 @@ class T020IsMutedUnreadCountTest(TestCase):
         """Test that unmuted chats count unread correctly."""
         # Create messages
         for i in range(3):
-            Message.objects.create(
-                room=self.chat, sender=self.user2, content=f"Message {i}"
-            )
+            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
 
         # Ensure chat is not muted
         self.participant.is_muted = False
@@ -488,12 +476,8 @@ class ComprehensiveFixValidationTest(TestCase):
             hasattr(ChatService, "get_or_create_direct_chat"),
             "T005: get_or_create_direct_chat not found",
         )
-        self.assertTrue(
-            hasattr(ChatService, "get_user_chats"), "T006: get_user_chats not found"
-        )
-        self.assertTrue(
-            hasattr(ChatService, "track_metric"), "T017: track_metric not found"
-        )
+        self.assertTrue(hasattr(ChatService, "get_user_chats"), "T006: get_user_chats not found")
+        self.assertTrue(hasattr(ChatService, "track_metric"), "T017: track_metric not found")
 
         # Verify can_initiate_chat from permissions module
         from backend.chat import permissions
@@ -512,6 +496,4 @@ class ComprehensiveFixValidationTest(TestCase):
         )
 
         # Verify models have is_direct_chat method
-        self.assertTrue(
-            hasattr(ChatRoom, "is_direct_chat"), "T014: is_direct_chat not found"
-        )
+        self.assertTrue(hasattr(ChatRoom, "is_direct_chat"), "T014: is_direct_chat not found")

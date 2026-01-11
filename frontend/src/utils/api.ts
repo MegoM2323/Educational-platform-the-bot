@@ -791,17 +791,13 @@ export class ApiClient {
 
 /**
  * Default API client instance
- * Uses unified client's base URL configuration
+ * Uses RELATIVE path for API requests (works on all domains)
  */
 const API_BASE_URL = (() => {
   if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_DJANGO_API_URL) {
     return import.meta.env.VITE_DJANGO_API_URL;
   }
-  if (typeof window !== 'undefined') {
-    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-    return `${protocol}//${window.location.host}/api`;
-  }
-  return 'http://localhost:8003/api';
+  return '/api'; // RELATIVE path - works on any domain
 })();
 
 export const apiClient = new ApiClient({

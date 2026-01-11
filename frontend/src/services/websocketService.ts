@@ -851,7 +851,8 @@ export class WebSocketService {
 
 /**
  * Gets base WebSocket URL (without specific path like /chat/XXX/)
- * This consolidates the URL detection logic (no duplication)
+ * Uses RELATIVE path for WebSocket (works on all domains and protocols)
+ * Browser auto-converts: http->ws, https->wss
  */
 export function getWebSocketBaseUrl(): string {
   // Priority 1: Environment variable
@@ -866,20 +867,9 @@ export function getWebSocketBaseUrl(): string {
     return url;
   }
 
-  // Priority 2: Auto-detect from current location
-  if (typeof window !== "undefined") {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const url = `${protocol}//${window.location.host}/ws`;
-    logger.debug(
-      "[WebSocket Config] Using auto-detected base URL from window.location:",
-      url,
-    );
-    return url;
-  }
-
-  // Fallback 3: SSR or build-time only
-  logger.debug("[WebSocket Config] Using fallback base URL (SSR/build-time)");
-  return "ws://localhost:8000/ws";
+  // Priority 2: Use RELATIVE path (browser auto-detects protocol + host)
+  logger.debug("[WebSocket Config] Using relative WebSocket path /ws");
+  return "/ws";
 }
 
 // Initialize with a placeholder URL - actual URL will be provided when connecting

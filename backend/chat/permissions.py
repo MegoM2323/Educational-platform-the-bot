@@ -112,6 +112,20 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     """
     cache_key = _get_permission_cache_key(user1.id, user2.id)
 
+    # SECURITY: is_active checked FIRST before cache (fail-safe for deactivation)
+    # Refresh from DB to ensure we have current state (handles Django TestCase transactional issues)
+    from accounts.models import User
+
+    user1_fresh = User.objects.get(pk=user1.id)
+    user2_fresh = User.objects.get(pk=user2.id)
+
+    # Even if cached result is True, deactivated users must be denied immediately
+    if not user1_fresh.is_active or not user2_fresh.is_active:
+        logger.debug(
+            f"[can_initiate_chat] Denied: user not active (u1={user1_fresh.is_active}, u2={user2_fresh.is_active})"
+        )
+        return False
+
     try:
         result = cache.get(cache_key)
         if result is not None:
@@ -123,12 +137,9 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
         )
 
     try:
-        # SECURITY: is_active checked FIRST before role checks to prevent deactivated user exploit
-        # Deactivated users must be denied immediately, regardless of their role
-        if not user1.is_active or not user2.is_active:
-            result = False
+        # Both users are active - proceed with role checks
         # SECURITY: Check blocking BEFORE role checks to prevent blocked user communication
-        elif _is_user_blocked(user1, user2):
+        if _is_user_blocked(user1, user2):
             result = False
         # Both users are active and not blocked - safe to proceed with role checks
         elif user1.role == "admin" or user2.role == "admin":
@@ -162,9 +173,7 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     return result
 
 
-def _check_student_can_chat_with(
-    student: "User", other: "User", other_role: str
-) -> bool:
+def _check_student_can_chat_with(student: "User", other: "User", other_role: str) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "student":
         return False
@@ -193,9 +202,7 @@ def _check_student_can_chat_with(
     return False
 
 
-def _check_teacher_can_chat_with(
-    teacher: "User", other: "User", other_role: str
-) -> bool:
+def _check_teacher_can_chat_with(teacher: "User", other: "User", other_role: str) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "teacher":
         return False

@@ -14,15 +14,18 @@ import type { ParentDashboard } from './dashboard';
 /**
  * Frontend Environment Configuration
  *
- * URL Detection Precedence:
- * 1. Environment variable (VITE_DJANGO_API_URL for API, VITE_WEBSOCKET_URL for WebSocket)
- * 2. Auto-detection from window.location (production-friendly)
- * 3. Fallback to localhost (SSR/build-time only)
+ * URL Strategy (CORRECTED - Relative Paths):
+ * Uses RELATIVE paths for API and WebSocket instead of absolute URLs.
+ * This avoids DNS resolution issues and works correctly on all domains.
+ *
+ * Path Mapping:
+ * - API: /api (relative path - browser auto-detects protocol + host)
+ * - WebSocket: /ws (relative path - auto-converts to wss/ws based on http/https)
  *
  * Environment Setup:
- * - Development: Set VITE_DJANGO_API_URL=http://localhost:8003/api in .env.local
- * - Production: Auto-detects from window.location (https://the-bot.ru → https://the-bot.ru/api)
- * - Override WebSocket: Set VITE_WEBSOCKET_URL in .env (optional, auto-detected if not set)
+ * - Development: Uses relative paths automatically (http://localhost:5173 + /api = http://localhost:5173/api)
+ * - Production: Uses relative paths automatically (https://the-bot.ru + /api = https://the-bot.ru/api)
+ * - Override (if needed): Set VITE_DJANGO_API_URL (must be RELATIVE or full URL)
  */
 
 function getApiUrl(): string {
@@ -38,17 +41,9 @@ function getApiUrl(): string {
     return url;
   }
 
-  // Priority 2: Auto-detect from current location (production-friendly)
-  if (typeof window !== 'undefined') {
-    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-    const url = `${protocol}//${window.location.host}/api`;
-    logger.info('[Config] Using auto-detected API URL from window.location:', url);
-    return url;
-  }
-
-  // Fallback 3: SSR or build-time only (should not be used in browser)
-  logger.info('[Config] Using fallback API URL (SSR/build-time)');
-  return 'http://localhost:8003/api';
+  // Priority 2: Use RELATIVE path (works on all domains automatically)
+  logger.info('[Config] Using relative API path /api');
+  return '/api';
 }
 
 function getWebSocketUrl(): string {
@@ -60,17 +55,9 @@ function getWebSocketUrl(): string {
     return url;
   }
 
-  // Priority 2: Auto-detect from current location (production-friendly)
-  if (typeof window !== 'undefined') {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${window.location.host}/ws`;
-    logger.info('[Config] Using auto-detected WebSocket URL from window.location:', url);
-    return url;
-  }
-
-  // Fallback 3: SSR or build-time only (should not be used in browser)
-  logger.info('[Config] Using fallback WebSocket URL (SSR/build-time)');
-  return 'ws://localhost:8003/ws';
+  // Priority 2: Use RELATIVE path (browser auto-converts http->ws, https->wss)
+  logger.info('[Config] Using relative WebSocket path /ws');
+  return '/ws';
 }
 
 const API_BASE_URL = getApiUrl();

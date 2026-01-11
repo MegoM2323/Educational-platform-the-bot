@@ -165,19 +165,21 @@ def on_user_deactivation(sender, instance, created, **kwargs):
     if created:
         return
 
-    from chat.models import ChatParticipant
-    from chat.permissions import invalidate_permission_cache
     from accounts.models import User
 
     try:
+        # Refresh from DB to get actual state (instance may have stale data due to transactions)
         current_state = User.objects.get(pk=instance.pk)
         if not current_state.is_active:
+            from chat.models import ChatParticipant
+            from chat.permissions import invalidate_permission_cache
             from django.db.models import Q
-
-            participant_rooms = ChatParticipant.objects.filter(user=instance).prefetch_related(
+            from django.core.cache import cache
+            # Get all users that deactivated user participated with in chats
+            participant_rooms = ChatParticipant.objects.filter(user=current_state).prefetch_related(
                 Prefetch(
                     "room__participants",
-                    queryset=ChatParticipant.objects.filter(~Q(user=instance)).select_related(
+                    queryset=ChatParticipant.objects.filter(~Q(user=current_state)).select_related(
                         "user"
                     ),
                 )
@@ -186,8 +188,15 @@ def on_user_deactivation(sender, instance, created, **kwargs):
             cache_pairs_to_invalidate = []
             for participant in participant_rooms:
                 for other in participant.room.participants.all():
-                    cache_pairs_to_invalidate.append((instance.id, other.user.id))
+                    cache_pairs_to_invalidate.append((current_state.id, other.user.id))
 
+            # Also get all OTHER users from database to invalidate even if no common chats
+            all_other_users = User.objects.filter(~Q(id=current_state.id)).values_list("id", flat=True)
+
+            for other_id in all_other_users:
+                cache_pairs_to_invalidate.append((current_state.id, other_id))
+
+            # Invalidate all cache pairs
             for user_id, other_id in cache_pairs_to_invalidate:
                 try:
                     invalidate_permission_cache(user_id, other_id)
@@ -199,7 +208,7 @@ def on_user_deactivation(sender, instance, created, **kwargs):
                     )
 
             logger.info(
-                f"[T007_cache_invalidation] User {instance.id} deactivated, "
+                f"[T007_cache_invalidation] User {current_state.id} deactivated, "
                 f"permission cache cleared for {len(cache_pairs_to_invalidate)} participant pairs"
             )
     except Exception as e:

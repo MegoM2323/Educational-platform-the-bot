@@ -257,7 +257,7 @@ class ChatServiceTestCase(TestCase):
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
-        self.assertTrue(chat.is_direct_chat())
+        self.assertTrue(chat.is_direct_chat)
 
     def test_is_group_chat(self):
         """Проверка является ли чат групповым"""
@@ -266,8 +266,8 @@ class ChatServiceTestCase(TestCase):
         ChatParticipant.objects.create(room=chat, user=self.student2)
         ChatParticipant.objects.create(room=chat, user=self.teacher)
 
-        self.assertFalse(chat.is_direct_chat())
-        self.assertTrue(chat.is_group_chat())
+        self.assertFalse(chat.is_direct_chat)
+        self.assertTrue(chat.is_group_chat)
 
 
 class ChatServiceDirectChatTestCase(TestCase):

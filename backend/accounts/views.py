@@ -4,6 +4,7 @@ from rest_framework.decorators import (
     api_view,
     permission_classes,
     authentication_classes,
+    throttle_classes,
 )
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
@@ -15,11 +16,13 @@ from django.contrib.auth.hashers import make_password, check_password
 from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
 from django.db import IntegrityError, transaction
+from .exceptions import generate_error_id, build_error_response, safe_log_error
 
 logger = logging.getLogger(__name__)
 
 from .models import User, StudentProfile, TeacherProfile, TutorProfile, ParentProfile
 from .permissions import IsActiveUser
+from config.throttling import PasswordResetThrottle
 from .serializers import (
     UserLoginSerializer,
     UserSerializer,
@@ -246,34 +249,22 @@ def login_view(request):
                 }
             )
         except Exception as token_error:
-            import traceback
-
-            logger.error(
-                f"[login] Token creation error - email: {user.email}, "
-                f"ip: {ip_address}, error: {str(token_error)}, "
-                f"timestamp: {timestamp}"
+            error_id = generate_error_id()
+            safe_log_error(
+                "login",
+                error_id,
+                token_error,
+                user_id=user.id,
+                extra_info={"ip_address": ip_address},
             )
-            logger.error(f"[login] Traceback: {traceback.format_exc()}")
-            return Response(
-                {
-                    "success": False,
-                    "error": "Ошибка при создании токена аутентификации",
-                },
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+            response_data = build_error_response(error_id, token_error)
+            return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     except Exception as e:
-        import traceback
-
-        logger.error(
-            f"[login] Unexpected error - ip: {ip_address}, "
-            f"error: {str(e)}, timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-        )
-        logger.error(f"[login] Traceback: {traceback.format_exc()}")
-        return Response(
-            {"success": False, "error": f"Ошибка сервера: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+        error_id = generate_error_id()
+        safe_log_error("login", error_id, e, extra_info={"ip_address": ip_address})
+        response_data = build_error_response(error_id, e)
+        return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["POST"])
@@ -385,11 +376,10 @@ def refresh_token_view(request):
         )
 
     except Exception as e:
-        logger.error(f"[refresh_token] Error: {str(e)}", exc_info=True)
-        return Response(
-            {"success": False, "error": f"Ошибка обновления токена: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+        error_id = generate_error_id()
+        safe_log_error("refresh_token", error_id, e, user_id=request.user.id)
+        response_data = build_error_response(error_id, e)
+        return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["GET"])
@@ -463,11 +453,10 @@ def session_status(request):
         )
 
     except Exception as e:
-        logger.error(f"[session_status] Error: {str(e)}", exc_info=True)
-        return Response(
-            {"success": False, "error": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+        error_id = generate_error_id()
+        safe_log_error("session_status", error_id, e, user_id=request.user.id)
+        response_data = build_error_response(error_id, e)
+        return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["GET"])
@@ -605,16 +594,16 @@ def update_profile(request):
             }
         )
     except Exception as e:
-        logger.error(f"[update_profile] Error for user {user.id}: {str(e)}", exc_info=True)
-        return Response(
-            {"success": False, "error": "Ошибка при обновлении профиля"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+        error_id = generate_error_id()
+        safe_log_error("update_profile", error_id, e, user_id=user.id)
+        response_data = build_error_response(error_id, e)
+        return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @authentication_classes([TokenAuthentication, SessionAuthentication])
+@throttle_classes([PasswordResetThrottle])
 def change_password(request):
     """
     Смена пароля
@@ -937,15 +926,15 @@ class CurrentUserProfileView(APIView):
             )
 
         except Exception as e:
-            logger.error(f"[CurrentUserProfileView] Критическая ошибка: {str(e)}")
-            return Response(
-                {
-                    "data": None,
-                    "message": "Ошибка при получении профиля",
-                    "errors": str(e),
-                },
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            error_id = generate_error_id()
+            safe_log_error(
+                "CurrentUserProfileView.get",
+                error_id,
+                e,
+                user_id=request.user.id if request.user.is_authenticated else None,
             )
+            response_data = build_error_response(error_id, e)
+            return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def patch(self, request):
         """
@@ -1129,14 +1118,10 @@ class CurrentUserProfileView(APIView):
                     )
 
         except Exception as e:
-            logger.error(
-                f"[CurrentUserProfileView.patch] Error for user {user.id}: {str(e)}",
-                exc_info=True,
-            )
-            return Response(
-                {"error": "Ошибка при обновлении профиля"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+            error_id = generate_error_id()
+            safe_log_error("CurrentUserProfileView.patch", error_id, e, user_id=user.id)
+            response_data = build_error_response(error_id, e)
+            return Response(response_data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         # Возвращаем обновленные данные
         user.refresh_from_db()
@@ -1295,11 +1280,11 @@ def export_status(request, job_id: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except Exception as e:
-        logger.error(f"[export_status] Error retrieving job metadata: {e}", exc_info=True)
-        return Response(
-            {"error": "Export job not found"},
-            status=status.HTTP_404_NOT_FOUND,
-        )
+        error_id = generate_error_id()
+        safe_log_error("export_status", error_id, e, user_id=request.user.id)
+        response_data = build_error_response(error_id, e)
+        response_data["error"] = "Export job not found"
+        return Response(response_data, status=status.HTTP_404_NOT_FOUND)
 
     task = AsyncResult(job_id)
 
@@ -1413,11 +1398,11 @@ def download_export(request, token: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except (ValueError, TypeError) as e:
-        logger.error(f"[download_export] Invalid timestamp format: {timestamp}, error: {e}")
-        return Response(
-            {"error": "Invalid timestamp format"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        error_id = generate_error_id()
+        safe_log_error("download_export", error_id, e, user_id=request.user.id)
+        response_data = build_error_response(error_id, e)
+        response_data["error"] = "Invalid timestamp format"
+        return Response(response_data, status=status.HTTP_400_BAD_REQUEST)
 
     # Verify token
     if not ExportTokenGenerator.verify(request.user.id, filename, token, timestamp):
@@ -1438,11 +1423,11 @@ def download_export(request, token: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except Exception as e:
-        logger.error(f"[download_export] Error checking export metadata: {e}", exc_info=True)
-        return Response(
-            {"error": "File not found"},
-            status=status.HTTP_404_NOT_FOUND,
-        )
+        error_id = generate_error_id()
+        safe_log_error("download_export", error_id, e, user_id=request.user.id)
+        response_data = build_error_response(error_id, e)
+        response_data["error"] = "File not found"
+        return Response(response_data, status=status.HTTP_404_NOT_FOUND)
 
     # Check file exists
     if not default_storage.exists(file_path):

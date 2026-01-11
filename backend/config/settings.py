@@ -314,6 +314,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "accounts.middleware.ExceptionHandlerMiddleware",
     # DISABLED FOR TESTING - causing issues
     # 'config.middleware.session_refresh_middleware.SessionRefreshMiddleware',
     # 'config.middleware.session_refresh_middleware.CSRFTokenRefreshMiddleware',
@@ -752,6 +753,7 @@ REST_FRAMEWORK = {
         "assignment_submission": "10/h",  # Assignment submissions: 10 per hour per user
         "report_generation": "10/h",  # Report generation: 10 per hour per user
         "admin_endpoint": "1000/h",  # Admin endpoints: 1000 per hour per admin
+        "password_reset": "5/h",  # Password reset: 5 per hour per user
     },
 }
 

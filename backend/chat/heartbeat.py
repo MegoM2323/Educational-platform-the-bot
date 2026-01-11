@@ -25,12 +25,22 @@ class HeartbeatManager:
         self.max_failures = max_failures
         self._task = None
         self._failures = 0
+        self._start_lock = asyncio.Lock()
 
     async def start(self):
-        """Start heartbeat task"""
-        if self._task is not None:
-            raise RuntimeError("Heartbeat already started - call stop() first")
-        self._task = asyncio.create_task(self._send_heartbeat())
+        """Start heartbeat task with double-start protection
+
+        Uses asyncio.Lock to serialize concurrent start() calls.
+        Multiple concurrent calls safely return without creating duplicate tasks.
+        """
+        async with self._start_lock:
+            if self._task is not None and not self._task.done():
+                return
+
+            if self._task is not None:
+                self._task = None
+
+            self._task = asyncio.create_task(self._send_heartbeat())
 
     async def stop(self):
         """Stop heartbeat task gracefully"""

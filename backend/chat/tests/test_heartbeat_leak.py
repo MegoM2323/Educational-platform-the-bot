@@ -28,20 +28,24 @@ class MockConsumer:
 
 
 class HeartbeatDuplicateTaskTest(TestCase):
-    """Test that start() cannot be called twice without stop()"""
+    """Test that start() is idempotent and handles concurrent calls"""
 
     def setUp(self):
         self.consumer = MockConsumer()
         self.manager = HeartbeatManager(self.consumer, interval=0.1)
 
-    def test_start_raises_on_duplicate(self):
-        """Test that calling start() twice raises RuntimeError"""
+    def test_start_is_idempotent(self):
+        """Test that calling start() twice returns without creating new task"""
 
         async def run_test():
             await self.manager.start()
-            with self.assertRaises(RuntimeError) as ctx:
-                await self.manager.start()
-            self.assertIn("already started", str(ctx.exception))
+            first_task = self.manager._task
+            await asyncio.sleep(0.05)
+
+            await self.manager.start()
+            second_task = self.manager._task
+
+            self.assertIs(first_task, second_task)
             await self.manager.stop()
 
         asyncio.run(run_test())

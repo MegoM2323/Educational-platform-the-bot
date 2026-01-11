@@ -16,13 +16,18 @@ source "$LIB_DIR/shared.sh"
 # Validate required variables
 validate_required_vars PROD_SERVER SERVICES DEPLOY_LOG
 
+# Convert SERVICES string to array if needed
+if [[ ! "${SERVICES[@]}" =~ ^[\[/ ]]; then
+    read -ra SERVICES <<< "$SERVICES"
+fi
+
 # ===== SERVICE RESTART =====
 
 log_info "Starting service restart phase..."
 
 if [ "${DRY_RUN:-false}" = true ]; then
     log_info "[DRY-RUN] Would restart services:"
-    for service in $SERVICES; do
+    for service in "${SERVICES[@]}"; do
         log_info "  - $service"
     done
     exit 0
@@ -30,7 +35,7 @@ fi
 
 # Restart each service
 failed=false
-for service in $SERVICES; do
+for service in "${SERVICES[@]}"; do
     log_info "Restarting service: $service"
 
     if ! restart_service "$service"; then

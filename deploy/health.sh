@@ -16,6 +16,11 @@ source "$LIB_DIR/shared.sh"
 # Validate required variables
 validate_required_vars PROD_SERVER SERVICES DEPLOY_LOG
 
+# Convert SERVICES string to array if needed
+if [[ ! "${SERVICES[@]}" =~ ^[\[/ ]]; then
+    read -ra SERVICES <<< "$SERVICES"
+fi
+
 # ===== HEALTH CHECKS =====
 
 log_info "Starting health check phase..."
@@ -32,7 +37,7 @@ failed=false
 
 # Check each service status
 log_info "Checking service statuses..."
-for service in $SERVICES; do
+for service in "${SERVICES[@]}"; do
     if check_service_status "$service"; then
         log_success "Service active: $service"
     else

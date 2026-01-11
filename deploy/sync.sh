@@ -60,7 +60,7 @@ EXCLUSIONS=(
 
 # Sync backend code
 log_info "Syncing backend code..."
-if ! rsync $RSYNC_OPTS "${EXCLUSIONS[@]}" "$LOCAL_ROOT/backend/" "${PROD_SERVER}:${PROD_HOME}/backend/" > /dev/null 2>&1; then
+if ! rsync $RSYNC_OPTS "${EXCLUSIONS[@]}" "$LOCAL_ROOT/backend/" "${PROD_SERVER}:${PROD_HOME}/backend/" >/dev/null 2>&1; then
     log_error "Backend code sync failed"
     exit 1
 fi
@@ -68,7 +68,7 @@ log_success "Backend code synced"
 
 # Sync scripts
 log_info "Syncing scripts..."
-if ! rsync $RSYNC_OPTS --exclude='__pycache__' --exclude='*.pyc' "$LOCAL_ROOT/scripts/" "${PROD_SERVER}:${PROD_HOME}/scripts/" > /dev/null 2>&1; then
+if ! rsync $RSYNC_OPTS --exclude='__pycache__' --exclude='*.pyc' "$LOCAL_ROOT/scripts/" "${PROD_SERVER}:${PROD_HOME}/scripts/" >/dev/null 2>&1; then
     log_error "Scripts sync failed"
     exit 1
 fi
@@ -77,7 +77,7 @@ log_success "Scripts synced"
 # Sync frontend (if not skipped)
 if [ "${SKIP_FRONTEND:-false}" = false ]; then
     log_info "Syncing frontend code..."
-    if ! rsync $RSYNC_OPTS --exclude='dist' "$LOCAL_ROOT/frontend/" "${PROD_SERVER}:${PROD_HOME}/frontend/" > /dev/null 2>&1; then
+    if ! rsync $RSYNC_OPTS --exclude='dist' "$LOCAL_ROOT/frontend/" "${PROD_SERVER}:${PROD_HOME}/frontend/" >/dev/null 2>&1; then
         log_error "Frontend code sync failed"
         exit 1
     fi

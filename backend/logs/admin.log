@@ -1790,3 +1790,8 @@
 [INFO] 2026-01-11 07:42:29 accounts.staff_views - [UserManagementView.post] User teacher_+79991234567@test.com (role=teacher) created successfully
 [INFO] 2026-01-11 07:42:29 accounts.staff_views - [UserManagementView.post] User teacher_+1234567890@test.com (role=teacher) created successfully
 [INFO] 2026-01-11 07:42:29 accounts.staff_views - [UserManagementView.post] User teacher_9991234567@test.com (role=teacher) created successfully
+[INFO] 2026-01-11 07:43:48 accounts.staff_views - [UserManagementView.post] User teacher_minimal@test.com (role=teacher) created successfully
+[INFO] 2026-01-11 07:43:48 accounts.staff_views - [UserManagementView.post] User teacher_staff@test.com (role=teacher) created successfully
+[INFO] 2026-01-11 07:43:49 accounts.staff_views - [UserManagementView.post] User teacher_+79991234567@test.com (role=teacher) created successfully
+[INFO] 2026-01-11 07:43:49 accounts.staff_views - [UserManagementView.post] User teacher_+1234567890@test.com (role=teacher) created successfully
+[INFO] 2026-01-11 07:43:50 accounts.staff_views - [UserManagementView.post] User teacher_9991234567@test.com (role=teacher) created successfully

@@ -66,6 +66,10 @@ class StudentFactory(DjangoModelFactory):
         if password:
             obj.set_password(password)
             obj.save(update_fields=["password"])
+
+        from accounts.models import StudentProfile
+        StudentProfile.objects.get_or_create(user=obj)
+
         return obj
 
 
@@ -161,6 +165,10 @@ class ParentFactory(DjangoModelFactory):
         if password:
             obj.set_password(password)
             obj.save(update_fields=["password"])
+
+        from accounts.models import ParentProfile
+        ParentProfile.objects.get_or_create(user=obj)
+
         return obj
 
 

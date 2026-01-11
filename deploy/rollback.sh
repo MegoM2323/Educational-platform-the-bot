@@ -261,10 +261,9 @@ REMOTE_ROLLBACK
 )
 
     # Execute rollback script on remote server
-    if ! ssh "$PROD_SERVER" /bin/bash << EXEC_ROLLBACK 2>&1 | tee -a "${DEPLOY_LOG:-/tmp/rollback.log}"
-$ROLLBACK_SCRIPT
-EXEC_ROLLBACK "$PROD_HOME" "$PROD_USER" "$BACKEND_BACKUP" "$FRONTEND_BACKUP" "$DB_BACKUP" "$BACKUP_TIMESTAMP"
-EXEC_ROLLBACK
+    if ! ssh "$PROD_SERVER" /bin/bash << EOFROLLBACK 2>&1 | tee -a "${DEPLOY_LOG:-/tmp/rollback.log}"
+$ROLLBACK_SCRIPT "$PROD_HOME" "$PROD_USER" "$BACKEND_BACKUP" "$FRONTEND_BACKUP" "$DB_BACKUP" "$BACKUP_TIMESTAMP"
+EOFROLLBACK
     then
         error "Rollback execution failed"
         return 1

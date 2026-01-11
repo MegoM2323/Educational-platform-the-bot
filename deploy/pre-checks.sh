@@ -21,6 +21,11 @@ source "$LIB_DIR/shared.sh"
 # Validate required variables
 validate_required_vars PROD_SERVER PROD_HOME DEPLOY_LOG
 
+# Convert SERVICES string to array if needed
+if [[ -n "${SERVICES:-}" ]] && [[ ! "${SERVICES[@]}" =~ ^[\[/ ]]; then
+    read -ra SERVICES <<< "$SERVICES"
+fi
+
 # ===== CHECKS =====
 
 log_info "Running pre-deployment checks..."
@@ -39,8 +44,8 @@ fi
 
 # Check systemd services exist
 log_info "Checking systemd services..."
-for service in $SERVICES; do
-    if ssh "${PROD_SERVER}" "systemctl list-unit-files | grep -q '$service'" 2>/dev/null; then
+for service in "${SERVICES[@]}"; do
+    if ssh "${PROD_SERVER}" "systemctl list-unit-files | grep -q \"$service\"" 2>/dev/null; then
         log_success "Service exists: $service"
     else
         log_warning "Service not found: $service (will be created during deployment)"

@@ -9,9 +9,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Cache TTL for permission checks: 60 seconds balances fresh permissions
-# (enrollment changes reflected within 1 minute) vs reduced database query load
-PERMISSION_CACHE_TTL = 60
+# Cache TTL for permission checks: 5 seconds reduces stale permission window
+# for security-critical features like blocking. With immediate invalidation
+# on ChatBlockedUser changes, effective TTL is < 1 second for block changes.
+PERMISSION_CACHE_TTL = 5
 
 __all__ = [
     "can_initiate_chat",
@@ -60,13 +61,14 @@ def _is_user_blocked(user1: "User", user2: "User") -> bool:
 def invalidate_permission_cache(user1_id: int, user2_id: int) -> None:
     """
     Invalidate cached permissions for a user pair.
-    Called when enrollment, tutor assignment, or user activation status changes.
+    Called when enrollment, tutor assignment, blocking status, or user activation changes.
 
     Note: is_active status is checked fresh every time in can_initiate_chat(),
     so deactivation takes effect immediately without requiring cache invalidation.
-    Cache invalidation here is for role/enrollment changes only.
+    Cache invalidation here is for role/enrollment/blocking changes.
 
-    TTL: 60 seconds (vs old 300 seconds) = faster permission updates.
+    TTL: 5 seconds + immediate invalidation on ChatBlockedUser changes.
+    Effective cache time for blocks: < 1 second (database latency).
     """
     cache_key = _get_permission_cache_key(user1_id, user2_id)
     try:
@@ -88,11 +90,11 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
 
     CACHING ARCHITECTURE:
     - is_active: NEVER cached (checked fresh every time to catch deactivations)
-    - Blocking: NEVER cached (checked fresh for security)
-    - Permission matrix: Cached 60s (role-based rules are stable across deactivations)
+    - Blocking: NEVER cached (checked fresh for security + immediate invalidation on block create/delete)
+    - Permission matrix: Cached 5s (role-based rules are stable, invalidated immediately on enrollment changes)
 
     Cache Key: chat_permission:min(id1):max(id2) (symmetric, order-independent)
-    Cache TTL: 60 seconds (vs old 300s) = faster permission updates
+    Cache TTL: 5 seconds + immediate invalidation on critical changes (blocks, enrollments)
 
     Performance: Separate is_active check avoids redundant DB queries on cache hit.
 
@@ -137,7 +139,9 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
         user1_fresh = User.objects.get(pk=user1_id)
         user2_fresh = User.objects.get(pk=user2_id)
     except User.DoesNotExist:
-        logger.warning(f"[can_initiate_chat] User not found: u1={user1_id}, u2={user2_id}")
+        logger.warning(
+            f"[can_initiate_chat] User not found: u1={user1_id}, u2={user2_id}"
+        )
         return False
 
     # FAIL-SAFE: Deny if either user is deactivated (checked fresh every time)
@@ -173,13 +177,21 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
             user2_role = user2_fresh.role
 
             if user1_role == "student":
-                result = _check_student_can_chat_with(user1_fresh, user2_fresh, user2_role)
+                result = _check_student_can_chat_with(
+                    user1_fresh, user2_fresh, user2_role
+                )
             elif user1_role == "teacher":
-                result = _check_teacher_can_chat_with(user1_fresh, user2_fresh, user2_role)
+                result = _check_teacher_can_chat_with(
+                    user1_fresh, user2_fresh, user2_role
+                )
             elif user1_role == "tutor":
-                result = _check_tutor_can_chat_with(user1_fresh, user2_fresh, user2_role)
+                result = _check_tutor_can_chat_with(
+                    user1_fresh, user2_fresh, user2_role
+                )
             elif user1_role == "parent":
-                result = _check_parent_can_chat_with(user1_fresh, user2_fresh, user2_role)
+                result = _check_parent_can_chat_with(
+                    user1_fresh, user2_fresh, user2_role
+                )
             else:
                 result = False
 
@@ -201,7 +213,9 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     return result
 
 
-def _check_student_can_chat_with(student: "User", other: "User", other_role: str) -> bool:
+def _check_student_can_chat_with(
+    student: "User", other: "User", other_role: str
+) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "student":
         return False
@@ -230,7 +244,9 @@ def _check_student_can_chat_with(student: "User", other: "User", other_role: str
     return False
 
 
-def _check_teacher_can_chat_with(teacher: "User", other: "User", other_role: str) -> bool:
+def _check_teacher_can_chat_with(
+    teacher: "User", other: "User", other_role: str
+) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "teacher":
         return False

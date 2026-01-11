@@ -10,61 +10,23 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.CreateModel(
-            name="ChatBlockedUser",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "blocked_at",
-                    models.DateTimeField(
-                        auto_now_add=True,
-                    ),
-                ),
-                (
-                    "blocked_user",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="blocked_by_users",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "blocker",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="blocked_users",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-        ),
-        migrations.AddConstraint(
-            model_name="chatblockeduser",
-            constraint=models.UniqueConstraint(
-                fields=["blocker", "blocked_user"],
-                name="unique_blocker_blocked",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="chatblockeduser",
-            index=models.Index(
-                fields=["blocker"],
-                name="idx_chat_blocked_user_blocker",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="chatblockeduser",
-            index=models.Index(
-                fields=["blocked_user"],
-                name="idx_chat_blocked_user_blocked",
-            ),
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'chat_chatblockeduser') THEN
+                        CREATE TABLE chat_chatblockeduser (
+                            id bigserial PRIMARY KEY,
+                            blocked_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                            blocked_user_id bigint NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
+                            blocker_id bigint NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
+                            CONSTRAINT unique_blocker_blocked UNIQUE (blocker_id, blocked_user_id)
+                        );
+                        CREATE INDEX idx_chat_blocked_user_blocker ON chat_chatblockeduser (blocker_id);
+                        CREATE INDEX idx_chat_blocked_user_blocked ON chat_chatblockeduser (blocked_user_id);
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
     ]

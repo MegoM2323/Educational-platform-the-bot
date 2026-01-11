@@ -12,10 +12,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveConstraint(
-            model_name="chatblockeduser",
-            name="unique_blocker_blocked",
-        ),
         migrations.AlterField(
             model_name="chatroom",
             name="created_by",
@@ -25,9 +21,5 @@ class Migration(migrations.Migration):
                 related_name="created_rooms",
                 to=settings.AUTH_USER_MODEL,
             ),
-        ),
-        migrations.AlterUniqueTogether(
-            name="chatblockeduser",
-            unique_together={("blocker", "blocked_user")},
         ),
     ]

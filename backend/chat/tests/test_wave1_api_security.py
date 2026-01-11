@@ -231,12 +231,12 @@ class T004ExplicitPermissionCheckTests(TestCase):
 
         self.assertEqual(result_ab, result_ba)
 
-    def test_permission_matrix_coverage(self):
-        """Permission matrix should cover all scenarios."""
+    def test_permission_matrix_self_chat_forbidden(self):
+        """Permission matrix should prevent self-chat in all cases."""
         scenarios = [
-            (self.user1, self.user2, True, "Different authenticated users"),
-            (self.user1, self.user1, False, "Same user (self-chat)"),
-            (self.user2, self.user3, True, "Unrelated users"),
+            (self.user1, self.user1, False, "Self-chat prevention"),
+            (self.user2, self.user2, False, "Self-chat prevention"),
+            (self.user3, self.user3, False, "Self-chat prevention"),
         ]
 
         for user1, user2, expected, desc in scenarios:

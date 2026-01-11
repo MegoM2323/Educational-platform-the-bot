@@ -59,8 +59,7 @@ export class InvoiceWebSocketService {
 
     if (!websocketService.isConnected()) {
       const baseUrl = getWebSocketBaseUrl();
-      const { accessToken } = tokenStorage.getTokens();
-      const token = accessToken || localStorage.getItem('auth_token');
+      const token = tokenStorage.getAccessToken();
 
       if (!token) {
         logger.error('[InvoiceWebSocket] No auth token available for WebSocket connection');
@@ -74,7 +73,8 @@ export class InvoiceWebSocketService {
 
       logger.info('[InvoiceWebSocket] Connecting to invoice updates:', {
         hasToken: !!token,
-        tokenLength: token.length
+        tokenLength: token.length,
+        source: 'memory'
       });
 
       websocketService.connect(fullUrl, token);

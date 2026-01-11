@@ -20,12 +20,12 @@ class EventBroadcaster:
                 {
                     "type": "message_new",
                     "data": {
-                        "message_id": event["message_id"],
-                        "sender_id": event["sender_id"],
-                        "sender_name": event["sender_name"],
-                        "content": event["content"],
-                        "created_at": event["created_at"],
-                        "is_edited": event["is_edited"],
+                        "message_id": event.get("message_id"),
+                        "sender_id": event.get("sender_id"),
+                        "sender_name": event.get("sender_name"),
+                        "content": event.get("content"),
+                        "created_at": event.get("created_at"),
+                        "is_edited": event.get("is_edited"),
                     },
                 }
             )
@@ -41,7 +41,10 @@ class EventBroadcaster:
         """
         await consumer.send(
             text_data=json.dumps(
-                {"type": "message_deleted", "data": {"message_id": event["message_id"]}}
+                {
+                    "type": "message_deleted",
+                    "data": {"message_id": event.get("message_id")},
+                }
             )
         )
 
@@ -58,8 +61,9 @@ class EventBroadcaster:
                 {
                     "type": "message_edited",
                     "data": {
-                        "message_id": event["message_id"],
-                        "content": event["content"],
+                        "message_id": event.get("message_id"),
+                        "content": event.get("content"),
+                        "edited_at": event.get("edited_at"),
                     },
                 }
             )
@@ -78,9 +82,9 @@ class EventBroadcaster:
                 {
                     "type": "user_typing",
                     "data": {
-                        "user_id": event["user_id"],
-                        "username": event["username"],
-                        "is_typing": event["is_typing"],
+                        "user_id": event.get("user_id"),
+                        "username": event.get("username"),
+                        "is_typing": event.get("is_typing"),
                     },
                 }
             )
@@ -99,8 +103,8 @@ class EventBroadcaster:
                 {
                     "type": "user_joined",
                     "data": {
-                        "user_id": event["user_id"],
-                        "username": event["username"],
+                        "user_id": event.get("user_id"),
+                        "username": event.get("username"),
                     },
                 }
             )
@@ -116,7 +120,7 @@ class EventBroadcaster:
         """
         await consumer.send(
             text_data=json.dumps(
-                {"type": "user_left", "data": {"user_id": event["user_id"]}}
+                {"type": "user_left", "data": {"user_id": event.get("user_id")}}
             )
         )
 
@@ -130,6 +134,6 @@ class EventBroadcaster:
         """
         await consumer.send(
             text_data=json.dumps(
-                {"type": "messages_read", "data": {"user_id": event["user_id"]}}
+                {"type": "messages_read", "data": {"user_id": event.get("user_id")}}
             )
         )

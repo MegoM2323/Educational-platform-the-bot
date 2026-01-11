@@ -34,11 +34,6 @@ class Migration(migrations.Migration):
             new_name="idx_message_room_deleted",
             old_name="message_room_deleted_idx",
         ),
-        migrations.AddField(
-            model_name="chatparticipant",
-            name="is_admin",
-            field=models.BooleanField(default=False, verbose_name="Администратор чата"),
-        ),
         migrations.AlterField(
             model_name="chatroom",
             name="auto_delete_days",

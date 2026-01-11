@@ -9,120 +9,261 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveIndex(
-            model_name="notification",
-            name="notif_user_read_time_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_user_read_time_idx') THEN
+                        DROP INDEX notif_user_read_time_idx;
+                    END IF;
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_is_read_idx') THEN
+                        DROP INDEX notif_is_read_idx;
+                    END IF;
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_type_time_idx') THEN
+                        DROP INDEX notif_type_time_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RemoveIndex(
-            model_name="notification",
-            name="notif_is_read_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_user_id_idx') THEN
+                        ALTER INDEX notificati_user_id_idx RENAME TO notificatio_user_id_f0e72c_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RemoveIndex(
-            model_name="notification",
-            name="notif_type_time_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_token_idx') THEN
+                        ALTER INDEX notificati_token_idx RENAME TO notificatio_token_1a2c49_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="devicetoken",
-            new_name="notificatio_user_id_f0e72c_idx",
-            old_name="notificati_user_id_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_archive_idx') THEN
+                        ALTER INDEX notif_archive_idx RENAME TO notificatio_recipie_2c5a1d_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="devicetoken",
-            new_name="notificatio_token_1a2c49_idx",
-            old_name="notificati_token_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_archive_simple_idx') THEN
+                        ALTER INDEX notif_archive_simple_idx RENAME TO notificatio_recipie_b9dbed_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notification",
-            new_name="notificatio_recipie_2c5a1d_idx",
-            old_name="notif_archive_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_schedule_idx') THEN
+                        ALTER INDEX notif_schedule_idx RENAME TO notificatio_schedul_150031_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notification",
-            new_name="notificatio_recipie_b9dbed_idx",
-            old_name="notif_archive_simple_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notif_user_schedule_idx') THEN
+                        ALTER INDEX notif_user_schedule_idx RENAME TO notificatio_recipie_cdd4b8_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notification",
-            new_name="notificatio_schedul_150031_idx",
-            old_name="notif_schedule_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notificationclick_notification_created_at_idx') THEN
+                        ALTER INDEX notifications_notificationclick_notification_created_at_idx RENAME TO notificatio_notific_407c83_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notification",
-            new_name="notificatio_recipie_cdd4b8_idx",
-            old_name="notif_user_schedule_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notificationclick_user_created_at_idx') THEN
+                        ALTER INDEX notifications_notificationclick_user_created_at_idx RENAME TO notificatio_user_id_a5baeb_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationclick",
-            new_name="notificatio_notific_407c83_idx",
-            old_name="notifications_notificationclick_notification_created_at_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notificationclick_notification_user_idx') THEN
+                        ALTER INDEX notifications_notificationclick_notification_user_idx RENAME TO notificatio_notific_243102_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationclick",
-            new_name="notificatio_user_id_a5baeb_idx",
-            old_name="notifications_notificationclick_user_created_at_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notificationclick_created_at_idx') THEN
+                        ALTER INDEX notifications_notificationclick_created_at_idx RENAME TO notificatio_created_95ea28_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationclick",
-            new_name="notificatio_notific_243102_idx",
-            old_name="notifications_notificationclick_notification_user_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notif_user_id_unsubscr_idx') THEN
+                        ALTER INDEX notifications_notif_user_id_unsubscr_idx RENAME TO notificatio_user_id_08f838_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationclick",
-            new_name="notificatio_created_95ea28_idx",
-            old_name="notifications_notificationclick_created_at_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notif_channel_unsubsc_idx') THEN
+                        ALTER INDEX notifications_notif_channel_unsubsc_idx RENAME TO notificatio_channel_998872_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationunsubscribe",
-            new_name="notificatio_user_id_08f838_idx",
-            old_name="notifications_notif_user_id_unsubscr_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notif_unsubscribed_idx') THEN
+                        ALTER INDEX notifications_notif_unsubscribed_idx RENAME TO notificatio_unsubsc_2a0735_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationunsubscribe",
-            new_name="notificatio_channel_998872_idx",
-            old_name="notifications_notif_channel_unsubsc_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notifications_notif_user_id_resubsc_idx') THEN
+                        ALTER INDEX notifications_notif_user_id_resubsc_idx RENAME TO notificatio_user_id_d1a280_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationunsubscribe",
-            new_name="notificatio_unsubsc_2a0735_idx",
-            old_name="notifications_notif_unsubscribed_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_notifi_idx') THEN
+                        ALTER INDEX notificati_notifi_idx RENAME TO notificatio_notific_2af141_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="notificationunsubscribe",
-            new_name="notificatio_user_id_d1a280_idx",
-            old_name="notifications_notif_user_id_resubsc_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_user_i_idx') THEN
+                        ALTER INDEX notificati_user_i_idx RENAME TO notificatio_user_id_565823_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="pushdeliverylog",
-            new_name="notificatio_notific_2af141_idx",
-            old_name="notificati_notifi_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_notifi_6a4c_idx') THEN
+                        ALTER INDEX notificati_notifi_6a4c_idx RENAME TO notificatio_notific_11d204_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="pushdeliverylog",
-            new_name="notificatio_user_id_565823_idx",
-            old_name="notificati_user_i_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_success_idx') THEN
+                        ALTER INDEX notificati_success_idx RENAME TO notificatio_success_2a2e73_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="pushdeliverylog",
-            new_name="notificatio_notific_11d204_idx",
-            old_name="notificati_notifi_6a4c_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'notificati_sent_at_idx') THEN
+                        ALTER INDEX notificati_sent_at_idx RENAME TO notificatio_sent_at_f1e455_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="pushdeliverylog",
-            new_name="notificatio_success_2a2e73_idx",
-            old_name="notificati_success_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'notifications_notificationsettings'
+                        AND column_name = 'feedback_notifications'
+                    ) THEN
+                        ALTER TABLE notifications_notificationsettings DROP COLUMN feedback_notifications;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="pushdeliverylog",
-            new_name="notificatio_sent_at_f1e455_idx",
-            old_name="notificati_sent_at_idx",
-        ),
-        migrations.RemoveField(
-            model_name="notificationsettings",
-            name="feedback_notifications",
-        ),
-        migrations.RemoveField(
-            model_name="notificationsettings",
-            name="parent_notifications",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'notifications_notificationsettings'
+                        AND column_name = 'parent_notifications'
+                    ) THEN
+                        ALTER TABLE notifications_notificationsettings DROP COLUMN parent_notifications;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
         migrations.AlterField(
             model_name="notification",

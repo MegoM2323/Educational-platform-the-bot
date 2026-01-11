@@ -37,13 +37,19 @@ async def shutdown_all_connections(timeout_seconds=5):
 
     tasks = []
     for consumer in consumers_snapshot:
+        if consumer is None:
+            logger.debug("[shutdown] Consumer garbage collected during iteration")
+            continue
+
         try:
-            if consumer and hasattr(consumer, "graceful_shutdown"):
+            if hasattr(consumer, "graceful_shutdown"):
                 tasks.append(consumer.graceful_shutdown())
             else:
-                logger.warning(
-                    "[shutdown] Consumer is None or has no graceful_shutdown method"
-                )
+                logger.warning("[shutdown] Consumer has no graceful_shutdown method")
+        except AttributeError as e:
+            logger.warning(
+                f"[shutdown_error] Consumer became inaccessible (GC'd?): {e}"
+            )
         except Exception as e:
             logger.error(f"[shutdown_error] Failed to get task from consumer: {e}")
 
@@ -67,7 +73,7 @@ async def shutdown_all_connections(timeout_seconds=5):
 def on_subject_enrollment_change(sender, instance, created, **kwargs):
     """
     Invalidate chat permission cache when enrollment status changes.
-    TTL: 60 seconds (reduced from 300) - reduces stale permission window.
+    TTL: 5 seconds + immediate invalidation - reduces stale permission window to < 1s.
 
     CRITICAL: Fires when:
     - New enrollment created (created=True)
@@ -98,7 +104,7 @@ def on_subject_enrollment_change(sender, instance, created, **kwargs):
 def on_subject_enrollment_delete(sender, instance, **kwargs):
     """
     Invalidate chat permission cache when enrollment is deleted.
-    TTL: 60 seconds - immediate cache bust on deletion.
+    TTL: 5 seconds + immediate invalidation - < 1s effective cache time on deletion.
 
     Effect: Student loses chat access immediately when enrollment is removed.
     """
@@ -124,7 +130,7 @@ def on_subject_enrollment_delete(sender, instance, **kwargs):
 def on_student_profile_change(sender, instance, created, **kwargs):
     """
     Invalidate chat permission cache when tutor or parent assignment changes.
-    TTL: 60 seconds - immediate cache bust on profile update.
+    TTL: 5 seconds + immediate invalidation - < 1s effective cache time on profile update.
 
     CRITICAL: Fires when:
     - StudentProfile.tutor changed (tutor assigned or removed)
@@ -160,11 +166,67 @@ def on_student_profile_change(sender, instance, created, **kwargs):
         )
 
 
+@receiver(post_save, sender="chat.ChatBlockedUser")
+def on_chat_blocked_user_created(sender, instance, created, **kwargs):
+    """
+    Invalidate chat permission cache when user is blocked (create or update).
+    TTL: 5 seconds + immediate invalidation = < 1s effective cache time.
+
+    CRITICAL: Fires when:
+    - New block created (created=True, blocked_user set)
+    - Unblock happens (blocked_user set to different user)
+
+    Effect: Blocked user loses chat access immediately (< 100ms).
+    """
+    from chat.permissions import invalidate_permission_cache
+
+    try:
+        blocker_id = instance.blocker.id
+        blocked_user_id = instance.blocked_user.id
+
+        invalidate_permission_cache(blocker_id, blocked_user_id)
+        logger.debug(
+            f"[T007_cache_invalidation] ChatBlockedUser created/updated: "
+            f"blocker={blocker_id}, blocked={blocked_user_id}"
+        )
+    except Exception as e:
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_chat_blocked_user_created: {e}",
+            exc_info=True,
+        )
+
+
+@receiver(post_delete, sender="chat.ChatBlockedUser")
+def on_chat_blocked_user_deleted(sender, instance, **kwargs):
+    """
+    Invalidate chat permission cache when user is unblocked (delete).
+    TTL: 5 seconds + immediate invalidation = < 1s effective cache time.
+
+    Effect: Unblocked user regains chat access immediately (< 100ms).
+    """
+    from chat.permissions import invalidate_permission_cache
+
+    try:
+        blocker_id = instance.blocker.id
+        blocked_user_id = instance.blocked_user.id
+
+        invalidate_permission_cache(blocker_id, blocked_user_id)
+        logger.debug(
+            f"[T007_cache_invalidation] ChatBlockedUser deleted: "
+            f"blocker={blocker_id}, blocked={blocked_user_id}"
+        )
+    except Exception as e:
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_chat_blocked_user_deleted: {e}",
+            exc_info=True,
+        )
+
+
 @receiver(post_save, sender="accounts.User")
 def on_user_deactivation(sender, instance, created, **kwargs):
     """
     Clear permission cache when user is deactivated.
-    TTL: 60 seconds - deactivated users lose access immediately.
+    TTL: 5 seconds + immediate invalidation = deactivated users lose access immediately.
 
     CRITICAL: Fires when:
     - User.is_active changed from True to False

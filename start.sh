@@ -106,6 +106,12 @@ cd "$PROJECT_ROOT/backend"
 python manage.py migrate --noinput
 echo -e "${GREEN}✓ Migrations completed${NC}"
 
+# Create test users
+echo -e "${BLUE}Creating test users...${NC}"
+cd "$PROJECT_ROOT/backend"
+python manage.py create_test_users_all 2>/dev/null || echo -e "${YELLOW}⚠ Test users creation skipped${NC}"
+echo -e "${GREEN}✓ Test users ready${NC}"
+
 # Collect static files (optional for development)
 echo -e "${BLUE}Skipping static files collection (development mode)...${NC}"
 echo -e "${GREEN}✓ Development environment ready${NC}"
@@ -126,6 +132,7 @@ echo ""
 pkill -f "uvicorn" 2>/dev/null || true
 pkill -f "celery worker" 2>/dev/null || true
 pkill -f "celery beat" 2>/dev/null || true
+pkill -f "vite" 2>/dev/null || true
 
 # Start Uvicorn ASGI server (WebSocket support) in background
 echo -e "${BLUE}Starting Uvicorn ASGI server (port 8000)...${NC}"
@@ -162,32 +169,49 @@ else
     echo -e "${YELLOW}⚠ Celery beat not available (optional in development mode)${NC}"
 fi
 
+# Start frontend (Vite dev server) in background
+echo -e "${BLUE}Starting frontend dev server (port 5173)...${NC}"
+cd "$PROJECT_ROOT/frontend"
+npm run dev > "$PROJECT_ROOT/logs/frontend.log" 2>&1 &
+FRONTEND_PID=$!
+sleep 3
+if kill -0 $FRONTEND_PID 2>/dev/null; then
+    echo -e "${GREEN}✓ Frontend dev server started (PID: $FRONTEND_PID)${NC}"
+else
+    echo -e "${RED}✗ Frontend dev server failed to start${NC}"
+    echo -e "${YELLOW}Check logs: tail -f $PROJECT_ROOT/logs/frontend.log${NC}"
+fi
+
 echo ""
 echo -e "${GREEN}═══════════════════════════════════════════════════════${NC}"
 echo -e "${GREEN}✓ All services started successfully!${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════════════════${NC}"
 echo ""
 echo -e "${BLUE}Available at:${NC}"
+echo -e "  Frontend:    ${YELLOW}http://localhost:5173${NC}"
 echo -e "  Backend API: ${YELLOW}http://localhost:8000/api${NC}"
 echo -e "  Admin Panel: ${YELLOW}http://localhost:8000/admin${NC}"
 echo ""
 echo -e "${BLUE}Service PIDs:${NC}"
-echo -e "  Django:        $DJANGO_PID"
+echo -e "  Uvicorn:       $UVICORN_PID"
 echo -e "  Celery Worker: $CELERY_WORKER_PID"
 echo -e "  Celery Beat:   $CELERY_BEAT_PID"
+echo -e "  Frontend:      $FRONTEND_PID"
 echo ""
 echo -e "${BLUE}Log files:${NC}"
-echo -e "  Django:        ${YELLOW}$PROJECT_ROOT/logs/django.log${NC}"
+echo -e "  Uvicorn:       ${YELLOW}$PROJECT_ROOT/logs/uvicorn.log${NC}"
 echo -e "  Celery Worker: ${YELLOW}$PROJECT_ROOT/logs/celery_worker.log${NC}"
 echo -e "  Celery Beat:   ${YELLOW}$PROJECT_ROOT/logs/celery_beat.log${NC}"
+echo -e "  Frontend:      ${YELLOW}$PROJECT_ROOT/logs/frontend.log${NC}"
 echo ""
 echo -e "${BLUE}Useful commands:${NC}"
-echo -e "  View Django logs:      ${YELLOW}tail -f $PROJECT_ROOT/logs/django.log${NC}"
+echo -e "  View Uvicorn logs:     ${YELLOW}tail -f $PROJECT_ROOT/logs/uvicorn.log${NC}"
+echo -e "  View Frontend logs:    ${YELLOW}tail -f $PROJECT_ROOT/logs/frontend.log${NC}"
 echo -e "  View Celery logs:      ${YELLOW}tail -f $PROJECT_ROOT/logs/celery_worker.log${NC}"
-echo -e "  Stop all services:     ${YELLOW}pkill -f 'python manage.py runserver' && pkill -f 'celery'${NC}"
+echo -e "  Stop all services:     ${YELLOW}pkill -f 'uvicorn' && pkill -f 'celery' && pkill -f 'vite'${NC}"
 echo ""
 echo -e "${YELLOW}Press Enter to view live logs (Ctrl+C to stop viewing, services continue running)${NC}"
 read
 
 # Show live logs
-tail -f "$PROJECT_ROOT/logs/django.log" "$PROJECT_ROOT/logs/celery_worker.log" "$PROJECT_ROOT/logs/celery_beat.log"
+tail -f "$PROJECT_ROOT/logs/uvicorn.log" "$PROJECT_ROOT/logs/frontend.log" "$PROJECT_ROOT/logs/celery_worker.log" "$PROJECT_ROOT/logs/celery_beat.log"

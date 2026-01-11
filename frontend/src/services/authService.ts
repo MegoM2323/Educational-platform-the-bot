@@ -117,23 +117,9 @@ class AuthService {
   }
 
   private getStoredToken(): string | null {
-    // First check tokenStorage key (auth_token) - used by unifiedClient
-    const tokenStorageKey = localStorage.getItem('auth_token');
-    if (tokenStorageKey) return tokenStorageKey;
-
     try {
-      // Second try secureStorage (bot_platform_auth_token with encryption)
       return secureStorage.getAuthToken();
     } catch (e) {
-      // Fallback for other key formats
-      // 1) Plain authToken key
-      const plain = localStorage.getItem('authToken');
-      if (plain) return plain;
-      // 2) SecureStorage-like JSON under bot_platform_auth_token
-      const item = localStorage.getItem('bot_platform_auth_token');
-      if (item) {
-        try { const parsed = JSON.parse(item); return parsed?.data || null; } catch { /* ignore */ }
-      }
       return null;
     }
   }

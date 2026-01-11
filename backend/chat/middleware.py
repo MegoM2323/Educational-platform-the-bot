@@ -1,7 +1,6 @@
 # backend/chat/middleware.py
 
 import logging
-from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from channels.middleware import BaseMiddleware
@@ -18,9 +17,9 @@ class TokenAuthMiddleware(BaseMiddleware):
     Middleware to extract and validate JWT token from WebSocket connections.
     Replaces session-based auth for WebSocket connections.
 
-    Supports two authentication methods (in priority order):
-    1. Authorization header: Authorization: Bearer <token>
-    2. Query string: ?token=<token> (deprecated, for backward compatibility)
+    Supports authorization via Authorization header only:
+    - Authorization: Bearer <token> (JWT)
+    - Authorization: Token <token> (DRF Token model)
 
     Usage in ASGI:
         from chat.middleware import TokenAuthMiddleware
@@ -34,9 +33,8 @@ class TokenAuthMiddleware(BaseMiddleware):
         })
 
     Frontend connects with:
-        1. Authorization header: ws://host/ws/chat/room_id/
-           (headers: Authorization: Bearer <api_token>)
-        2. Query string (legacy): ws://host/ws/chat/room_id/?token=<api_token>
+        Authorization header: ws://host/ws/chat/room_id/
+        (headers: Authorization: Bearer <jwt_token>)
     """
 
     async def __call__(self, scope, receive, send):
@@ -47,12 +45,11 @@ class TokenAuthMiddleware(BaseMiddleware):
         try:
             # LOGGING POINT 1: Log when middleware is called with connection scope
             path = scope.get("path", "")
-            query_string_bytes = scope.get("query_string", b"")
             headers = dict(scope.get("headers", []))
 
             logger.debug(
                 f"[MIDDLEWARE: connection_scope] WebSocket connection: path={path}, "
-                f"query_string_length={len(query_string_bytes)}, headers_count={len(headers)}"
+                f"headers_count={len(headers)}"
             )
 
             # Log header keys (not values, for security)
@@ -84,39 +81,6 @@ class TokenAuthMiddleware(BaseMiddleware):
                 logger.debug(
                     f"[MIDDLEWARE: token_extraction] No token found in Authorization header"
                 )
-
-                # Priority 2: Fallback to query string (deprecated)
-                # LOGGING POINT 3: Log when attempting to extract token from query string
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Attempting query string extraction"
-                )
-                query_string = query_string_bytes.decode()
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Raw query_string: {query_string}"
-                )
-                query_params = parse_qs(query_string)
-                token_list = query_params.get("token", [])
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Parsed query params keys: {list(query_params.keys())}"
-                )
-
-                if token_list:
-                    token = token_list[0].strip()
-                    if token:
-                        token_source = "query string (legacy)"
-                        logger.debug(
-                            f"[MIDDLEWARE: token_extraction] Token found in query string: "
-                            f"token_format={self._get_token_preview(token)}, length={len(token)}"
-                        )
-                    else:
-                        token = None
-                        logger.debug(
-                            f"[MIDDLEWARE: token_extraction] Query string token is empty after stripping"
-                        )
-                else:
-                    logger.debug(
-                        f"[MIDDLEWARE: token_extraction] No token found in query string"
-                    )
 
             # Authenticate user if token provided
             if token:

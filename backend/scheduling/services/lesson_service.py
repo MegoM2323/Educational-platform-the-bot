@@ -54,6 +54,32 @@ class LessonService:
                     cache.delete(f"upcoming_lessons_{user_id}_{limit}")
 
     @staticmethod
+    def _has_time_conflict(user: User, date: date, start_time: time, end_time: time) -> bool:
+        """
+        Check if user has conflicting lessons without raising exception.
+
+        Args:
+            user: User to check for conflicts (teacher or student)
+            date: Lesson date
+            start_time: Lesson start time
+            end_time: Lesson end time
+
+        Returns:
+            True if conflicts exist, False otherwise
+        """
+        from django.db.models import Q
+
+        conflicts = Lesson.objects.filter(
+            Q(teacher=user) | Q(student=user),
+            date=date,
+            start_time__lt=end_time,
+            end_time__gt=start_time,
+            status__in=[Lesson.Status.PENDING, Lesson.Status.CONFIRMED]
+        ).exists()
+
+        return conflicts
+
+    @staticmethod
     @transaction.atomic
     def _check_time_conflicts(
         date: date,
@@ -255,28 +281,36 @@ class LessonService:
                     },
                 )
 
-        # Check for time conflicts
-        LessonService._check_time_conflicts(
-            date=date,
-            start_time=start_time,
-            end_time=end_time,
-            teacher=teacher,
-            student=student,
-        )
+        # Lock teacher and student for atomicity (SELECT FOR UPDATE)
+        with transaction.atomic():
+            teacher = User.objects.select_for_update().get(pk=teacher.pk)
+            if student:
+                student = User.objects.select_for_update().get(pk=student.pk)
 
-        # Create lesson
-        lesson = Lesson.objects.create(
-            teacher=teacher,
-            student=student,
-            subject=subject,
-            date=date,
-            start_time=start_time,
-            end_time=end_time,
-            description=description,
-            notes=notes,
-            telemost_link=telemost_link,
-            status=Lesson.Status.PENDING,
-        )
+            # Check conflicts with locks held
+            if LessonService._has_time_conflict(teacher, date, start_time, end_time):
+                raise ValidationError(
+                    f"Преподаватель {teacher.get_full_name()} уже занят в это время"
+                )
+
+            if student and LessonService._has_time_conflict(student, date, start_time, end_time):
+                raise ValidationError(
+                    f"Ученик {student.get_full_name()} уже запланирован на это время"
+                )
+
+            # Create lesson with locks still held
+            lesson = Lesson.objects.create(
+                teacher=teacher,
+                student=student,
+                subject=subject,
+                date=date,
+                start_time=start_time,
+                end_time=end_time,
+                description=description,
+                notes=notes,
+                telemost_link=telemost_link,
+                status=Lesson.Status.PENDING,
+            )
 
         # Record in history - audit trail for lesson creation
         # bypass_enrollment_check flag indicates admin bypassed SubjectEnrollment validation

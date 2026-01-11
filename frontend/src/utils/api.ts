@@ -265,8 +265,8 @@ export class ApiClient {
   private registerBuiltInInterceptors(): void {
     // Add token and CSRF interceptor
     this.requestInterceptors.unshift(async (config: ApiRequest): Promise<ApiRequest> => {
-      // Add authorization token
-      const token = tokenStorage.getToken();
+      // Add authorization token from memory
+      const token = tokenStorage.getAccessToken();
       if (token) {
         config.headers = {
           ...config.headers,

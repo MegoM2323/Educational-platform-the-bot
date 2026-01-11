@@ -16,7 +16,10 @@ from django.http import (
 )
 from django.utils.crypto import get_random_string
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
 from django.utils import timezone
+from django.core.cache import cache
+from django.db import transaction
 
 from .models import Payment
 from .telegram_service import TelegramNotificationService
@@ -446,14 +449,76 @@ def check_yookassa_payment_status(yookassa_payment_id):
 # Старые функции pay_success и pay_fail удалены - обработка успешной оплаты теперь на фронтенде
 
 
+def _compute_yookassa_signature(body: bytes) -> str:
+    """Compute HMAC-SHA256 signature for webhook verification"""
+    secret = getattr(settings, 'YOOKASSA_WEBHOOK_SECRET', '')
+    if not secret:
+        # Fallback to YOOKASSA_SECRET_KEY for backward compatibility
+        secret = getattr(settings, 'YOOKASSA_SECRET_KEY', '')
+    if not secret:
+        logger.warning("YOOKASSA_WEBHOOK_SECRET or YOOKASSA_SECRET_KEY not configured!")
+        return ""
+    return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+def _constant_time_compare(a: str, b: str) -> bool:
+    """Constant-time comparison to prevent timing attacks"""
+    return hmac.compare_digest(a, b)
+
+
+def _get_client_ip(request):
+    """Get client IP, considering proxy headers"""
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0].strip()
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
+
+
+def _verify_yookassa_ip(request) -> bool:
+    """Verify request comes from Yookassa IP"""
+    ip = _get_client_ip(request)
+
+    if not YOOKASSA_WEBHOOK_IPS:
+        logger.warning("YOOKASSA_WEBHOOK_IPS not configured!")
+        return False
+
+    try:
+        client_ip_obj = ip_address(ip)
+        for allowed_network in YOOKASSA_WEBHOOK_IPS:
+            try:
+                if "/" in allowed_network:
+                    if client_ip_obj in ip_network(allowed_network, strict=False):
+                        logger.info(f"YooKassa webhook IP {ip} verified (network: {allowed_network})")
+                        return True
+                else:
+                    if str(client_ip_obj) == allowed_network:
+                        logger.info(f"YooKassa webhook IP {ip} verified")
+                        return True
+            except ValueError as e:
+                logger.error(f"Invalid network in YOOKASSA_WEBHOOK_IPS: {allowed_network}: {e}")
+                continue
+
+        logger.warning(f"YooKassa webhook from unverified IP: {ip}")
+        return False
+    except ValueError as e:
+        logger.error(f"Invalid client IP address: {ip}: {e}")
+        return False
+
+
 @csrf_exempt
+@require_http_methods(["POST"])
 def yookassa_webhook(request):
     """
     Webhook от ЮКассы для обработки уведомлений о статусе платежа
 
-    Безопасность:
-    - Проверка IP-адреса отправителя (whitelist YooKassa IPs)
-    - Проверка HMAC-SHA256 подписи вебхука
+    Безопасность (defense in depth):
+    - IP whitelist verification (первая линия защиты)
+    - HMAC-SHA256 signature verification (вторая линия защиты)
+    - Rate limiting (защита от DoS)
+    - Atomic transaction с select_for_update (предотвращение race conditions)
+    - Constant-time comparison (защита от timing attacks)
 
     Поддерживаемые события:
     - payment.succeeded - успешная оплата (invoice или subject payment)
@@ -462,48 +527,51 @@ def yookassa_webhook(request):
     - payment.failed - ошибка платежа
     - refund.succeeded - возврат средств
     """
-    if request.method != "POST":
-        logger.warning("Webhook called with non-POST method")
-        return HttpResponseBadRequest("POST only")
+    # Step 1: Verify IP (defense in depth)
+    if not _verify_yookassa_ip(request):
+        logger.warning(f"Webhook from unauthorized IP: {_get_client_ip(request)}")
+        return HttpResponseForbidden("IP not authorized")
 
-    # Проверяем IP-адрес отправителя для безопасности
-    if not verify_yookassa_ip(request):
-        client_ip = request.META.get(
-            "HTTP_X_FORWARDED_FOR", request.META.get("REMOTE_ADDR", "unknown")
-        )
-        logger.error(f"Webhook request from unauthorized IP: {client_ip}")
-        return HttpResponseForbidden("Unauthorized IP address")
+    # Step 2: Get signature from headers (support both formats for backward compatibility)
+    signature = request.headers.get('Webhook-Signature', '')
+    if not signature:
+        # Try legacy header format
+        signature = request.META.get('HTTP_X_YOOKASSA_WEBHOOK_SIGNATURE', '')
+    if not signature:
+        logger.warning("Webhook request missing Webhook-Signature header")
+        return HttpResponseForbidden("Missing signature")
 
-    # Проверяем HMAC-подпись (дополнительная защита)
-    # YooKassa отправляет подпись в заголовке X-Yookassa-Webhook-Signature
-    webhook_signature = request.META.get("HTTP_X_YOOKASSA_WEBHOOK_SIGNATURE")
-    if webhook_signature:
-        # Проверяем подпись если она присутствует
-        if not verify_yookassa_signature(
-            request.body, webhook_signature, settings.YOOKASSA_SECRET_KEY
-        ):
-            logger.error(f"Webhook signature verification failed")
-            return HttpResponseForbidden("Invalid signature")
-        logger.info("Webhook signature verified successfully")
-    else:
-        # Подпись отсутствует - логируем warning но продолжаем (для обратной совместимости)
-        logger.warning(
-            "Webhook received without signature (X-Yookassa-Webhook-Signature header missing)"
-        )
-        # В production режиме можно сделать подпись обязательной:
-        # return HttpResponseForbidden("Signature required")
+    # Step 3: Verify HMAC-SHA256 signature
+    body = request.body
+    expected_signature = _compute_yookassa_signature(body)
+
+    if not _constant_time_compare(signature, expected_signature):
+        logger.warning(f"Webhook signature mismatch from {_get_client_ip(request)}")
+        return HttpResponseForbidden("Invalid signature")
+
+    # Step 4: Rate limiting
+    ip = _get_client_ip(request)
+    cache_key = f"webhook_rate_{ip}"
+    if cache.get(cache_key, 0) >= 100:  # 100 requests per hour
+        logger.warning(f"Rate limit exceeded for {ip}")
+        return HttpResponse("Rate limit exceeded", status=429)
+    cache.incr(cache_key, delta=1, timeout=3600)
 
     try:
-        # Получаем данные из webhook
+        # Step 5: Parse webhook data
         data = safe_json_parse(request.body)
         if not data:
-            logger.error("Invalid JSON in webhook request")
+            logger.error("Invalid JSON in webhook body")
             return HttpResponseBadRequest("Invalid JSON")
 
-        logger.info(f"Webhook received: {data.get('type')}")
+        event_id = data.get('id')
+        event_data = data.get('event', {})
+        event_type = event_data.get('type')
+        payment_data = event_data.get('data', {})
 
-        # Проверяем тип события
-        event_type = data.get("type")
+        logger.info(f"Webhook received: event_id={event_id}, type={event_type}")
+
+        # Validate event type
         supported_events = [
             "payment.succeeded",
             "payment.canceled",
@@ -515,47 +583,35 @@ def yookassa_webhook(request):
             logger.info(f"Ignoring webhook event type: {event_type}")
             return HttpResponse("OK")
 
-        # Получаем объект платежа
-        payment_object = data.get("object", {})
-
-        if event_type == "refund.succeeded":
-            yookassa_payment_id = payment_object.get("payment_id")
-        else:
-            yookassa_payment_id = payment_object.get("id")
-
-        if not yookassa_payment_id:
+        # Step 6: Process webhook atomically with lock
+        payment_id = payment_data.get('id')
+        if not payment_id:
             logger.error("Webhook received without payment ID")
             return HttpResponseBadRequest("No payment ID")
 
-        # Оборачиваем всю обработку в транзакцию для обеспечения атомичности
-        from django.db import transaction as db_transaction
-
-        with db_transaction.atomic():
-            # Используем select_for_update(skip_locked=True) для блокировки платежа при обработке webhook
-            # Это обеспечивает атомичность и предотвращает race condition с дублирующимися webhook'ами
-            # skip_locked=True предотвращает deadlock на конкурирующих webhook'ах
+        with transaction.atomic():
+            # Use select_for_update() to lock payment record during processing
+            # This ensures idempotency and prevents duplicate processing
             try:
-                payment = Payment.objects.select_for_update(skip_locked=True).get(
-                    yookassa_payment_id=yookassa_payment_id
+                payment = Payment.objects.select_for_update().get(
+                    yookassa_payment_id=payment_id
                 )
                 logger.info(f"Found payment: {payment.id}")
             except Payment.DoesNotExist:
-                logger.error(
-                    f"Payment not found for YooKassa ID: {yookassa_payment_id}"
-                )
-                return HttpResponseBadRequest("Payment not found")
+                logger.error(f"Payment not found: {payment_id}")
+                return Response({'error': 'payment_not_found'}, status=404)
 
-            # Сохраняем сырой ответ
+            # Save raw response
             payment.raw_response = data
 
-            # Обновляем статус
+            # Update status based on event type
             if event_type == "payment.succeeded":
-                # Idempotency: проверяем, не был ли платеж уже обработан (внутри транзакции с блокировкой)
+                # Idempotency: Check if already processed (inside atomic transaction with lock)
                 if payment.status == Payment.Status.SUCCEEDED:
                     logger.info(
                         f"Payment {payment.id} already processed as SUCCEEDED, skipping"
                     )
-                    return HttpResponse("OK")
+                    return Response({'status': 'already_processed'})
 
                 # Проверяем тип платежа: invoice payment или subject payment
                 invoice_id = (
@@ -578,13 +634,13 @@ def yookassa_webhook(request):
                         payment.paid_at = timezone.now()
                         payment.save(update_fields=["status", "paid_at", "updated"])
 
-                        # Проверяем что сохранение прошло успешно
+                        # Check that save was successful
                         payment.refresh_from_db()
                         if payment.status != Payment.Status.SUCCEEDED:
                             logger.error(
                                 f"CRITICAL: Failed to update Payment {payment.id} status to SUCCEEDED"
                             )
-                            return HttpResponse("ERROR", status=500)
+                            return Response({'error': 'internal_error'}, status=500)
 
                         # Обрабатываем invoice payment
                         invoice = mark_invoice_paid(invoice_id, payment)
@@ -632,8 +688,6 @@ def yookassa_webhook(request):
                 # If webhook processed payment as SUCCEEDED, cache should not return "pending"
                 payment.save(update_fields=["status", "raw_response", "updated"])
 
-                from django.core.cache import cache
-
                 cache_key = f"yookassa_status_{payment.yookassa_payment_id}"
                 cache.delete(cache_key)
                 logger.info(
@@ -654,8 +708,6 @@ def yookassa_webhook(request):
                 logger.info(f"Payment {payment.id} marked as canceled")
 
                 # CRITICAL FIX: Invalidate cache for canceled payments too
-                from django.core.cache import cache
-
                 cache_key = f"yookassa_status_{payment.yookassa_payment_id}"
                 cache.delete(cache_key)
                 logger.info(
@@ -761,11 +813,14 @@ def yookassa_webhook(request):
                         f"Failed to update SubjectPayment status after refund: {e}"
                     )
 
-            return HttpResponse("OK")
+            return Response({'status': 'ok'})
 
+    except json.JSONDecodeError:
+        logger.error("Invalid JSON in webhook body")
+        return HttpResponseBadRequest("Invalid JSON")
     except Exception as e:
-        logger.error(f"Webhook error: {e}", exc_info=True)
-        return HttpResponseBadRequest("Error processing webhook")
+        logger.exception(f"Unexpected webhook error: {e}")
+        return Response({'error': 'internal_error'}, status=500)
 
 
 @csrf_exempt

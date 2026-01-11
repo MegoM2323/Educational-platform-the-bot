@@ -24,7 +24,7 @@ from datetime import datetime, date, timedelta
 from decimal import Decimal
 from io import BytesIO
 
-from django.db.models import Q, Avg, Count, Sum, Case, When, Value, F, Max, Min
+from django.db.models import Q, Avg, Count, Sum, Case, When, Value, F, Max, Min, Prefetch
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -307,6 +307,137 @@ class ReportGenerationService:
                 'is_completed', 'updated_at'
             ))
         }
+
+    def _collect_students_progress_data_optimized(
+        self,
+        students: List[User],
+        filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[int, Dict[str, Any]]:
+        """
+        Optimized collection of progress data for multiple students.
+
+        Uses prefetch_related and Prefetch objects to minimize database queries.
+        Generates ~4 queries instead of N*4 for N students.
+
+        Args:
+            students: List of User objects (must be student role)
+            filters: Optional filters with date_range
+
+        Returns:
+            Dict mapping student_id to their progress data
+        """
+        filters = filters or {}
+        date_range = filters.get('date_range', {})
+        end_date = date_range.get('end_date', timezone.now().date())
+        start_date = date_range.get('start_date', end_date - timedelta(days=30))
+
+        student_ids = [s.id for s in students]
+        if not student_ids:
+            return {}
+
+        # Query 1: All assignment submissions with related assignments
+        submissions = AssignmentSubmission.objects.filter(
+            student_id__in=student_ids,
+            submitted_at__date__range=[start_date, end_date]
+        ).select_related('assignment').prefetch_related('assignment__assigned_to')
+
+        submission_prefetch = Prefetch(
+            'assignmentsubmission_set',
+            queryset=submissions
+        )
+
+        # Query 2: All material progress
+        material_progress = MaterialProgress.objects.filter(
+            student_id__in=student_ids,
+            last_accessed__date__range=[start_date, end_date]
+        ).select_related('material')
+
+        progress_prefetch = Prefetch(
+            'materialprogress_set',
+            queryset=material_progress
+        )
+
+        # Query 3: Chat counts annotation (single query with values().annotate())
+        chat_counts = ChatRoom.objects.filter(
+            participants__user_id__in=student_ids
+        ).values('participants__user_id').annotate(count=Count('id', distinct=True))
+
+        # Query 4: Knowledge graph progress
+        kg_progress = LessonProgress.objects.filter(
+            student_id__in=student_ids,
+            updated_at__date__range=[start_date, end_date]
+        ).select_related('element')
+
+        # Execute all prefetches in one batched query
+        optimized_students = User.objects.filter(
+            id__in=student_ids
+        ).prefetch_related(
+            submission_prefetch,
+            progress_prefetch
+        )
+
+        # Build chat count dictionary
+        chat_count_dict = {
+            c['participants__user_id']: c['count']
+            for c in chat_counts
+        }
+
+        # Build lesson dictionary
+        lesson_dict = {}
+        for lesson in kg_progress:
+            if lesson.student_id not in lesson_dict:
+                lesson_dict[lesson.student_id] = []
+            lesson_dict[lesson.student_id].append(lesson)
+
+        # Build reports from prefetched data (no additional queries)
+        reports = {}
+        for student in optimized_students:
+            reports[student.id] = {
+                'student': {
+                    'id': student.id,
+                    'name': student.get_full_name(),
+                    'email': student.email,
+                    'role': student.role
+                },
+                'period': {
+                    'start': start_date.isoformat(),
+                    'end': end_date.isoformat()
+                },
+                'material_progress': [
+                    {
+                        'material_id': mp.material.id,
+                        'material_title': mp.material.title,
+                        'progress_percentage': mp.progress_percentage,
+                        'time_spent': mp.time_spent,
+                        'is_completed': mp.is_completed,
+                        'last_accessed': mp.last_accessed.isoformat() if mp.last_accessed else None
+                    }
+                    for mp in student.materialprogress_set.all()
+                ],
+                'assignment_submissions': [
+                    {
+                        'assignment_id': sub.assignment.id,
+                        'assignment_title': sub.assignment.title,
+                        'score': sub.score,
+                        'status': sub.status,
+                        'submitted_at': sub.submitted_at.isoformat() if sub.submitted_at else None
+                    }
+                    for sub in student.assignmentsubmission_set.all()
+                ],
+                'kg_progress': [
+                    {
+                        'element_id': kp.element.id,
+                        'element_title': kp.element.title,
+                        'progress_percentage': kp.progress_percentage,
+                        'is_completed': kp.is_completed,
+                        'updated_at': kp.updated_at.isoformat()
+                    }
+                    for kp in lesson_dict.get(student.id, [])
+                ],
+                'chat_count': chat_count_dict.get(student.id, 0)
+            }
+
+        return reports
 
     def _collect_class_performance_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Collect class performance data."""

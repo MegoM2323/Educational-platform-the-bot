@@ -23,7 +23,9 @@ class MessageHandler:
         content = data.get("content", "").strip()
 
         if not content:
-            await ErrorHandler.send_to_client(consumer, "Message content cannot be empty")
+            await ErrorHandler.send_to_client(
+                consumer, "Message content cannot be empty"
+            )
             return
 
         if len(content) > MESSAGE_MAX_LENGTH:
@@ -32,7 +34,9 @@ class MessageHandler:
             )
             return
 
-        message = await ChatOperations.create_message(consumer.user, consumer.room_id, content)
+        message = await ChatOperations.create_message(
+            consumer.user, consumer.room_id, content
+        )
 
         if not message:
             await ErrorHandler.send_to_client(consumer, "Failed to create message")
@@ -51,6 +55,19 @@ class MessageHandler:
                     "is_edited": False,
                 },
             )
+            logger.debug(
+                f"[broadcast_success] message_id={message['id']} room={consumer.room_id}"
+            )
+
+            await consumer.send(
+                text_data=json.dumps(
+                    {
+                        "type": "message_delivered",
+                        "message_id": message["id"],
+                        "delivered_at": message["created_at"],
+                    }
+                )
+            )
         except Exception as e:
             await ErrorHandler.broadcast_error(
                 consumer,
@@ -62,16 +79,9 @@ class MessageHandler:
                     "message_id": message["id"],
                 },
             )
-
-        await consumer.send(
-            text_data=json.dumps(
-                {
-                    "type": "message_delivered",
-                    "message_id": message["id"],
-                    "delivered_at": message["created_at"],
-                }
+            logger.error(
+                f"[broadcast_failed] message_id={message['id']} error={str(e)}"
             )
-        )
 
     @staticmethod
     async def handle_delete(consumer, data):
@@ -87,7 +97,9 @@ class MessageHandler:
             await ErrorHandler.send_to_client(consumer, "message_id is required")
             return
 
-        success = await ChatOperations.delete_message(consumer.user, consumer.room_id, message_id)
+        success = await ChatOperations.delete_message(
+            consumer.user, consumer.room_id, message_id
+        )
 
         if not success:
             await ErrorHandler.send_to_client(
@@ -103,6 +115,18 @@ class MessageHandler:
                     "message_id": message_id,
                 },
             )
+            logger.debug(
+                f"[delete_broadcast_success] message_id={message_id} room={consumer.room_id}"
+            )
+
+            await consumer.send(
+                text_data=json.dumps(
+                    {
+                        "type": "message_deleted_ack",
+                        "message_id": message_id,
+                    }
+                )
+            )
         except Exception as e:
             await ErrorHandler.broadcast_error(
                 consumer,
@@ -113,6 +137,9 @@ class MessageHandler:
                     "user_id": consumer.user.id,
                     "message_id": message_id,
                 },
+            )
+            logger.error(
+                f"[delete_broadcast_failed] message_id={message_id} error={str(e)}"
             )
 
     @staticmethod
@@ -145,7 +172,9 @@ class MessageHandler:
         )
 
         if not message:
-            await ErrorHandler.send_to_client(consumer, "Failed to edit message or access denied")
+            await ErrorHandler.send_to_client(
+                consumer, "Failed to edit message or access denied"
+            )
             return
 
         try:
@@ -158,6 +187,19 @@ class MessageHandler:
                     "edited_at": message.get("updated_at"),
                 },
             )
+            logger.debug(
+                f"[edit_broadcast_success] message_id={message_id} room={consumer.room_id}"
+            )
+
+            await consumer.send(
+                text_data=json.dumps(
+                    {
+                        "type": "message_edited_ack",
+                        "message_id": message_id,
+                        "edited_at": message.get("updated_at"),
+                    }
+                )
+            )
         except Exception as e:
             await ErrorHandler.broadcast_error(
                 consumer,
@@ -169,6 +211,9 @@ class MessageHandler:
                     "message_id": message_id,
                     "content_length": len(content),
                 },
+            )
+            logger.error(
+                f"[edit_broadcast_failed] message_id={message_id} error={str(e)}"
             )
 
     @staticmethod

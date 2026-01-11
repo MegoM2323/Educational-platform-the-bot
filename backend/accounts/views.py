@@ -14,7 +14,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.hashers import make_password, check_password
 from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +91,7 @@ def ensure_profile_exists(user):
         logger.debug(f"Race condition during profile creation for user {user.id}: {e}")
         return True
     except Exception as e:
-        logger.error(
-            f"Unexpected error ensuring profile for user {user.id}: {e}", exc_info=True
-        )
+        logger.error(f"Unexpected error ensuring profile for user {user.id}: {e}", exc_info=True)
         return False
 
 
@@ -118,15 +116,10 @@ def login_view(request):
         serializer = UserLoginSerializer(data=request.data)
         if not serializer.is_valid():
             # Логируем ошибки БЕЗ пароля
-            safe_errors = {
-                k: v for k, v in serializer.errors.items() if k != "password"
-            }
+            safe_errors = {k: v for k, v in serializer.errors.items() if k != "password"}
             reason = list(safe_errors.keys())[0] if safe_errors else "unknown"
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            logger.warning(
-                f"[login] VALIDATION_ERROR - reason: {reason}, "
-                f"ip: {ip_address}, timestamp: {timestamp}"
-            )
+            logger.warning(f"[login] VALIDATION_ERROR - reason: {reason}, " f"ip: {ip_address}, timestamp: {timestamp}")
             error_msg = _format_validation_error(serializer.errors)
             return Response(
                 {"success": False, "error": error_msg},
@@ -140,10 +133,7 @@ def login_view(request):
         # Логируем попытку входа с идентификатором (БЕЗ пароля)
         identifier = email or username
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        logger.info(
-            f"[login] Attempt - identifier: {identifier}, ip: {ip_address}, "
-            f"timestamp: {timestamp}"
-        )
+        logger.info(f"[login] Attempt - identifier: {identifier}, ip: {ip_address}, " f"timestamp: {timestamp}")
 
         # НОВАЯ ЛОГИКА: Проверяем is_active ДО валидации пароля
         user = None
@@ -207,8 +197,7 @@ def login_view(request):
             # FIX #1: Ensure token is created ONLY for active users
             if not user.is_active:
                 logger.warning(
-                    f"[login] Attempted token creation for inactive user: {user.email}, "
-                    f"ip: {ip_address}"
+                    f"[login] Attempted token creation for inactive user: {user.email}, " f"ip: {ip_address}"
                 )
                 return Response(
                     {
@@ -218,10 +207,10 @@ def login_view(request):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # ОПТИМИЗАЦИЯ: Удаляем старый токен и создаем новый в одной операции get_or_create
-            token, created = Token.objects.get_or_create(user=user)
-            if not created:
-                token.delete()
+            # FIX: Atomic token management to prevent race condition
+            with transaction.atomic():
+                user = User.objects.select_for_update().get(pk=user.pk)
+                Token.objects.filter(user=user).delete()
                 token = Token.objects.create(user=user)
 
             # Логируем успешный вход с IP адресом и временем
@@ -239,9 +228,7 @@ def login_view(request):
                     else:
                         request.session.modified = True
                 except Exception as session_error:
-                    logger.warning(
-                        f"[login] Session error (non-critical): {str(session_error)}"
-                    )
+                    logger.warning(f"[login] Session error (non-critical): {str(session_error)}")
 
             # Сериализуем пользователя (минимальный набор для performance)
             user_data = UserMinimalSerializer(user).data
@@ -351,15 +338,11 @@ def refresh_token_view(request):
         # Логируем попытку обновления
         old_token = Token.objects.filter(user=user).first()
         if old_token:
-            logger.info(
-                f"[refresh_token] Refreshing token for user: {user.email}, role: {user.role}"
-            )
+            logger.info(f"[refresh_token] Refreshing token for user: {user.email}, role: {user.role}")
 
         # FIX #1: Ensure token refresh only for active users
         if not user.is_active:
-            logger.warning(
-                f"[refresh_token] Attempted token refresh for inactive user: {user.email}"
-            )
+            logger.warning(f"[refresh_token] Attempted token refresh for inactive user: {user.email}")
             return Response(
                 {
                     "success": False,
@@ -437,9 +420,7 @@ def session_status(request):
 
         # Get session info
         session_info = {
-            "session_key": request.session.session_key
-            if hasattr(request, "session")
-            else None,
+            "session_key": request.session.session_key if hasattr(request, "session") else None,
             "session_age": None,
             "user": user.email,
         }
@@ -460,11 +441,7 @@ def session_status(request):
         token_expires_in = 0
         try:
             if hasattr(request, "auth") and request.auth:
-                token_key = (
-                    request.auth.key
-                    if hasattr(request.auth, "key")
-                    else str(request.auth)
-                )
+                token_key = request.auth.key if hasattr(request.auth, "key") else str(request.auth)
                 token = Token.objects.filter(key=token_key).first()
                 if token:
                     token_valid = True
@@ -574,9 +551,7 @@ def update_profile(request):
             if user.role == User.Role.STUDENT:
                 try:
                     student_profile = user.student_profile
-                    profile_serializer = StudentProfileSerializer(
-                        student_profile, data=request.data, partial=True
-                    )
+                    profile_serializer = StudentProfileSerializer(student_profile, data=request.data, partial=True)
                     if profile_serializer.is_valid():
                         try:
                             profile_serializer.instance.full_clean()
@@ -588,9 +563,7 @@ def update_profile(request):
             elif user.role == User.Role.TEACHER:
                 try:
                     teacher_profile = user.teacher_profile
-                    profile_serializer = TeacherProfileSerializer(
-                        teacher_profile, data=request.data, partial=True
-                    )
+                    profile_serializer = TeacherProfileSerializer(teacher_profile, data=request.data, partial=True)
                     if profile_serializer.is_valid():
                         try:
                             profile_serializer.instance.full_clean()
@@ -602,9 +575,7 @@ def update_profile(request):
             elif user.role == User.Role.TUTOR:
                 try:
                     tutor_profile = user.tutor_profile
-                    profile_serializer = TutorProfileSerializer(
-                        tutor_profile, data=request.data, partial=True
-                    )
+                    profile_serializer = TutorProfileSerializer(tutor_profile, data=request.data, partial=True)
                     if profile_serializer.is_valid():
                         try:
                             profile_serializer.instance.full_clean()
@@ -616,9 +587,7 @@ def update_profile(request):
             elif user.role == User.Role.PARENT:
                 try:
                     parent_profile = user.parent_profile
-                    profile_serializer = ParentProfileSerializer(
-                        parent_profile, data=request.data, partial=True
-                    )
+                    profile_serializer = ParentProfileSerializer(parent_profile, data=request.data, partial=True)
                     if profile_serializer.is_valid():
                         try:
                             profile_serializer.instance.full_clean()
@@ -636,9 +605,7 @@ def update_profile(request):
             }
         )
     except Exception as e:
-        logger.error(
-            f"[update_profile] Error for user {user.id}: {str(e)}", exc_info=True
-        )
+        logger.error(f"[update_profile] Error for user {user.id}: {str(e)}", exc_info=True)
         return Response(
             {"success": False, "error": "Ошибка при обновлении профиля"},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -652,18 +619,14 @@ def change_password(request):
     """
     Смена пароля
     """
-    serializer = ChangePasswordSerializer(
-        data=request.data, context={"request": request}
-    )
+    serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
     if serializer.is_valid():
         user = request.user
         user.set_password(serializer.validated_data["new_password"])
         user.save()
         return Response({"success": True, "message": "Пароль успешно изменен"})
     error_msg = _format_validation_error(serializer.errors)
-    return Response(
-        {"success": False, "error": error_msg}, status=status.HTTP_400_BAD_REQUEST
-    )
+    return Response({"success": False, "error": error_msg}, status=status.HTTP_400_BAD_REQUEST)
 
 
 def optimize_user_queryset(queryset, role=None):
@@ -690,9 +653,7 @@ def optimize_user_queryset(queryset, role=None):
     elif role == User.Role.PARENT:
         return queryset.select_related("parent_profile")
     else:
-        return queryset.select_related(
-            "student_profile", "teacher_profile", "tutor_profile", "parent_profile"
-        )
+        return queryset.select_related("student_profile", "teacher_profile", "tutor_profile", "parent_profile")
 
 
 @api_view(["GET"])
@@ -749,13 +710,9 @@ def list_users(request):
     serializer = UserSerializer(queryset, many=True)
 
     # Логируем для отладки
-    logger.info(
-        f"[list_users] Retrieved {len(serializer.data)} users (role filter: {role})"
-    )
+    logger.info(f"[list_users] Retrieved {len(serializer.data)} users (role filter: {role})")
     if len(serializer.data) == 0:
-        logger.warning(
-            f"[list_users] WARNING: No users returned! Total count was: {total_count}"
-        )
+        logger.warning(f"[list_users] WARNING: No users returned! Total count was: {total_count}")
 
     # Возвращаем массив напрямую
     return Response(serializer.data, status=status.HTTP_200_OK)
@@ -775,9 +732,7 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
         except StudentProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[StudentProfileView] StudentProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[StudentProfileView] StudentProfile not found for user {self.request.user.id}")
             raise Http404("StudentProfile not found")
 
 
@@ -801,9 +756,7 @@ class TeacherProfileView(generics.RetrieveUpdateAPIView):
         except TeacherProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[TeacherProfileView] TeacherProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[TeacherProfileView] TeacherProfile not found for user {self.request.user.id}")
             raise Http404("TeacherProfile not found")
 
 
@@ -821,9 +774,7 @@ class TutorProfileView(generics.RetrieveUpdateAPIView):
         except TutorProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[TutorProfileView] TutorProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[TutorProfileView] TutorProfile not found for user {self.request.user.id}")
             raise Http404("TutorProfile not found")
 
 
@@ -841,9 +792,7 @@ class ParentProfileView(generics.RetrieveUpdateAPIView):
         except ParentProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[ParentProfileView] ParentProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[ParentProfileView] ParentProfile not found for user {self.request.user.id}")
             raise Http404("ParentProfile not found")
 
 
@@ -916,19 +865,13 @@ class CurrentUserProfileView(APIView):
             profile_found = False
             try:
                 if user.role == User.Role.STUDENT:
-                    profile = StudentProfile.objects.select_related("user").get(
-                        user=user
-                    )
+                    profile = StudentProfile.objects.select_related("user").get(user=user)
                 elif user.role == User.Role.TEACHER:
-                    profile = TeacherProfile.objects.select_related("user").get(
-                        user=user
-                    )
+                    profile = TeacherProfile.objects.select_related("user").get(user=user)
                 elif user.role == User.Role.TUTOR:
                     profile = TutorProfile.objects.select_related("user").get(user=user)
                 elif user.role == User.Role.PARENT:
-                    profile = ParentProfile.objects.select_related("user").get(
-                        user=user
-                    )
+                    profile = ParentProfile.objects.select_related("user").get(user=user)
                 else:
                     profile = None
                 profile_found = True
@@ -1017,9 +960,7 @@ class CurrentUserProfileView(APIView):
 
         # Проверяем что не пытаются менять email (400 Bad Request)
         if "email" in request.data:
-            return Response(
-                {"error": "Email cannot be changed"}, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": "Email cannot be changed"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Проверяем что не пытаются менять protected поля (403 Forbidden)
         protected_user_fields = [
@@ -1048,13 +989,9 @@ class CurrentUserProfileView(APIView):
 
         if "phone" in request.data:
             phone = request.data["phone"]
-            if phone and not (
-                phone.isdigit() or (phone.startswith("+") and phone[1:].isdigit())
-            ):
+            if phone and not (phone.isdigit() or (phone.startswith("+") and phone[1:].isdigit())):
                 return Response(
-                    {
-                        "phone": "Phone must contain only digits and optionally start with +"
-                    },
+                    {"phone": "Phone must contain only digits and optionally start with +"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             user.phone = phone
@@ -1084,9 +1021,7 @@ class CurrentUserProfileView(APIView):
                 try:
                     profile = StudentProfile.objects.get(user=user)
                     profile_fields = ["avatar", "grade", "goal", "goal_details"]
-                    profile_data_to_update = {
-                        k: v for k, v in request.data.items() if k in profile_fields
-                    }
+                    profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
                     if profile_data_to_update:
                         serializer = StudentProfileDetailSerializer(
                             profile,
@@ -1095,16 +1030,12 @@ class CurrentUserProfileView(APIView):
                             context={"request": request},
                         )
                         if not serializer.is_valid():
-                            return Response(
-                                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                         try:
                             # FIX #3: full_clean() перед save()
                             profile.full_clean()
                         except ValidationError as e:
-                            return Response(
-                                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
                         serializer.save()
                 except StudentProfile.DoesNotExist:
                     return Response(
@@ -1116,9 +1047,7 @@ class CurrentUserProfileView(APIView):
                 try:
                     profile = TeacherProfile.objects.get(user=user)
                     profile_fields = ["avatar", "experience_years", "bio"]
-                    profile_data_to_update = {
-                        k: v for k, v in request.data.items() if k in profile_fields
-                    }
+                    profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
                     if profile_data_to_update:
                         serializer = TeacherProfileDetailSerializer(
                             profile,
@@ -1127,16 +1056,12 @@ class CurrentUserProfileView(APIView):
                             context={"request": request},
                         )
                         if not serializer.is_valid():
-                            return Response(
-                                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                         try:
                             # FIX #3: full_clean() перед save()
                             profile.full_clean()
                         except ValidationError as e:
-                            return Response(
-                                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
                         serializer.save()
                 except TeacherProfile.DoesNotExist:
                     return Response(
@@ -1155,9 +1080,7 @@ class CurrentUserProfileView(APIView):
                         "telegram",
                         "telegram_id",
                     ]
-                    profile_data_to_update = {
-                        k: v for k, v in request.data.items() if k in profile_fields
-                    }
+                    profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
                     if profile_data_to_update:
                         serializer = TutorProfileDetailSerializer(
                             profile,
@@ -1166,16 +1089,12 @@ class CurrentUserProfileView(APIView):
                             context={"request": request},
                         )
                         if not serializer.is_valid():
-                            return Response(
-                                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                         try:
                             # FIX #3: full_clean() перед save()
                             profile.full_clean()
                         except ValidationError as e:
-                            return Response(
-                                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
                         serializer.save()
                 except TutorProfile.DoesNotExist:
                     return Response(
@@ -1187,9 +1106,7 @@ class CurrentUserProfileView(APIView):
                 try:
                     profile = ParentProfile.objects.get(user=user)
                     profile_fields = ["avatar"]
-                    profile_data_to_update = {
-                        k: v for k, v in request.data.items() if k in profile_fields
-                    }
+                    profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
                     if profile_data_to_update:
                         serializer = ParentProfileDetailSerializer(
                             profile,
@@ -1198,16 +1115,12 @@ class CurrentUserProfileView(APIView):
                             context={"request": request},
                         )
                         if not serializer.is_valid():
-                            return Response(
-                                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
                         try:
                             # FIX #3: full_clean() перед save()
                             profile.full_clean()
                         except ValidationError as e:
-                            return Response(
-                                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
-                            )
+                            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
                         serializer.save()
                 except ParentProfile.DoesNotExist:
                     return Response(
@@ -1365,9 +1278,7 @@ def export_status(request, job_id: str):
         # Retrieve export job metadata from database/cache
         export_job = ExportFileManager.get_job_metadata(job_id)
         if not export_job:
-            logger.warning(
-                f"[export_status] Job not found: job_id={job_id}, user_id={request.user.id}"
-            )
+            logger.warning(f"[export_status] Job not found: job_id={job_id}, user_id={request.user.id}")
             return Response(
                 {"error": "Export job not found"},
                 status=status.HTTP_404_NOT_FOUND,
@@ -1384,9 +1295,7 @@ def export_status(request, job_id: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except Exception as e:
-        logger.error(
-            f"[export_status] Error retrieving job metadata: {e}", exc_info=True
-        )
+        logger.error(f"[export_status] Error retrieving job metadata: {e}", exc_info=True)
         return Response(
             {"error": "Export job not found"},
             status=status.HTTP_404_NOT_FOUND,
@@ -1474,22 +1383,14 @@ def download_export(request, token: str):
     # Extract timestamp from query params
     timestamp = request.query_params.get("ts")
     if not timestamp:
-        logger.warning(
-            f"[download_export] Missing timestamp param: user_id={request.user.id}"
-        )
-        return Response(
-            {"error": "Missing timestamp parameter"}, status=status.HTTP_400_BAD_REQUEST
-        )
+        logger.warning(f"[download_export] Missing timestamp param: user_id={request.user.id}")
+        return Response({"error": "Missing timestamp parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
     # Extract filename from query params or path
     filename = request.query_params.get("fn")
     if not filename:
-        logger.warning(
-            f"[download_export] Missing filename param: user_id={request.user.id}"
-        )
-        return Response(
-            {"error": "Missing filename parameter"}, status=status.HTTP_400_BAD_REQUEST
-        )
+        logger.warning(f"[download_export] Missing filename param: user_id={request.user.id}")
+        return Response({"error": "Missing filename parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
     # FIX #4: Token expiry validation
     from datetime import datetime, timedelta, timezone as dt_timezone
@@ -1512,9 +1413,7 @@ def download_export(request, token: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except (ValueError, TypeError) as e:
-        logger.error(
-            f"[download_export] Invalid timestamp format: {timestamp}, error: {e}"
-        )
+        logger.error(f"[download_export] Invalid timestamp format: {timestamp}, error: {e}")
         return Response(
             {"error": "Invalid timestamp format"},
             status=status.HTTP_400_BAD_REQUEST,
@@ -1522,12 +1421,8 @@ def download_export(request, token: str):
 
     # Verify token
     if not ExportTokenGenerator.verify(request.user.id, filename, token, timestamp):
-        logger.warning(
-            f"[download_export] Invalid token: user_id={request.user.id}, filename={filename}"
-        )
-        return Response(
-            {"error": "Invalid or expired token"}, status=status.HTTP_403_FORBIDDEN
-        )
+        logger.warning(f"[download_export] Invalid token: user_id={request.user.id}, filename={filename}")
+        return Response({"error": "Invalid or expired token"}, status=status.HTTP_403_FORBIDDEN)
 
     # FIX #5: Owner check - verify export belongs to current user
     file_path = f"{ExportFileManager.EXPORT_DIR}/{filename}"
@@ -1543,9 +1438,7 @@ def download_export(request, token: str):
                 status=status.HTTP_403_FORBIDDEN,
             )
     except Exception as e:
-        logger.error(
-            f"[download_export] Error checking export metadata: {e}", exc_info=True
-        )
+        logger.error(f"[download_export] Error checking export metadata: {e}", exc_info=True)
         return Response(
             {"error": "File not found"},
             status=status.HTTP_404_NOT_FOUND,
@@ -1553,9 +1446,7 @@ def download_export(request, token: str):
 
     # Check file exists
     if not default_storage.exists(file_path):
-        logger.warning(
-            f"[download_export] File not found on storage: user_id={request.user.id}, filename={filename}"
-        )
+        logger.warning(f"[download_export] File not found on storage: user_id={request.user.id}, filename={filename}")
         return Response({"error": "File not found"}, status=status.HTTP_404_NOT_FOUND)
 
     # Serve file

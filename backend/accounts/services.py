@@ -424,6 +424,126 @@ class ProfileCreationService:
             raise
 
     @staticmethod
+    def bulk_create_users_with_profiles(
+        users_data: List[Dict[str, Any]]
+    ) -> tuple:
+        """
+        Create multiple users with their profiles atomically.
+
+        Ensures that for bulk_create operations, profiles are created explicitly
+        since bulk_create() does not trigger signals.
+
+        Args:
+            users_data: List of dicts with user creation data.
+                       Each dict should contain: email, password, role, and optional profile fields
+
+        Returns:
+            Tuple of (created_users, created_profiles)
+
+        Raises:
+            ValidationError: If any user or profile validation fails
+            IntegrityError: If database constraints are violated
+        """
+        created_users = []
+        created_profiles = []
+
+        try:
+            with transaction.atomic():
+                users_to_create = []
+
+                for user_data in users_data:
+                    email = user_data.get("email", "")
+                    username = email.split("@")[0] if email else ""
+
+                    user = User(
+                        email=email,
+                        username=username,
+                        first_name=user_data.get("first_name", ""),
+                        last_name=user_data.get("last_name", ""),
+                        role=user_data.get("role", User.Role.STUDENT),
+                        is_active=user_data.get("is_active", True),
+                        is_staff=user_data.get("is_staff", False),
+                    )
+
+                    if user_data.get("password"):
+                        user.set_password(user_data["password"])
+
+                    user.full_clean()
+                    users_to_create.append(user)
+
+                created_users = User.objects.bulk_create(users_to_create)
+
+                logger.debug(
+                    f"[ProfileCreationService.bulk_create_users_with_profiles] Created {len(created_users)} users via bulk_create"
+                )
+
+                profiles_to_create = []
+
+                for user in created_users:
+                    profile_model = ProfileCreationService.PROFILE_MODELS.get(user.role)
+
+                    if not profile_model:
+                        logger.warning(
+                            f"[ProfileCreationService.bulk_create_users_with_profiles] Skipping profile creation for unknown role {user.role}, user_id={user.id}"
+                        )
+                        continue
+
+                    if user.role == User.Role.ADMIN:
+                        logger.debug(
+                            f"[ProfileCreationService.bulk_create_users_with_profiles] Skipping profile creation for admin user_id={user.id}"
+                        )
+                        continue
+
+                    profile = profile_model(user=user)
+                    profile.full_clean()
+                    profiles_to_create.append(profile)
+
+                if profiles_to_create:
+                    created_profiles = StudentProfile.objects.bulk_create(
+                        [p for p in profiles_to_create if isinstance(p, StudentProfile)],
+                        ignore_conflicts=False,
+                    )
+                    created_profiles += TeacherProfile.objects.bulk_create(
+                        [p for p in profiles_to_create if isinstance(p, TeacherProfile)],
+                        ignore_conflicts=False,
+                    )
+                    created_profiles += TutorProfile.objects.bulk_create(
+                        [p for p in profiles_to_create if isinstance(p, TutorProfile)],
+                        ignore_conflicts=False,
+                    )
+                    created_profiles += ParentProfile.objects.bulk_create(
+                        [p for p in profiles_to_create if isinstance(p, ParentProfile)],
+                        ignore_conflicts=False,
+                    )
+
+                logger.info(
+                    f"[ProfileCreationService.bulk_create_users_with_profiles] Created {len(created_users)} users and {len(created_profiles)} profiles atomically"
+                )
+
+                return created_users, created_profiles
+
+        except ValidationError as e:
+            logger.error(
+                f"[ProfileCreationService.bulk_create_users_with_profiles] Validation error: {e}",
+                exc_info=True,
+            )
+            raise
+
+        except IntegrityError as e:
+            logger.error(
+                f"[ProfileCreationService.bulk_create_users_with_profiles] Database integrity error: {e}",
+                exc_info=True,
+            )
+            raise
+
+        except Exception as e:
+            logger.error(
+                f"[ProfileCreationService.bulk_create_users_with_profiles] Unexpected error: {e}",
+                exc_info=True,
+            )
+            raise
+
+    @staticmethod
     def _archive_profile(
         profile: Union[StudentProfile, TeacherProfile, TutorProfile, ParentProfile],
         role: str,

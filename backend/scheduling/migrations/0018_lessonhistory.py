@@ -14,67 +14,27 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.CreateModel(
-            name="LessonHistory",
-            fields=[
-                (
-                    "id",
-                    models.UUIDField(
-                        default=uuid.uuid4,
-                        editable=False,
-                        primary_key=True,
-                        serialize=False,
-                    ),
-                ),
-                (
-                    "action",
-                    models.CharField(
-                        choices=[
-                            ("created", "Created"),
-                            ("updated", "Updated"),
-                            ("cancelled", "Cancelled"),
-                            ("completed", "Completed"),
-                        ],
-                        max_length=20,
-                        verbose_name="Action",
-                    ),
-                ),
-                (
-                    "timestamp",
-                    models.DateTimeField(auto_now_add=True, verbose_name="Timestamp"),
-                ),
-                ("old_values", models.JSONField(blank=True, null=True, verbose_name="Old values")),
-                ("new_values", models.JSONField(blank=True, null=True, verbose_name="New values")),
-                (
-                    "lesson",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="history",
-                        to="scheduling.lesson",
-                        verbose_name="Lesson",
-                    ),
-                ),
-                (
-                    "performed_by",
-                    models.ForeignKey(
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Performed by",
-                    ),
-                ),
-            ],
-            options={
-                "verbose_name": "Lesson history",
-                "verbose_name_plural": "Lesson histories",
-                "ordering": ["-timestamp"],
-            },
-        ),
-        migrations.AddIndex(
-            model_name="lessonhistory",
-            index=models.Index(
-                fields=["lesson", "-timestamp"],
-                name="scheduling__lesson__timestamp_idx",
-            ),
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.tables
+                        WHERE table_name = 'scheduling_lessonhistory'
+                    ) THEN
+                        CREATE TABLE scheduling_lessonhistory (
+                            id uuid PRIMARY KEY,
+                            action varchar(20) NOT NULL,
+                            timestamp timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                            old_values jsonb,
+                            new_values jsonb,
+                            lesson_id uuid NOT NULL REFERENCES scheduling_lesson(id) ON DELETE CASCADE,
+                            performed_by_id bigint REFERENCES auth_user(id) ON DELETE SET NULL
+                        );
+                        CREATE INDEX scheduling__lesson__timestamp_idx ON scheduling_lessonhistory (lesson_id, timestamp DESC);
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
     ]

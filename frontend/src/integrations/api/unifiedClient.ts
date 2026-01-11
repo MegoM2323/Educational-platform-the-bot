@@ -414,11 +414,10 @@ class UnifiedAPIClient {
   private baseURL: string;
   private wsURL: string;
   private token: string | null = null;
-  private refreshTokenValue: string | null = null;
   private retryConfig: RetryConfig;
   private requestQueue: Map<string, Promise<any>> = new Map();
-  private isRefreshing = false; // Prevent concurrent refresh attempts
-  private refreshQueue: Array<() => void> = []; // Queue requests during refresh
+  private isRefreshing = false;
+  private refreshQueue: Array<() => void> = [];
 
   constructor(
     baseURL: string = API_BASE_URL,
@@ -431,38 +430,28 @@ class UnifiedAPIClient {
     this.loadTokensFromStorage();
   }
 
-  // Token Management - Use unified tokenStorage service
   private loadTokensFromStorage(): void {
     const tokens = tokenStorage.getTokens();
     this.token = tokens.accessToken;
-    this.refreshTokenValue = tokens.refreshToken;
 
     logger.debug('[TokenClient] Load tokens from storage:', {
       hasAccessToken: !!tokens.accessToken,
-      hasRefreshToken: !!tokens.refreshToken,
-      accessTokenLength: tokens.accessToken?.length || 0
+      accessTokenLength: tokens.accessToken?.length || 0,
+      source: 'memory (access token only), httpOnly cookie (refresh token)'
     });
   }
 
-  private saveTokensToStorage(token: string, refreshToken?: string): void {
+  private saveTokensToStorage(token: string, _refreshToken?: string): void {
     this.token = token;
-    this.refreshTokenValue = refreshToken || this.refreshTokenValue || undefined;
 
-    // Use unified tokenStorage service
-    tokenStorage.saveTokens(token, refreshToken);
-    logger.debug('[TokenClient] Tokens saved to unified storage');
+    tokenStorage.saveTokens(token);
+    logger.debug('[TokenClient] Access token saved to memory, refresh token via httpOnly cookie');
   }
 
   private clearTokens(): void {
     this.token = null;
-    this.refreshTokenValue = null;
-
-    // Use unified tokenStorage service
     tokenStorage.clearTokens();
-
-    logger.info('[TokenClient] Tokens cleared');
-    // Note: Redirection to login page is handled by ProtectedRoute component
-    // when it detects no authentication, not by this method
+    logger.info('[TokenClient] Tokens cleared from memory');
   }
 
   // Request Queue Management
@@ -958,45 +947,40 @@ class UnifiedAPIClient {
 
   // Token Refresh with proper error handling
   private async refreshAuthToken(): Promise<boolean> {
-    if (!this.refreshTokenValue) {
-      logger.warn('[TokenClient] No refresh token available');
-      this.clearTokens();
-      return false;
-    }
-
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+    const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      logger.info('[TokenClient] Attempting token refresh');
-      const response = await fetch(`${this.baseURL}/auth/refresh/`, {
+      logger.info('[TokenClient] Attempting token refresh via /api/auth/refresh-token/');
+
+      const response = await fetch(`${this.baseURL}/auth/refresh-token/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ refresh_token: this.refreshTokenValue }),
+        credentials: 'include',
         signal: controller.signal,
       });
 
       clearTimeout(timeout);
 
-      // Check HTTP status
       if (!response.ok) {
-        logger.error('[TokenClient] Token refresh failed with status:', response.status);
+        logger.warn('[TokenClient] Token refresh failed:', {
+          status: response.status,
+          statusText: response.statusText
+        });
         this.clearTokens();
         return false;
       }
 
-      // Parse response
       const result = await response.json();
 
-      // Validate response structure (using new response normalizer logic)
       if (result.success && result.data?.token) {
         logger.info('[TokenClient] Token refresh successful');
-        this.saveTokensToStorage(result.data.token, result.data.refresh_token);
+        this.saveTokensToStorage(result.data.token);
         return true;
       } else {
-        logger.error('[TokenClient] Invalid token refresh response:', result);
+        logger.error('[TokenClient] Invalid refresh response:', result);
         this.clearTokens();
         return false;
       }
@@ -1004,12 +988,11 @@ class UnifiedAPIClient {
       clearTimeout(timeout);
 
       if (error instanceof Error && error.name === 'AbortError') {
-        logger.error('[TokenClient] Token refresh timeout');
+        logger.error('[TokenClient] Token refresh timeout (10s)');
       } else {
         logger.error('[TokenClient] Token refresh error:', error);
       }
 
-      // Clear tokens and redirect to login on any error
       this.clearTokens();
       return false;
     }
@@ -1057,28 +1040,16 @@ class UnifiedAPIClient {
           tokenLength: response.data.token?.length || 0
         });
 
-        this.saveTokensToStorage(
-          response.data.token,
-          response.data.refresh_token
-        );
+        this.saveTokensToStorage(response.data.token);
         localStorage.setItem('userData', JSON.stringify(response.data.user));
 
-        logger.debug('[UnifiedClient.login] Tokens saved to storage');
+        logger.debug('[UnifiedClient.login] Access token saved to memory, refresh token via httpOnly cookie');
 
-        // Verify tokens were actually saved to localStorage
         const savedToken = tokenStorage.getAccessToken();
-        if (!savedToken) {
-          logger.error('[UnifiedClient.login] Token verification FAILED - token not found in localStorage after save!');
-          // Попытка сохранить еще раз
-          tokenStorage.saveTokens(response.data.token, response.data.refresh_token);
-          const retryToken = tokenStorage.getAccessToken();
-          if (!retryToken) {
-            logger.error('[UnifiedClient.login] CRITICAL: Token still not in localStorage after retry!');
-          } else {
-            logger.info('[UnifiedClient.login] Token successfully saved on retry');
-          }
+        if (savedToken) {
+          logger.info('[UnifiedClient.login] ✓ Token verified in memory');
         } else {
-          logger.info('[UnifiedClient.login] ✓ Token verified in localStorage');
+          logger.error('[UnifiedClient.login] CRITICAL: Token not stored in memory');
         }
       } else {
         logger.error('[UnifiedClient.login] Login failed:', response.error);
@@ -1112,17 +1083,15 @@ class UnifiedAPIClient {
   }
 
   async refreshToken(): Promise<ApiResponse<LoginResponse>> {
-    logger.info('[unifiedAPIClient.refreshToken] Refreshing token');
-    const response = await this.request<LoginResponse>('/auth/refresh/', {
+    logger.info('[unifiedAPIClient.refreshToken] Refreshing token via /auth/refresh-token/');
+    const response = await this.request<LoginResponse>('/auth/refresh-token/', {
       method: 'POST',
+      credentials: 'include',
     });
 
     if (response.success && response.data) {
       logger.info('[unifiedAPIClient.refreshToken] Token refreshed successfully');
-      this.saveTokensToStorage(
-        response.data.token,
-        response.data.refresh_token
-      );
+      this.saveTokensToStorage(response.data.token);
       localStorage.setItem('userData', JSON.stringify(response.data.user));
     } else {
       logger.error('[unifiedAPIClient.refreshToken] Failed to refresh token:', response.error);

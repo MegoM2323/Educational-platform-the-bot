@@ -9,33 +9,73 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveConstraint(
-            model_name="lesson",
-            name="check_start_not_equal_end_time",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'check_start_not_equal_end_time'
+                    ) THEN
+                        ALTER TABLE scheduling_lesson DROP CONSTRAINT check_start_not_equal_end_time;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="lesson",
-            new_name="scheduling__status_8da9da_idx",
-            old_name="scheduling__status__date_optimized_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'scheduling__status__date_optimized_idx') THEN
+                        ALTER INDEX scheduling__status__date_optimized_idx RENAME TO scheduling__status_8da9da_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="lesson",
-            new_name="scheduling__teacher_69847a_idx",
-            old_name="scheduling__teacher__date_optimized_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'scheduling__teacher__date_optimized_idx') THEN
+                        ALTER INDEX scheduling__teacher__date_optimized_idx RENAME TO scheduling__teacher_69847a_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="lesson",
-            new_name="scheduling__student_8aac8c_idx",
-            old_name="scheduling__student__date_optimized_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'scheduling__student__date_optimized_idx') THEN
+                        ALTER INDEX scheduling__student__date_optimized_idx RENAME TO scheduling__student_8aac8c_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="lesson",
-            new_name="scheduling__teacher_ebadb9_idx",
-            old_name="scheduling__teacher__student__date_conflict_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'scheduling__teacher__student__date_conflict_idx') THEN
+                        ALTER INDEX scheduling__teacher__student__date_conflict_idx RENAME TO scheduling__teacher_ebadb9_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
-        migrations.RenameIndex(
-            model_name="lessonhistory",
-            new_name="scheduling__lesson__ba525a_idx",
-            old_name="scheduling__lesson__timestamp_idx",
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'scheduling__lesson__timestamp_idx') THEN
+                        ALTER INDEX scheduling__lesson__timestamp_idx RENAME TO scheduling__lesson__ba525a_idx;
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
     ]

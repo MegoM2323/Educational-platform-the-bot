@@ -38,10 +38,8 @@ from django.http import StreamingHttpResponse
 from django.utils import timezone
 
 from celery import shared_task
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
-from openpyxl.utils import get_column_letter
-from openpyxl.chart import LineChart, BarChart, PieChart, Reference
+import xlsxwriter
+import xlsxwriter.format
 
 from reports.models import AnalyticsData, StudentReport, TeacherWeeklyReport, TutorWeeklyReport
 
@@ -69,40 +67,53 @@ class AnalyticsExportService:
 
     # Default column configurations for different analytics types
     DEFAULT_COLUMNS = {
-        'analytics': [
-            'student_name', 'metric_type', 'value', 'unit', 'date',
-            'period_start', 'period_end', 'created_at'
+        "analytics": [
+            "student_name",
+            "metric_type",
+            "value",
+            "unit",
+            "date",
+            "period_start",
+            "period_end",
+            "created_at",
         ],
-        'student_analytics': [
-            'student', 'metric_type', 'value', 'unit', 'date', 'created_at'
+        "student_analytics": ["student", "metric_type", "value", "unit", "date", "created_at"],
+        "class_analytics": [
+            "student",
+            "assignment_completion",
+            "material_progress",
+            "engagement_score",
+            "attendance_rate",
+            "average_score",
         ],
-        'class_analytics': [
-            'student', 'assignment_completion', 'material_progress',
-            'engagement_score', 'attendance_rate', 'average_score'
-        ],
-        'performance': [
-            'student', 'assignment_count', 'submitted_count', 'average_score',
-            'completion_rate', 'engagement_level', 'last_activity'
+        "performance": [
+            "student",
+            "assignment_count",
+            "submitted_count",
+            "average_score",
+            "completion_rate",
+            "engagement_level",
+            "last_activity",
         ],
     }
 
     DATE_FORMATS = {
-        'iso': '%Y-%m-%d',
-        'us': '%m/%d/%Y',
-        'eu': '%d.%m.%Y',
-        'full': '%Y-%m-%d %H:%M:%S',
+        "iso": "%Y-%m-%d",
+        "us": "%m/%d/%Y",
+        "eu": "%d.%m.%Y",
+        "full": "%Y-%m-%d %H:%M:%S",
     }
 
     @classmethod
     def export_student_analytics(
         cls,
         student_id: int,
-        format: str = 'csv',
-        date_format: str = 'iso',
+        format: str = "csv",
+        date_format: str = "iso",
         columns: Optional[List[str]] = None,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
-        async_export: bool = False
+        async_export: bool = False,
     ) -> Any:
         """
         Export analytics data for a specific student.
@@ -135,7 +146,7 @@ class AnalyticsExportService:
                 start_date=start_date.isoformat() if start_date else None,
                 end_date=end_date.isoformat() if end_date else None,
             )
-            return {'task_id': task.id, 'status': 'processing'}
+            return {"task_id": task.id, "status": "processing"}
 
         # Get analytics data
         queryset = AnalyticsData.objects.filter(student_id=student_id)
@@ -153,27 +164,22 @@ class AnalyticsExportService:
             data = cls.filter_by_columns(data, columns)
 
         # Export based on format
-        if format.lower() == 'excel':
+        if format.lower() == "excel":
             return cls.export_to_excel(
-                data,
-                report_name=f"student_analytics_{student_id}",
-                sheet_name="Analytics"
+                data, report_name=f"student_analytics_{student_id}", sheet_name="Analytics"
             )
         else:
-            return cls.export_to_csv(
-                data,
-                report_name=f"student_analytics_{student_id}"
-            )
+            return cls.export_to_csv(data, report_name=f"student_analytics_{student_id}")
 
     @classmethod
     def export_class_analytics(
         cls,
         class_ids: List[int],
-        format: str = 'csv',
-        date_format: str = 'iso',
+        format: str = "csv",
+        date_format: str = "iso",
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
-        async_export: bool = False
+        async_export: bool = False,
     ) -> Any:
         """
         Export aggregated analytics for a class or multiple classes.
@@ -203,12 +209,10 @@ class AnalyticsExportService:
                 start_date=start_date.isoformat() if start_date else None,
                 end_date=end_date.isoformat() if end_date else None,
             )
-            return {'task_id': task.id, 'status': 'processing'}
+            return {"task_id": task.id, "status": "processing"}
 
         # Get analytics data for classes
-        queryset = AnalyticsData.objects.filter(
-            student__studentprofile__class_id__in=class_ids
-        )
+        queryset = AnalyticsData.objects.filter(student__studentprofile__class_id__in=class_ids)
 
         if start_date:
             queryset = queryset.filter(date__gte=start_date)
@@ -218,25 +222,16 @@ class AnalyticsExportService:
         # Prepare and aggregate data
         data = cls._prepare_class_analytics(queryset, date_format)
 
-        if format.lower() == 'excel':
+        if format.lower() == "excel":
             return cls.export_to_excel(
-                data,
-                report_name=f"class_analytics",
-                sheet_name="Class Analytics"
+                data, report_name=f"class_analytics", sheet_name="Class Analytics"
             )
         else:
-            return cls.export_to_csv(
-                data,
-                report_name=f"class_analytics"
-            )
+            return cls.export_to_csv(data, report_name=f"class_analytics")
 
     @classmethod
     def export_report(
-        cls,
-        report_id: int,
-        report_type: str,
-        format: str = 'csv',
-        async_export: bool = False
+        cls, report_id: int, report_type: str, format: str = "csv", async_export: bool = False
     ) -> Any:
         """
         Export a specific report to CSV or Excel.
@@ -259,11 +254,9 @@ class AnalyticsExportService:
         """
         if async_export:
             task = export_report_async.delay(
-                report_id=report_id,
-                report_type=report_type,
-                format=format
+                report_id=report_id, report_type=report_type, format=format
             )
-            return {'task_id': task.id, 'status': 'processing'}
+            return {"task_id": task.id, "status": "processing"}
 
         # Get report based on type
         report = cls._get_report_by_type(report_id, report_type)
@@ -273,17 +266,14 @@ class AnalyticsExportService:
         # Prepare report data
         data = cls._prepare_report_data(report)
 
-        if format.lower() == 'excel':
+        if format.lower() == "excel":
             return cls.export_to_excel(
                 data,
                 report_name=f"{report_type}_report_{report_id}",
-                sheet_name=report_type.replace('_', ' ').title()
+                sheet_name=report_type.replace("_", " ").title(),
             )
         else:
-            return cls.export_to_csv(
-                data,
-                report_name=f"{report_type}_report_{report_id}"
-            )
+            return cls.export_to_csv(data, report_name=f"{report_type}_report_{report_id}")
 
     @classmethod
     def export_custom_query(
@@ -291,9 +281,9 @@ class AnalyticsExportService:
         queryset: QuerySet,
         columns: List[str],
         report_name: str,
-        format: str = 'csv',
-        date_format: str = 'iso',
-        async_export: bool = False
+        format: str = "csv",
+        date_format: str = "iso",
+        async_export: bool = False,
     ) -> Any:
         """
         Export custom query results to CSV or Excel.
@@ -326,14 +316,14 @@ class AnalyticsExportService:
                 columns=columns,
                 report_name=report_name,
                 format=format,
-                date_format=date_format
+                date_format=date_format,
             )
-            return {'task_id': task.id, 'status': 'processing'}
+            return {"task_id": task.id, "status": "processing"}
 
         # Prepare data from queryset
         data = cls._prepare_queryset_data(queryset, columns, date_format)
 
-        if format.lower() == 'excel':
+        if format.lower() == "excel":
             return cls.export_to_excel(data, report_name=report_name)
         else:
             return cls.export_to_csv(data, report_name=report_name)
@@ -345,7 +335,7 @@ class AnalyticsExportService:
         report_name: str = "analytics_export",
         encoding: str = "utf-8-sig",
         include_headers: bool = True,
-        delimiter: str = ','
+        delimiter: str = ",",
     ) -> StreamingHttpResponse:
         """
         Export data to CSV format with streaming support.
@@ -384,10 +374,7 @@ class AnalyticsExportService:
             """Generator for streaming CSV with proper encoding."""
             output = io.StringIO()
             writer = csv.DictWriter(
-                output,
-                fieldnames=fieldnames,
-                delimiter=delimiter,
-                extrasaction='ignore'
+                output, fieldnames=fieldnames, delimiter=delimiter, extrasaction="ignore"
             )
 
             if include_headers:
@@ -430,10 +417,10 @@ class AnalyticsExportService:
         sheet_name: str = "Analytics",
         freeze_panes: bool = True,
         add_charts: bool = False,
-        style: bool = True
+        style: bool = True,
     ) -> StreamingHttpResponse:
         """
-        Export data to Excel format with advanced formatting.
+        Export data to Excel format with streaming (xlsxwriter).
 
         Args:
             data: List of dictionaries to export
@@ -450,14 +437,14 @@ class AnalyticsExportService:
             ValueError: If dataset exceeds MAX_ROWS_FOR_EXCEL
 
         Features:
+            - Streaming writes (minimal memory)
             - Bold headers with color
             - Auto-fit column widths
             - Text wrapping
             - Frozen header row
             - Number formatting (decimals for scores)
             - Date formatting
-            - Optional charts
-            - Memory efficient (streaming)
+            - Memory efficient (xlsxwriter streaming)
         """
         if len(data) > MAX_ROWS_FOR_EXCEL:
             raise ValueError(
@@ -465,60 +452,101 @@ class AnalyticsExportService:
                 f"Maximum {MAX_ROWS_FOR_EXCEL} rows allowed."
             )
 
-        wb = Workbook()
-        ws = wb.active
-        ws.title = sheet_name[:31]  # Excel sheet name limit is 31 chars
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{report_name}_{timestamp}.xlsx"
+
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {"constant_memory": True})
+        worksheet = workbook.add_worksheet(sheet_name[:31])
 
         if not data:
-            return cls._return_excel_file(wb, report_name)
+            workbook.close()
+            output.seek(0)
+            return StreamingHttpResponse(
+                iter([output.getvalue()]),
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            )
 
         fieldnames = list(data[0].keys())
 
-        # Define header styling
+        # Define header format
         if style:
-            header_fill = PatternFill(
-                start_color="2F75B5", end_color="2F75B5", fill_type="solid"
-            )
-            header_font = Font(bold=True, color="FFFFFF", size=11)
-            header_alignment = Alignment(
-                horizontal="center", vertical="center", wrap_text=True
+            header_format = workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "white",
+                    "bg_color": "#2F75B5",
+                    "font_size": 11,
+                    "align": "center",
+                    "valign": "vcenter",
+                    "text_wrap": True,
+                    "border": 1,
+                }
             )
         else:
-            header_fill = None
-            header_font = None
-            header_alignment = Alignment(horizontal="left", vertical="center")
+            header_format = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1})
+
+        # Number and date formats
+        number_format = workbook.add_format(
+            {"num_format": "0.00", "align": "right", "valign": "vcenter"}
+        )
+        date_format = workbook.add_format(
+            {"num_format": "yyyy-mm-dd", "align": "center", "valign": "vcenter"}
+        )
+        text_format = workbook.add_format({"align": "left", "valign": "top", "text_wrap": True})
 
         # Write headers
-        for col_idx, fieldname in enumerate(fieldnames, start=1):
-            cell = ws.cell(row=1, column=col_idx)
-            cell.value = fieldname
+        for col_idx, fieldname in enumerate(fieldnames):
+            worksheet.write(0, col_idx, fieldname, header_format)
 
-            if style:
-                cell.fill = header_fill
-                cell.font = header_font
+        # Calculate max column widths from sample
+        col_widths = [len(str(fn)) + 2 for fn in fieldnames]
+        for row_data in data[:100]:  # Sample first 100 rows
+            for col_idx, fieldname in enumerate(fieldnames):
+                value = row_data.get(fieldname, "")
+                col_widths[col_idx] = max(col_widths[col_idx], len(str(value)))
 
-            cell.alignment = header_alignment
+        # Set column widths (min 8, max 50)
+        for col_idx, width in enumerate(col_widths):
+            worksheet.set_column(col_idx, col_idx, min(max(width, 8), 50))
 
-        # Write data rows
-        for row_idx, row_data in enumerate(data, start=2):
-            for col_idx, fieldname in enumerate(fieldnames, start=1):
-                cell = ws.cell(row=row_idx, column=col_idx)
+        # Write data rows (streaming)
+        for row_idx, row_data in enumerate(data, start=1):
+            for col_idx, fieldname in enumerate(fieldnames):
                 value = row_data.get(fieldname, "")
 
+                # Choose format based on field type
                 if style:
-                    # Apply formatting based on data type
-                    cls._apply_cell_formatting(cell, value, fieldname)
+                    if isinstance(value, (int, float)):
+                        if any(
+                            x in fieldname.lower()
+                            for x in ["score", "grade", "percentage", "average"]
+                        ):
+                            worksheet.write(row_idx, col_idx, value, number_format)
+                        else:
+                            worksheet.write(row_idx, col_idx, value, number_format)
+                    elif any(
+                        x in fieldname.lower() for x in ["date", "created", "sent", "start", "end"]
+                    ):
+                        worksheet.write(row_idx, col_idx, value, date_format)
+                    else:
+                        worksheet.write(row_idx, col_idx, value, text_format)
+                else:
+                    worksheet.write(row_idx, col_idx, value)
 
-                cell.value = value
+        # Freeze header row
+        if freeze_panes and len(data) > 0:
+            worksheet.freeze_panes(1, 0)
 
-        # Adjust column widths and freeze panes
-        cls._adjust_columns_and_freeze(ws, fieldnames, freeze_panes, len(data))
+        workbook.close()
+        output.seek(0)
 
-        # Add charts if requested and data is suitable
-        if add_charts and style and len(data) > 0:
-            cls._add_sample_charts(ws, fieldnames, len(data))
-
-        return cls._return_excel_file(wb, report_name)
+        return StreamingHttpResponse(
+            iter([output.getvalue()]),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @classmethod
     def export_multi_sheet_excel(
@@ -526,7 +554,7 @@ class AnalyticsExportService:
         sheets: Dict[str, List[Dict[str, Any]]],
         report_name: str,
         freeze_panes: bool = True,
-        style: bool = True
+        style: bool = True,
     ) -> StreamingHttpResponse:
         """
         Export multiple datasets to a single Excel workbook with multiple sheets.
@@ -551,46 +579,89 @@ class AnalyticsExportService:
             ...     report_name='comprehensive_analytics'
             ... )
         """
-        wb = Workbook()
-        wb.remove(wb.active)  # Remove default sheet
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{report_name}_{timestamp}.xlsx"
+
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {"constant_memory": True})
+
+        # Define formats
+        if style:
+            header_format = workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "white",
+                    "bg_color": "#2F75B5",
+                    "font_size": 11,
+                    "align": "center",
+                    "valign": "vcenter",
+                    "text_wrap": True,
+                    "border": 1,
+                }
+            )
+        else:
+            header_format = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1})
+
+        number_format = workbook.add_format(
+            {"num_format": "0.00", "align": "right", "valign": "vcenter"}
+        )
+        date_format = workbook.add_format(
+            {"num_format": "yyyy-mm-dd", "align": "center", "valign": "vcenter"}
+        )
+        text_format = workbook.add_format({"align": "left", "valign": "top", "text_wrap": True})
 
         for sheet_name, data in sheets.items():
             if not data:
                 continue
 
-            ws = wb.create_sheet(sheet_name[:31])  # Excel limit
+            worksheet = workbook.add_worksheet(sheet_name[:31])
             fieldnames = list(data[0].keys())
 
             # Write headers
-            for col_idx, fieldname in enumerate(fieldnames, start=1):
-                cell = ws.cell(row=1, column=col_idx)
-                cell.value = fieldname
+            for col_idx, fieldname in enumerate(fieldnames):
+                worksheet.write(0, col_idx, fieldname, header_format)
 
-                if style:
-                    cell.fill = PatternFill(
-                        start_color="2F75B5", end_color="2F75B5", fill_type="solid"
-                    )
-                    cell.font = Font(bold=True, color="FFFFFF", size=11)
+            # Calculate column widths
+            col_widths = [len(str(fn)) + 2 for fn in fieldnames]
+            for row_data in data[:100]:
+                for col_idx, fieldname in enumerate(fieldnames):
+                    value = row_data.get(fieldname, "")
+                    col_widths[col_idx] = max(col_widths[col_idx], len(str(value)))
 
-                cell.alignment = Alignment(
-                    horizontal="center", vertical="center", wrap_text=True
-                )
+            # Set column widths
+            for col_idx, width in enumerate(col_widths):
+                worksheet.set_column(col_idx, col_idx, min(max(width, 8), 50))
 
             # Write data rows
-            for row_idx, row_data in enumerate(data, start=2):
-                for col_idx, fieldname in enumerate(fieldnames, start=1):
-                    cell = ws.cell(row=row_idx, column=col_idx)
+            for row_idx, row_data in enumerate(data, start=1):
+                for col_idx, fieldname in enumerate(fieldnames):
                     value = row_data.get(fieldname, "")
 
                     if style:
-                        cls._apply_cell_formatting(cell, value, fieldname)
+                        if isinstance(value, (int, float)):
+                            worksheet.write(row_idx, col_idx, value, number_format)
+                        elif any(
+                            x in fieldname.lower()
+                            for x in ["date", "created", "sent", "start", "end"]
+                        ):
+                            worksheet.write(row_idx, col_idx, value, date_format)
+                        else:
+                            worksheet.write(row_idx, col_idx, value, text_format)
+                    else:
+                        worksheet.write(row_idx, col_idx, value)
 
-                    cell.value = value
+            # Freeze header row
+            if freeze_panes and len(data) > 0:
+                worksheet.freeze_panes(1, 0)
 
-            # Adjust columns
-            cls._adjust_columns_and_freeze(ws, fieldnames, freeze_panes, len(data))
+        workbook.close()
+        output.seek(0)
 
-        return cls._return_excel_file(wb, report_name)
+        return StreamingHttpResponse(
+            iter([output.getvalue()]),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @classmethod
     def get_export_status(cls, task_id: str) -> Dict[str, Any]:
@@ -612,18 +683,18 @@ class AnalyticsExportService:
         result = AsyncResult(task_id)
 
         response = {
-            'task_id': task_id,
-            'state': result.state,
-            'progress': 0,
+            "task_id": task_id,
+            "state": result.state,
+            "progress": 0,
         }
 
-        if result.state == 'PROGRESS':
-            response['progress'] = result.info.get('current', 0)
-            response['total'] = result.info.get('total', 100)
-        elif result.state == 'SUCCESS':
-            response['download_url'] = result.result.get('download_url')
-        elif result.state == 'FAILURE':
-            response['error'] = str(result.info)
+        if result.state == "PROGRESS":
+            response["progress"] = result.info.get("current", 0)
+            response["total"] = result.info.get("total", 100)
+        elif result.state == "SUCCESS":
+            response["download_url"] = result.result.get("download_url")
+        elif result.state == "FAILURE":
+            response["error"] = str(result.info)
 
         return response
 
@@ -658,50 +729,44 @@ class AnalyticsExportService:
     # ========================================================================
 
     @staticmethod
-    def filter_by_columns(
-        data: List[Dict[str, Any]],
-        columns: List[str]
-    ) -> List[Dict[str, Any]]:
+    def filter_by_columns(data: List[Dict[str, Any]], columns: List[str]) -> List[Dict[str, Any]]:
         """Filter data to include only specified columns."""
         if not columns or not data:
             return data
 
-        return [
-            {col: row.get(col, '') for col in columns}
-            for row in data
-        ]
+        return [{col: row.get(col, "") for col in columns} for row in data]
 
     @staticmethod
     def _prepare_analytics_data(
-        queryset: QuerySet,
-        date_format: str = 'iso'
+        queryset: QuerySet, date_format: str = "iso"
     ) -> List[Dict[str, Any]]:
         """Prepare analytics data for export."""
-        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, '%Y-%m-%d')
+        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, "%Y-%m-%d")
         data = []
 
-        for item in queryset.select_related('student'):
-            data.append({
-                'student_name': item.student.get_full_name(),
-                'student_email': item.student.email,
-                'metric_type': item.get_metric_type_display(),
-                'value': float(item.value),
-                'unit': item.unit,
-                'date': item.date.strftime(date_fmt),
-                'period_start': item.period_start.strftime(date_fmt),
-                'period_end': item.period_end.strftime(date_fmt),
-                'created_at': item.created_at.strftime(date_fmt),
-            })
+        for item in queryset.select_related("student"):
+            data.append(
+                {
+                    "student_name": item.student.get_full_name(),
+                    "student_email": item.student.email,
+                    "metric_type": item.get_metric_type_display(),
+                    "value": float(item.value),
+                    "unit": item.unit,
+                    "date": item.date.strftime(date_fmt),
+                    "period_start": item.period_start.strftime(date_fmt),
+                    "period_end": item.period_end.strftime(date_fmt),
+                    "created_at": item.created_at.strftime(date_fmt),
+                }
+            )
 
         return data
 
     @staticmethod
     def _prepare_class_analytics(
-        queryset: QuerySet,
-        date_format: str = 'iso'
+        queryset: QuerySet, date_format: str = "iso"
     ) -> List[Dict[str, Any]]:
         """Prepare aggregated class analytics data."""
-        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, '%Y-%m-%d')
+        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, "%Y-%m-%d")
 
         # Group by student and calculate aggregates
         from django.db.models import Avg, Count, Max, Min
@@ -711,64 +776,66 @@ class AnalyticsExportService:
             student_id = item.student_id
             if student_id not in aggregated:
                 aggregated[student_id] = {
-                    'student_name': item.student.get_full_name(),
-                    'student_email': item.student.email,
-                    'metrics': {}
+                    "student_name": item.student.get_full_name(),
+                    "student_email": item.student.email,
+                    "metrics": {},
                 }
 
             metric_key = item.metric_type
-            if metric_key not in aggregated[student_id]['metrics']:
-                aggregated[student_id]['metrics'][metric_key] = []
+            if metric_key not in aggregated[student_id]["metrics"]:
+                aggregated[student_id]["metrics"][metric_key] = []
 
-            aggregated[student_id]['metrics'][metric_key].append(float(item.value))
+            aggregated[student_id]["metrics"][metric_key].append(float(item.value))
 
         # Flatten to rows
         data = []
         for student_id, info in aggregated.items():
-            for metric_type, values in info['metrics'].items():
-                data.append({
-                    'student': info['student_name'],
-                    'email': info['student_email'],
-                    'metric_type': metric_type,
-                    'average': round(sum(values) / len(values), 2),
-                    'min': min(values),
-                    'max': max(values),
-                    'count': len(values),
-                })
+            for metric_type, values in info["metrics"].items():
+                data.append(
+                    {
+                        "student": info["student_name"],
+                        "email": info["student_email"],
+                        "metric_type": metric_type,
+                        "average": round(sum(values) / len(values), 2),
+                        "min": min(values),
+                        "max": max(values),
+                        "count": len(values),
+                    }
+                )
 
         return data
 
     @staticmethod
     def _prepare_report_data(report: Any) -> List[Dict[str, Any]]:
         """Prepare report data for export."""
-        data = [{
-            'id': report.id,
-            'title': getattr(report, 'title', ''),
-            'student': report.student.get_full_name() if hasattr(report, 'student') else '',
-            'teacher': report.teacher.get_full_name() if hasattr(report, 'teacher') else '',
-            'tutor': report.tutor.get_full_name() if hasattr(report, 'tutor') else '',
-            'status': report.get_status_display(),
-            'summary': getattr(report, 'summary', ''),
-            'created_at': report.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-            'sent_at': report.sent_at.strftime('%Y-%m-%d %H:%M:%S') if report.sent_at else '',
-        }]
+        data = [
+            {
+                "id": report.id,
+                "title": getattr(report, "title", ""),
+                "student": report.student.get_full_name() if hasattr(report, "student") else "",
+                "teacher": report.teacher.get_full_name() if hasattr(report, "teacher") else "",
+                "tutor": report.tutor.get_full_name() if hasattr(report, "tutor") else "",
+                "status": report.get_status_display(),
+                "summary": getattr(report, "summary", ""),
+                "created_at": report.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+                "sent_at": report.sent_at.strftime("%Y-%m-%d %H:%M:%S") if report.sent_at else "",
+            }
+        ]
 
         return data
 
     @staticmethod
     def _prepare_queryset_data(
-        queryset: QuerySet,
-        columns: List[str],
-        date_format: str = 'iso'
+        queryset: QuerySet, columns: List[str], date_format: str = "iso"
     ) -> List[Dict[str, Any]]:
         """Prepare queryset data for export."""
         data = []
-        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, '%Y-%m-%d')
+        date_fmt = AnalyticsExportService.DATE_FORMATS.get(date_format, "%Y-%m-%d")
 
         for item in queryset.values(*columns):
             row = {}
             for col in columns:
-                value = item.get(col, '')
+                value = item.get(col, "")
 
                 # Format dates
                 if isinstance(value, datetime):
@@ -786,117 +853,28 @@ class AnalyticsExportService:
     def _get_report_by_type(report_id: int, report_type: str) -> Optional[Any]:
         """Get report instance based on type."""
         try:
-            if report_type == 'student':
+            if report_type == "student":
                 return StudentReport.objects.get(id=report_id)
-            elif report_type == 'teacher_weekly':
+            elif report_type == "teacher_weekly":
                 return TeacherWeeklyReport.objects.get(id=report_id)
-            elif report_type == 'tutor_weekly':
+            elif report_type == "tutor_weekly":
                 return TutorWeeklyReport.objects.get(id=report_id)
         except Exception as e:
             logger.error(f"Error fetching report {report_id}: {e}")
-            return None
-
-    @staticmethod
-    def _apply_cell_formatting(cell: Any, value: Any, fieldname: str) -> None:
-        """Apply formatting to a cell based on value type and field name."""
-        if isinstance(value, (int, float)):
-            # Number formatting
-            if any(x in fieldname.lower() for x in ['score', 'grade', 'percentage', 'average']):
-                cell.number_format = '0.00'
-            else:
-                cell.number_format = '0'
-            cell.alignment = Alignment(horizontal="right", vertical="center")
-        elif isinstance(value, str) and any(
-            x in fieldname.lower() for x in ['date', 'created', 'sent', 'start', 'end']
-        ):
-            cell.number_format = 'YYYY-MM-DD'
-            cell.alignment = Alignment(horizontal="center", vertical="center")
-        else:
-            cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
-
-    @staticmethod
-    def _adjust_columns_and_freeze(
-        ws: Any,
-        fieldnames: List[str],
-        freeze_panes: bool,
-        row_count: int
-    ) -> None:
-        """Adjust column widths and set freeze panes."""
-        for col_idx, fieldname in enumerate(fieldnames, start=1):
-            column_letter = get_column_letter(col_idx)
-            max_length = len(str(fieldname))
-
-            # Sample first 100 rows to calculate width
-            for row in ws.iter_rows(
-                min_col=col_idx, max_col=col_idx, min_row=2, max_row=min(102, row_count + 1)
-            ):
-                for cell in row:
-                    try:
-                        max_length = max(max_length, len(str(cell.value or '')))
-                    except (TypeError, AttributeError):
-                        pass
-
-            # Set width (min 8, max 50)
-            adjusted_width = max(8, min(max_length + 2, 50))
-            ws.column_dimensions[column_letter].width = adjusted_width
-
-        # Freeze header row
-        if freeze_panes and row_count > 0:
-            ws.freeze_panes = "A2"
-
-    @staticmethod
-    def _add_sample_charts(ws: Any, fieldnames: List[str], row_count: int) -> None:
-        """Add sample charts to worksheet if numeric data present."""
-        # Find numeric columns
-        numeric_cols = []
-        for col_idx, fieldname in enumerate(fieldnames, start=1):
-            if any(x in fieldname.lower() for x in ['value', 'score', 'percentage', 'count', 'average']):
-                numeric_cols.append((col_idx, fieldname))
-
-        if not numeric_cols:
-            return
-
-        try:
-            # Add a line chart for the first numeric column
-            chart = LineChart()
-            chart.title = f"{numeric_cols[0][1]} Trend"
-            chart.y_axis.title = numeric_cols[0][1]
-            chart.x_axis.title = "Row"
-
-            data = Reference(ws, min_col=numeric_cols[0][0], min_row=1, max_row=min(row_count + 1, 101))
-            chart.add_data(data, titles_from_data=True)
-
-            ws.add_chart(chart, "E2")
-        except Exception as e:
-            logger.debug(f"Could not add chart: {e}")
-
-    @staticmethod
-    def _return_excel_file(wb: Any, report_name: str) -> StreamingHttpResponse:
-        """Return Excel workbook as streaming response."""
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{report_name}_{timestamp}.xlsx"
-
-        output = io.BytesIO()
-        wb.save(output)
-        output.seek(0)
-
-        return StreamingHttpResponse(
-            iter([output.getvalue()]),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
+        return None
 
 
 # ============================================================================
 # CELERY ASYNC EXPORT TASKS
 # ============================================================================
 
+
 @shared_task(bind=True, max_retries=3)
 def export_student_analytics_async(
     self,
     student_id: int,
-    format: str = 'csv',
-    date_format: str = 'iso',
+    format: str = "csv",
+    date_format: str = "iso",
     columns: Optional[List[str]] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -926,18 +904,14 @@ def export_student_analytics_async(
             columns=columns,
             start_date=start_dt,
             end_date=end_dt,
-            async_export=False
+            async_export=False,
         )
 
         # Generate download URL
-        filename = response.get('Content-Disposition', '').split('filename="')[1].rstrip('"')
+        filename = response.get("Content-Disposition", "").split('filename="')[1].rstrip('"')
         download_url = f"/api/exports/download/{filename}/"
 
-        return {
-            'status': 'success',
-            'download_url': download_url,
-            'filename': filename
-        }
+        return {"status": "success", "download_url": download_url, "filename": filename}
 
     except Exception as exc:
         logger.error(f"Error exporting analytics: {exc}")
@@ -948,8 +922,8 @@ def export_student_analytics_async(
 def export_class_analytics_async(
     self,
     class_ids: List[int],
-    format: str = 'csv',
-    date_format: str = 'iso',
+    format: str = "csv",
+    date_format: str = "iso",
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
 ) -> Dict[str, str]:
@@ -976,17 +950,13 @@ def export_class_analytics_async(
             date_format=date_format,
             start_date=start_dt,
             end_date=end_dt,
-            async_export=False
+            async_export=False,
         )
 
-        filename = response.get('Content-Disposition', '').split('filename="')[1].rstrip('"')
+        filename = response.get("Content-Disposition", "").split('filename="')[1].rstrip('"')
         download_url = f"/api/exports/download/{filename}/"
 
-        return {
-            'status': 'success',
-            'download_url': download_url,
-            'filename': filename
-        }
+        return {"status": "success", "download_url": download_url, "filename": filename}
 
     except Exception as exc:
         logger.error(f"Error exporting class analytics: {exc}")
@@ -998,7 +968,7 @@ def export_report_async(
     self,
     report_id: int,
     report_type: str,
-    format: str = 'csv',
+    format: str = "csv",
 ) -> Dict[str, str]:
     """
     Async task to export a report.
@@ -1013,20 +983,13 @@ def export_report_async(
     """
     try:
         response = AnalyticsExportService.export_report(
-            report_id=report_id,
-            report_type=report_type,
-            format=format,
-            async_export=False
+            report_id=report_id, report_type=report_type, format=format, async_export=False
         )
 
-        filename = response.get('Content-Disposition', '').split('filename="')[1].rstrip('"')
+        filename = response.get("Content-Disposition", "").split('filename="')[1].rstrip('"')
         download_url = f"/api/exports/download/{filename}/"
 
-        return {
-            'status': 'success',
-            'download_url': download_url,
-            'filename': filename
-        }
+        return {"status": "success", "download_url": download_url, "filename": filename}
 
     except Exception as exc:
         logger.error(f"Error exporting report: {exc}")
@@ -1039,8 +1002,8 @@ def export_custom_async(
     data: List[Dict[str, Any]],
     columns: List[str],
     report_name: str,
-    format: str = 'csv',
-    date_format: str = 'iso',
+    format: str = "csv",
+    date_format: str = "iso",
 ) -> Dict[str, str]:
     """
     Async task to export custom query results.
@@ -1059,25 +1022,17 @@ def export_custom_async(
         # Filter columns
         filtered_data = AnalyticsExportService.filter_by_columns(data, columns)
 
-        if format.lower() == 'excel':
+        if format.lower() == "excel":
             response = AnalyticsExportService.export_to_excel(
-                filtered_data,
-                report_name=report_name
+                filtered_data, report_name=report_name
             )
         else:
-            response = AnalyticsExportService.export_to_csv(
-                filtered_data,
-                report_name=report_name
-            )
+            response = AnalyticsExportService.export_to_csv(filtered_data, report_name=report_name)
 
-        filename = response.get('Content-Disposition', '').split('filename="')[1].rstrip('"')
+        filename = response.get("Content-Disposition", "").split('filename="')[1].rstrip('"')
         download_url = f"/api/exports/download/{filename}/"
 
-        return {
-            'status': 'success',
-            'download_url': download_url,
-            'filename': filename
-        }
+        return {"status": "success", "download_url": download_url, "filename": filename}
 
     except Exception as exc:
         logger.error(f"Error exporting custom data: {exc}")

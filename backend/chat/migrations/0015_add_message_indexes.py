@@ -8,8 +8,17 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddIndex(
-            model_name='message',
-            index=models.Index(fields=['room', 'sender'], name='idx_message_room_sender'),
+        migrations.RunSQL(
+            sql="""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM pg_indexes WHERE indexname = 'idx_message_room_sender'
+                    ) THEN
+                        CREATE INDEX idx_message_room_sender ON chat_message (room_id, sender_id);
+                    END IF;
+                END $$;
+            """,
+            reverse_sql=migrations.RunSQL.noop,
         ),
     ]

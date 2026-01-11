@@ -80,12 +80,13 @@ __all__ = [
 
 class UserMinimalSerializer(serializers.ModelSerializer):
     """
-    Minimal serializer for User - used in nested relationships
+    Minimal serializer for User - used in nested relationships and login response.
+    Includes is_staff/is_superuser for frontend auth routing.
     """
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "first_name", "last_name")
+        fields = ("id", "username", "email", "first_name", "last_name", "is_staff", "is_superuser")
         read_only_fields = fields
 
 

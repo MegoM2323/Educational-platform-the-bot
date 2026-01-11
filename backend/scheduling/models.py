@@ -6,6 +6,7 @@ Single Lesson model replacing TeacherAvailability, TimeSlot, and Booking.
 
 import uuid
 import datetime
+import logging
 from datetime import timedelta
 from django.db import models
 from django.contrib.auth import get_user_model
@@ -13,6 +14,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def validate_telemost_link(value):
@@ -27,8 +29,7 @@ def validate_telemost_link(value):
 
     if not any(value.startswith(domain) for domain in allowed_domains):
         raise ValidationError(
-            "Only Yandex Telemost or Google Meet links are allowed. "
-            f"Provided: {value[:50]}..."
+            "Only Yandex Telemost or Google Meet links are allowed. " f"Provided: {value[:50]}..."
         )
 
 
@@ -267,15 +268,11 @@ class Lesson(models.Model):
                     )
                 except (ValueError, AttributeError):
                     # Fallback to UTC if current timezone unavailable
-                    lesson_start = timezone.make_aware(
-                        lesson_start, timezone=datetime.timezone.utc
-                    )
+                    lesson_start = timezone.make_aware(lesson_start, timezone=datetime.timezone.utc)
 
                 # Check if lesson is less than 2 minutes from now
                 if lesson_start < now + datetime.timedelta(minutes=2):
-                    errors[
-                        "start_time"
-                    ] = "Cannot create lesson less than 2 minutes from now"
+                    errors["start_time"] = "Cannot create lesson less than 2 minutes from now"
 
         # ENROLLMENT VALIDATION: teacher teaches subject to student
         # Only validate if all three are assigned and saved
@@ -283,9 +280,7 @@ class Lesson(models.Model):
             try:
                 from materials.models import SubjectEnrollment
 
-                enrollment = SubjectEnrollment.objects.select_related(
-                    "teacher", "student", "subject"
-                ).get(
+                SubjectEnrollment.objects.select_related("teacher", "student", "subject").get(
                     student=self.student,
                     teacher=self.teacher,
                     subject=self.subject,
@@ -302,8 +297,9 @@ class Lesson(models.Model):
                         f"Teacher {self.teacher.get_full_name()} does not teach "
                         f"{self.subject.name} to student {self.student.get_full_name()}"
                     )
-                except:
-                    pass  # FK not yet resolved
+                except (AttributeError, ValidationError) as e:
+                    logger.warning(f"Could not set enrollment error message: {e}")
+                    pass
 
         if errors:
             raise ValidationError(errors)
@@ -326,9 +322,7 @@ class Lesson(models.Model):
             try:
                 old_instance = Lesson.objects.get(pk=self.pk)
                 if old_instance.status != self.status:  # Статус изменился
-                    allowed_transitions = STATUS_TRANSITIONS.get(
-                        old_instance.status, set()
-                    )
+                    allowed_transitions = STATUS_TRANSITIONS.get(old_instance.status, set())
                     if self.status not in allowed_transitions:
                         raise ValidationError(
                             f"Invalid status transition: {old_instance.status} -> {self.status}. "
@@ -363,9 +357,7 @@ class LessonHistory(models.Model):
         Lesson, on_delete=models.CASCADE, related_name="history", verbose_name="Lesson"
     )
 
-    action = models.CharField(
-        max_length=20, choices=ACTION_CHOICES, verbose_name="Action"
-    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name="Action")
 
     performed_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, verbose_name="Performed by"

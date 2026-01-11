@@ -9,7 +9,6 @@ from django.core.validators import (
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 import logging
-import json
 import os
 from io import BytesIO
 
@@ -161,9 +160,7 @@ class User(AbstractUser):
         verbose_name="Телефон",
     )
 
-    avatar = models.ImageField(
-        upload_to="avatars/", blank=True, null=True, verbose_name="Аватар"
-    )
+    avatar = models.ImageField(upload_to="avatars/", blank=True, null=True, verbose_name="Аватар")
 
     is_verified = models.BooleanField(default=False, verbose_name="Подтвержден")
 
@@ -235,7 +232,7 @@ class User(AbstractUser):
             try:
                 _ = ParentProfile.objects.get(user=self)
             except ParentProfile.DoesNotExist:
-                errors["role"] = f"User with role PARENT must have a ParentProfile"
+                errors["role"] = "User with role PARENT must have a ParentProfile"
                 logger.warning(
                     f"[Orphaned State] Attempted to set role=PARENT without ParentProfile: user_id={self.id}, email={self.email}"
                 )
@@ -287,9 +284,7 @@ class User(AbstractUser):
                 self.is_superuser = True
         else:
             if self.is_staff or self.is_superuser:
-                logger.info(
-                    f"User {self.username}: role={self.role}, clearing staff flags"
-                )
+                logger.info(f"User {self.username}: role={self.role}, clearing staff flags")
                 self.is_staff = False
                 self.is_superuser = False
 
@@ -327,9 +322,7 @@ class User(AbstractUser):
                     tutor_student_count = tutored_students.count()
 
                     if tutor_student_count > 0:
-                        student_ids = list(
-                            tutored_students.values_list("user_id", flat=True)
-                        )
+                        student_ids = list(tutored_students.values_list("user_id", flat=True))
                         tutored_students.update(tutor=None)
 
                         logger.info(
@@ -344,9 +337,7 @@ class User(AbstractUser):
                     student_count = student_profiles.count()
 
                     if student_count > 0:
-                        student_ids = list(
-                            student_profiles.values_list("user_id", flat=True)
-                        )
+                        student_ids = list(student_profiles.values_list("user_id", flat=True))
                         student_profiles.update(parent=None)
 
                         logger.info(
@@ -371,9 +362,7 @@ class User(AbstractUser):
                     enrollment_count = teacher_enrollments.count()
 
                     if enrollment_count > 0:
-                        enrollment_ids = list(
-                            teacher_enrollments.values_list("id", flat=True)
-                        )
+                        enrollment_ids = list(teacher_enrollments.values_list("id", flat=True))
                         for enrollment in teacher_enrollments:
                             self._archive_enrollment_data(enrollment)
 
@@ -503,9 +492,7 @@ class StudentProfile(models.Model):
 
     GRADE_CHOICES = [(i, str(i)) for i in range(1, 13)]
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="student_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="student_profile")
 
     # FIX #7: Grade field with range validation (1-12)
     grade = models.IntegerField(
@@ -614,9 +601,7 @@ class StudentProfile(models.Model):
                 try:
                     _ = self.parent.parent_profile
                 except Exception:
-                    errors[
-                        "parent"
-                    ] = "Родитель должен иметь валидный профиль ParentProfile"
+                    errors["parent"] = "Родитель должен иметь валидный профиль ParentProfile"
 
         if errors:
             raise ValidationError(errors)
@@ -654,13 +639,9 @@ class TeacherProfile(models.Model):
     Профиль преподавателя
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="teacher_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="teacher_profile")
 
-    subject = models.CharField(
-        max_length=100, blank=True, default="", verbose_name="Предмет"
-    )
+    subject = models.CharField(max_length=100, blank=True, default="", verbose_name="Предмет")
 
     experience_years = models.PositiveIntegerField(
         default=0,
@@ -690,9 +671,7 @@ class TutorProfile(models.Model):
     Профиль тьютора
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="tutor_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="tutor_profile")
 
     specialization = models.CharField(
         max_length=200, blank=True, default="", verbose_name="Специализация"
@@ -726,9 +705,7 @@ class ParentProfile(models.Model):
     Профиль родителя
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="parent_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="parent_profile")
 
     telegram = models.CharField(
         max_length=100, blank=True, verbose_name="Telegram (например: @username)"
@@ -750,9 +727,7 @@ class ParentProfile(models.Model):
         Получить детей родителя через обратную связь StudentProfile.parent
         """
         try:
-            return User.objects.filter(
-                student_profile__parent=self.user, role=User.Role.STUDENT
-            )
+            return User.objects.filter(student_profile__parent=self.user, role=User.Role.STUDENT)
         except Exception:
             return User.objects.none()
 
@@ -826,25 +801,19 @@ class TutorStudentCreation(models.Model):
             raise ValidationError(errors)
 
         if tutor.role != User.Role.TUTOR:
-            errors[
-                "tutor"
-            ] = f"Тьютор должен иметь роль TUTOR, текущая роль: {tutor.role}"
+            errors["tutor"] = f"Тьютор должен иметь роль TUTOR, текущая роль: {tutor.role}"
 
         if not tutor.is_active:
             errors["tutor"] = "Тьютор должен быть активным"
 
         if student.role != User.Role.STUDENT:
-            errors[
-                "student"
-            ] = f"Ученик должен иметь роль STUDENT, текущая роль: {student.role}"
+            errors["student"] = f"Ученик должен иметь роль STUDENT, текущая роль: {student.role}"
 
         if not student.is_active:
             errors["student"] = "Ученик должен быть активным"
 
         if parent.role != User.Role.PARENT:
-            errors[
-                "parent"
-            ] = f"Родитель должен иметь роль PARENT, текущая роль: {parent.role}"
+            errors["parent"] = f"Родитель должен иметь роль PARENT, текущая роль: {parent.role}"
 
         if not parent.is_active:
             errors["parent"] = "Родитель должен быть активным"
@@ -882,9 +851,7 @@ class TelegramLinkToken(models.Model):
         related_name="telegram_link_tokens",
         verbose_name="Пользователь",
     )
-    token = models.CharField(
-        max_length=256, unique=True, db_index=True, verbose_name="Токен (хеш)"
-    )
+    token = models.CharField(max_length=256, unique=True, db_index=True, verbose_name="Токен (хеш)")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
     expires_at = models.DateTimeField(verbose_name="Истекает")
     is_used = models.BooleanField(default=False, verbose_name="Использован")
@@ -912,7 +879,9 @@ class TelegramLinkToken(models.Model):
         ]
 
     def __str__(self):
-        return f"TelegramLinkToken({self.user.email if self.user else 'deleted'}, used={self.is_used})"
+        return (
+            f"TelegramLinkToken({self.user.email if self.user else 'deleted'}, used={self.is_used})"
+        )
 
     def set_token(self, plain_token: str) -> None:
         """

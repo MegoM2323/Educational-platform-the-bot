@@ -50,6 +50,7 @@ class TestConnectionStateAttributeMismatch:
         assert ConnectionState.CONNECTED == "connected"
         assert ConnectionState.DISCONNECTED == "disconnected"
 
+    @pytest.mark.django_db
     def test_consumer_initializes_with_correct_state(self, test_chat, test_user):
         """Test that ChatConsumer initializes with CONNECTING state"""
         scope = {
@@ -63,6 +64,7 @@ class TestConnectionStateAttributeMismatch:
         assert consumer._state != ConnectionState.CONNECTED
         assert consumer._state != ConnectionState.DISCONNECTED
 
+    @pytest.mark.django_db
     @pytest.mark.asyncio
     async def test_heartbeat_manager_checks_state_not_disconnected(
         self, test_chat, test_user
@@ -83,6 +85,7 @@ class TestConnectionStateAttributeMismatch:
         except AttributeError as e:
             pytest.fail(f"AttributeError accessing _state: {e}")
 
+    @pytest.mark.django_db
     @pytest.mark.asyncio
     async def test_heartbeat_manager_state_transition(self, test_chat, test_user):
         """Test heartbeat manager handles state transitions correctly"""
@@ -105,6 +108,7 @@ class TestConnectionStateAttributeMismatch:
         consumer._state = ConnectionState.DISCONNECTED
         assert consumer._state == ConnectionState.DISCONNECTED
 
+    @pytest.mark.django_db
     @pytest.mark.asyncio
     async def test_heartbeat_loop_exits_on_disconnect(self, test_chat, test_user):
         """Test that heartbeat loop checks _state enum correctly"""
@@ -156,6 +160,7 @@ class TestConnectionStateAttributeMismatch:
         assert consumer._state == ConnectionState.CONNECTED
         assert consumer._state != ConnectionState.CONNECTING
 
+    @pytest.mark.django_db
     @pytest.mark.asyncio
     async def test_heartbeat_send_when_connected(self, test_chat, test_user):
         """Test heartbeat sends messages when in CONNECTED state"""

@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-from accounts.models import User, StudentProfile
+from accounts.models import User, StudentProfile, ParentProfile
 
 
 @pytest.mark.django_db
@@ -108,6 +108,7 @@ class TestProfileValidationOnCreation(TestCase):
             role=User.Role.PARENT,
             is_active=True,
         )
+        ParentProfile.objects.create(user=active_parent)
 
         student = User.objects.create(
             username="student_clean_5",
@@ -119,3 +120,38 @@ class TestProfileValidationOnCreation(TestCase):
         student_profile.parent = active_parent
 
         student_profile.clean()
+
+    def test_studentprofile_clean_validates_parent_profile_consistency(self):
+        """StudentProfile.clean() проверяет консистентность профиля родителя"""
+        parent_user = User.objects.create(
+            username="parent_with_profile_check",
+            email="parent_with_profile_check@test.com",
+            role=User.Role.PARENT,
+            is_active=True,
+        )
+        ParentProfile.objects.create(user=parent_user)
+
+        student = User.objects.create(
+            username="student_clean_profile_check",
+            email="student_clean_profile_check@test.com",
+            role=User.Role.STUDENT,
+        )
+        student_profile = StudentProfile.objects.create(user=student)
+        student_profile.parent = parent_user
+
+        student_profile.clean()
+
+    def test_studentprofile_clean_prevents_self_assignment_as_parent(self):
+        """StudentProfile.clean() запрещает студенту быть своим родителем"""
+        student = User.objects.create(
+            username="student_self_parent",
+            email="student_self_parent@test.com",
+            role=User.Role.STUDENT,
+        )
+        student_profile = StudentProfile.objects.create(user=student)
+        student_profile.parent = student
+
+        with pytest.raises(ValidationError) as exc_info:
+            student_profile.clean()
+
+        assert "родител" in str(exc_info.value).lower() or "parent" in str(exc_info.value).lower()

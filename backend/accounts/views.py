@@ -70,19 +70,40 @@ def _format_validation_error(errors):
 
 
 def ensure_profile_exists(user):
-    """Гарантирует что профиль для пользователя существует"""
+    """
+    Гарантирует что профиль для пользователя существует.
+
+    FIX #1: Использует @transaction.atomic для предотвращения race conditions
+    при параллельных запросах профиля создания.
+
+    Args:
+        user: User instance
+
+    Returns:
+        bool: True if profile exists or was created, False on error
+    """
+    from django.db import transaction
+
     try:
-        if user.role == User.Role.STUDENT:
-            StudentProfile.objects.get_or_create(user=user)
-        elif user.role == User.Role.TEACHER:
-            TeacherProfile.objects.get_or_create(user=user)
-        elif user.role == User.Role.TUTOR:
-            TutorProfile.objects.get_or_create(user=user)
-        elif user.role == User.Role.PARENT:
-            ParentProfile.objects.get_or_create(user=user)
+        with transaction.atomic():
+            # FIX #1: select_for_update() для предотвращения race condition
+            # при одновременном создании профиля несколькими запросами
+            user = User.objects.select_for_update().get(id=user.id)
+
+            if user.role == User.Role.STUDENT:
+                StudentProfile.objects.get_or_create(user=user)
+            elif user.role == User.Role.TEACHER:
+                TeacherProfile.objects.get_or_create(user=user)
+            elif user.role == User.Role.TUTOR:
+                TutorProfile.objects.get_or_create(user=user)
+            elif user.role == User.Role.PARENT:
+                ParentProfile.objects.get_or_create(user=user)
         return True
     except IntegrityError as e:
-        logger.error(f"Failed to ensure profile for user {user.id}: {e}", exc_info=True)
+        logger.error(f"Failed to ensure profile for user {user.id} (IntegrityError): {e}", exc_info=True)
+        return False
+    except User.DoesNotExist:
+        logger.error(f"User {user.id} not found during profile creation")
         return False
     except Exception as e:
         logger.error(
@@ -627,10 +648,8 @@ def list_users(request):
         limit = 50
 
     # Фильтруем по роли, если указана
-    # Оптимизация: используем select_related для профилей
-    queryset = User.objects.filter(is_active=True).select_related(
-        "student_profile", "teacher_profile", "tutor_profile", "parent_profile"
-    )
+    # Оптимизация: не используем select_related для профилей, т.к. UserSerializer их не использует
+    queryset = User.objects.filter(is_active=True)
     if role:
         queryset = queryset.filter(role=role)
 

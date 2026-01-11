@@ -141,9 +141,7 @@ class StudentProfileView(APIView):
 
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
-                ProfileService.handle_avatar_upload(
-                    user=request.user, file=request.FILES["avatar"]
-                )
+                ProfileService.handle_avatar_upload(user=request.user, file=request.FILES["avatar"])
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
 
@@ -271,9 +269,7 @@ class TeacherProfileView(APIView):
 
         teacher_subjects_prefetch = Prefetch(
             "user__teacher_subjects",
-            queryset=TeacherSubject.objects.select_related("subject").filter(
-                is_active=True
-            ),
+            queryset=TeacherSubject.objects.select_related("subject").filter(is_active=True),
         )
 
         profile, created = (
@@ -317,9 +313,7 @@ class TeacherProfileView(APIView):
 
         teacher_subjects_prefetch = Prefetch(
             "user__teacher_subjects",
-            queryset=TeacherSubject.objects.select_related("subject").filter(
-                is_active=True
-            ),
+            queryset=TeacherSubject.objects.select_related("subject").filter(is_active=True),
         )
 
         profile, created = (
@@ -363,9 +357,7 @@ class TeacherProfileView(APIView):
 
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
-                ProfileService.handle_avatar_upload(
-                    user=request.user, file=request.FILES["avatar"]
-                )
+                ProfileService.handle_avatar_upload(user=request.user, file=request.FILES["avatar"])
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
 
@@ -433,14 +425,12 @@ class TeacherProfileView(APIView):
             if invalid_subject_ids:
                 raise ValueError(f"Invalid subject IDs: {invalid_subject_ids}")
             for subject in subjects:
-                TeacherSubject.objects.create(
-                    teacher=teacher, subject=subject, is_active=True
-                )
+                TeacherSubject.objects.create(teacher=teacher, subject=subject, is_active=True)
 
         if to_remove:
-            TeacherSubject.objects.filter(
-                teacher=teacher, subject_id__in=to_remove
-            ).update(is_active=False)
+            TeacherSubject.objects.filter(teacher=teacher, subject_id__in=to_remove).update(
+                is_active=False
+            )
 
 
 class TutorProfileView(APIView):
@@ -526,9 +516,7 @@ class TutorProfileView(APIView):
 
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
-                ProfileService.handle_avatar_upload(
-                    user=request.user, file=request.FILES["avatar"]
-                )
+                ProfileService.handle_avatar_upload(user=request.user, file=request.FILES["avatar"])
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
 
@@ -665,9 +653,7 @@ class ParentProfileView(APIView):
 
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
-                ProfileService.handle_avatar_upload(
-                    user=request.user, file=request.FILES["avatar"]
-                )
+                ProfileService.handle_avatar_upload(user=request.user, file=request.FILES["avatar"])
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
 
@@ -696,9 +682,7 @@ class ParentProfileView(APIView):
                 "is_staff": request.user.is_staff,
             }
 
-            profile_data_copy = {
-                k: v for k, v in profile_response_data.items() if k != "id"
-            }
+            profile_data_copy = {k: v for k, v in profile_response_data.items() if k != "id"}
             profile_data_copy.update(user_data)
 
             return Response(
@@ -781,9 +765,7 @@ class AdminTeacherProfileEditView(APIView):
         try:
             teacher_user = User.objects.get(id=teacher_id, role="teacher")
         except User.DoesNotExist:
-            return Response(
-                {"error": "Teacher not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "Teacher not found"}, status=status.HTTP_404_NOT_FOUND)
 
         user_fields = ["first_name", "last_name", "email", "phone", "is_active"]
         profile_fields = ["subject", "experience_years", "bio", "telegram"]
@@ -804,9 +786,9 @@ class AdminTeacherProfileEditView(APIView):
 
                     teacher_subjects_prefetch = Prefetch(
                         "user__teacher_subjects",
-                        queryset=TeacherSubject.objects.select_related(
-                            "subject"
-                        ).filter(is_active=True),
+                        queryset=TeacherSubject.objects.select_related("subject").filter(
+                            is_active=True
+                        ),
                     )
 
                     profile = (
@@ -882,9 +864,9 @@ class AdminTeacherProfileEditView(APIView):
                 )
 
         if to_remove:
-            TeacherSubject.objects.filter(
-                teacher=teacher, subject_id__in=to_remove
-            ).update(is_active=False)
+            TeacherSubject.objects.filter(teacher=teacher, subject_id__in=to_remove).update(
+                is_active=False
+            )
 
 
 class AdminTutorProfileEditView(APIView):
@@ -909,9 +891,7 @@ class AdminTutorProfileEditView(APIView):
         try:
             tutor_user = User.objects.get(id=tutor_id, role="tutor")
         except User.DoesNotExist:
-            return Response(
-                {"error": "Tutor not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "Tutor not found"}, status=status.HTTP_404_NOT_FOUND)
 
         user_fields = ["first_name", "last_name", "email", "phone", "is_active"]
         profile_fields = ["specialization", "experience_years", "bio", "telegram"]
@@ -927,9 +907,7 @@ class AdminTutorProfileEditView(APIView):
                     tutor_user.save(update_fields=list(user_data.keys()))
 
                 try:
-                    profile = TutorProfile.objects.select_related("user").get(
-                        user=tutor_user
-                    )
+                    profile = TutorProfile.objects.select_related("user").get(user=tutor_user)
                 except TutorProfile.DoesNotExist:
                     profile = TutorProfile.objects.create(user=tutor_user)
 
@@ -989,9 +967,7 @@ class AdminUserProfileView(APIView):
         try:
             user = User.objects.get(id=user_id)
         except User.DoesNotExist:
-            return Response(
-                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
 
         # Получаем профиль в зависимости от роли
         profile = None
@@ -999,9 +975,9 @@ class AdminUserProfileView(APIView):
 
         try:
             if user.role == "student":
-                profile = StudentProfile.objects.select_related(
-                    "user", "tutor", "parent"
-                ).get(user=user)
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    user=user
+                )
                 profile_serializer_class = StudentProfileDetailSerializer
             elif user.role == "teacher":
                 from materials.models import TeacherSubject
@@ -1080,9 +1056,7 @@ class AdminUserFullInfoView(APIView):
         try:
             user = User.objects.get(id=user_id)
         except User.DoesNotExist:
-            return Response(
-                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
 
         # User data
         user_data = {
@@ -1103,9 +1077,9 @@ class AdminUserFullInfoView(APIView):
         profile_data = None
         try:
             if user.role == "student":
-                profile = StudentProfile.objects.select_related(
-                    "user", "tutor", "parent"
-                ).get(user=user)
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    user=user
+                )
                 profile_data = StudentProfileDetailSerializer(profile).data
             elif user.role == "teacher":
                 from materials.models import TeacherSubject
@@ -1144,17 +1118,15 @@ class AdminUserFullInfoView(APIView):
         if user.role == "student":
             from materials.models import SubjectEnrollment
 
-            enrollments_qs = SubjectEnrollment.objects.filter(
-                student=user
-            ).select_related("subject", "teacher", "assigned_by")
+            enrollments_qs = SubjectEnrollment.objects.filter(student=user).select_related(
+                "subject", "teacher", "assigned_by"
+            )
 
             for enrollment in enrollments_qs:
                 enrollments.append(
                     {
                         "id": enrollment.id,
-                        "subject": enrollment.subject.name
-                        if enrollment.subject
-                        else None,
+                        "subject": enrollment.subject.name if enrollment.subject else None,
                         "teacher": enrollment.teacher.get_full_name()
                         if enrollment.teacher
                         else None,
@@ -1183,27 +1155,17 @@ class AdminUserFullInfoView(APIView):
             else:
                 lessons_qs = Lesson.objects.none()
 
-            for lesson in lessons_qs.order_by("-date", "-start_time")[
-                :10
-            ]:  # Последние 10 уроков
+            for lesson in lessons_qs.order_by("-date", "-start_time")[:10]:  # Последние 10 уроков
                 schedule.append(
                     {
                         "id": lesson.id,
                         "title": lesson.title,
                         "subject": lesson.subject.name if lesson.subject else None,
                         "date": lesson.date.isoformat() if lesson.date else None,
-                        "start_time": lesson.start_time.isoformat()
-                        if lesson.start_time
-                        else None,
-                        "end_time": lesson.end_time.isoformat()
-                        if lesson.end_time
-                        else None,
-                        "student": lesson.student.get_full_name()
-                        if lesson.student
-                        else None,
-                        "teacher": lesson.teacher.get_full_name()
-                        if lesson.teacher
-                        else None,
+                        "start_time": lesson.start_time.isoformat() if lesson.start_time else None,
+                        "end_time": lesson.end_time.isoformat() if lesson.end_time else None,
+                        "student": lesson.student.get_full_name() if lesson.student else None,
+                        "teacher": lesson.teacher.get_full_name() if lesson.teacher else None,
                     }
                 )
         except Exception as e:
@@ -1227,18 +1189,12 @@ class AdminUserFullInfoView(APIView):
                             "id": invoice.id,
                             "amount": float(invoice.amount),
                             "status": invoice.status,
-                            "student": invoice.student.get_full_name()
-                            if invoice.student
-                            else None,
-                            "tutor": invoice.tutor.get_full_name()
-                            if invoice.tutor
-                            else None,
+                            "student": invoice.student.get_full_name() if invoice.student else None,
+                            "tutor": invoice.tutor.get_full_name() if invoice.tutor else None,
                             "created_at": invoice.created_at.isoformat()
                             if invoice.created_at
                             else None,
-                            "due_date": invoice.due_date.isoformat()
-                            if invoice.due_date
-                            else None,
+                            "due_date": invoice.due_date.isoformat() if invoice.due_date else None,
                         }
                     )
             except Exception as e:
@@ -1250,9 +1206,9 @@ class AdminUserFullInfoView(APIView):
             from reports.models import TutorWeeklyReport, TeacherReport
 
             if user.role == "tutor":
-                reports_qs = TutorWeeklyReport.objects.filter(tutor=user).order_by(
-                    "-created_at"
-                )[:10]
+                reports_qs = TutorWeeklyReport.objects.filter(tutor=user).order_by("-created_at")[
+                    :10
+                ]
 
                 for report in reports_qs:
                     reports.append(
@@ -1267,9 +1223,7 @@ class AdminUserFullInfoView(APIView):
                     )
 
             elif user.role == "teacher":
-                reports_qs = TeacherReport.objects.filter(teacher=user).order_by(
-                    "-created_at"
-                )[:10]
+                reports_qs = TeacherReport.objects.filter(teacher=user).order_by("-created_at")[:10]
 
                 for report in reports_qs:
                     reports.append(
@@ -1312,8 +1266,18 @@ class CurrentUserProfileView(APIView):
         """Get profile data for current user based on their role"""
         user_role = request.user.role
 
+        user_data = {
+            "id": request.user.id,
+            "email": request.user.email,
+            "first_name": request.user.first_name,
+            "last_name": request.user.last_name,
+            "phone": request.user.phone,
+            "avatar": request.user.avatar.url if request.user.avatar else None,
+            "role": request.user.role,
+            "is_staff": request.user.is_staff,
+        }
+
         if user_role == "student":
-            # Delegate to StudentProfileView logic
             profile, created = StudentProfile.objects.select_related(
                 "user", "tutor", "parent"
             ).get_or_create(user=request.user)
@@ -1321,17 +1285,6 @@ class CurrentUserProfileView(APIView):
                 logger.info(
                     f"[CurrentUserProfileView] StudentProfile auto-created for user_id={request.user.id}"
                 )
-
-            user_data = {
-                "id": request.user.id,
-                "email": request.user.email,
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-                "phone": request.user.phone,
-                "avatar": request.user.avatar.url if request.user.avatar else None,
-                "role": request.user.role,
-                "is_staff": request.user.is_staff,
-            }
 
             profile_data = {
                 "id": profile.id,
@@ -1350,17 +1303,12 @@ class CurrentUserProfileView(APIView):
                 "telegram": profile.telegram,
             }
 
-            return Response({"user": user_data, "profile": profile_data})
-
         elif user_role == "teacher":
-            # Delegate to TeacherProfileView logic
             from materials.models import TeacherSubject
 
             teacher_subjects_prefetch = Prefetch(
                 "user__teacher_subjects",
-                queryset=TeacherSubject.objects.select_related("subject").filter(
-                    is_active=True
-                ),
+                queryset=TeacherSubject.objects.select_related("subject").filter(is_active=True),
             )
 
             profile, created = (
@@ -1373,17 +1321,6 @@ class CurrentUserProfileView(APIView):
                     f"[CurrentUserProfileView] TeacherProfile auto-created for user_id={request.user.id}"
                 )
 
-            user_data = {
-                "id": request.user.id,
-                "email": request.user.email,
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-                "phone": request.user.phone,
-                "avatar": request.user.avatar.url if request.user.avatar else None,
-                "role": request.user.role,
-                "is_staff": request.user.is_staff,
-            }
-
             profile_data = {
                 "id": profile.id,
                 "bio": profile.bio,
@@ -1392,28 +1329,14 @@ class CurrentUserProfileView(APIView):
                 "telegram": profile.telegram,
             }
 
-            return Response({"user": user_data, "profile": profile_data})
-
         elif user_role == "tutor":
-            # Delegate to TutorProfileView logic
-            profile, created = TutorProfile.objects.select_related(
-                "user"
-            ).get_or_create(user=request.user)
+            profile, created = TutorProfile.objects.select_related("user").get_or_create(
+                user=request.user
+            )
             if created:
                 logger.info(
                     f"[CurrentUserProfileView] TutorProfile auto-created for user_id={request.user.id}"
                 )
-
-            user_data = {
-                "id": request.user.id,
-                "email": request.user.email,
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-                "phone": request.user.phone,
-                "avatar": request.user.avatar.url if request.user.avatar else None,
-                "role": request.user.role,
-                "is_staff": request.user.is_staff,
-            }
 
             profile_data = {
                 "id": profile.id,
@@ -1423,13 +1346,13 @@ class CurrentUserProfileView(APIView):
                 "telegram": profile.telegram,
             }
 
-            return Response({"user": user_data, "profile": profile_data})
-
         else:
             return Response(
                 {"error": f"Unknown or unsupported user role: {user_role}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        return Response({"user": user_data, "profile": profile_data})
 
 
 class TeacherListView(APIView):
@@ -1462,9 +1385,7 @@ class TeacherListView(APIView):
 
         teacher_subjects_prefetch = Prefetch(
             "teacher_profile__user__teacher_subjects",
-            queryset=TeacherSubject.objects.select_related("subject").filter(
-                is_active=True
-            ),
+            queryset=TeacherSubject.objects.select_related("subject").filter(is_active=True),
         )
 
         teachers_qs = (
@@ -1562,9 +1483,7 @@ class TeacherDetailView(APIView):
 
             teacher_subjects_prefetch = Prefetch(
                 "user__teacher_subjects",
-                queryset=TeacherSubject.objects.select_related("subject").filter(
-                    is_active=True
-                ),
+                queryset=TeacherSubject.objects.select_related("subject").filter(is_active=True),
             )
 
             profile = (
@@ -1575,9 +1494,7 @@ class TeacherDetailView(APIView):
             profile_serializer = TeacherProfileDetailSerializer(profile)
             profile_dict = profile_serializer.data
         except TeacherProfile.DoesNotExist:
-            logger.warning(
-                f"[TeacherDetailView] TeacherProfile not found for user_id={teacher_id}"
-            )
+            logger.warning(f"[TeacherDetailView] TeacherProfile not found for user_id={teacher_id}")
             profile_dict = {
                 "bio": "",
                 "experience_years": 0,
@@ -1602,9 +1519,7 @@ class TeacherDetailView(APIView):
             "subjects_list": profile_dict.get("subjects_list", []),
         }
 
-        logger.info(
-            f"[TeacherDetailView] Returned teacher profile for teacher_id={teacher_id}"
-        )
+        logger.info(f"[TeacherDetailView] Returned teacher profile for teacher_id={teacher_id}")
 
         return Response(teacher_dict)
 
@@ -1645,9 +1560,7 @@ class NotificationSettingsView(APIView):
             from notifications.models import NotificationSettings
             from notifications.serializers import NotificationSettingsSerializer
 
-            settings, created = NotificationSettings.objects.get_or_create(
-                user=request.user
-            )
+            settings, created = NotificationSettings.objects.get_or_create(user=request.user)
             serializer = NotificationSettingsSerializer(settings)
             return Response(serializer.data)
         except Exception as e:
@@ -1665,9 +1578,7 @@ class NotificationSettingsView(APIView):
             from notifications.models import NotificationSettings
             from notifications.serializers import NotificationSettingsSerializer
 
-            settings, created = NotificationSettings.objects.get_or_create(
-                user=request.user
-            )
+            settings, created = NotificationSettings.objects.get_or_create(user=request.user)
             serializer = NotificationSettingsSerializer(
                 settings, data=request.data, partial=True, context={"request": request}
             )
@@ -1732,9 +1643,9 @@ class ParentProfileDetailView(APIView):
             )
 
         try:
-            profile, created = ParentProfile.objects.select_related(
-                "user"
-            ).get_or_create(user=target_user)
+            profile, created = ParentProfile.objects.select_related("user").get_or_create(
+                user=target_user
+            )
 
             user_data = {
                 "id": target_user.id,
@@ -1750,9 +1661,7 @@ class ParentProfileDetailView(APIView):
 
             return Response({"user": user_data, "profile": profile_serializer.data})
         except Exception as e:
-            logger.exception(
-                f"Error retrieving parent profile for user_id={user_id}: {str(e)}"
-            )
+            logger.exception(f"Error retrieving parent profile for user_id={user_id}: {str(e)}")
             return Response(
                 {"error": "Failed to retrieve profile"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

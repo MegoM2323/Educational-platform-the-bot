@@ -145,10 +145,11 @@ export class ChatWebSocketService {
           try {
             await this.recoverFromOfflineMode();
           } catch (error) {
-            this.eventHandlers.error(
-              "[ChatWebSocket] Failed to recover from offline mode",
-              error,
-            );
+            if (this.eventHandlers.onError) {
+              this.eventHandlers.onError(
+                "[ChatWebSocket] Failed to recover from offline mode",
+              );
+            }
           }
           this.resubscribeAll();
           if (this.eventHandlers.onConnect) {
@@ -1027,9 +1028,15 @@ export class ChatWebSocketService {
 
   /**
    * Полное отключение от WebSocket сервиса
-   * Очищает все подписки, таймеры и закрывает соединение
+   * Очищает все подписки, таймеры, handlers и закрывает соединение
    */
   disconnect(): void {
+    this.chatLogger.info("Full disconnect initiated", {
+      subscriptions: this.subscriptions.size,
+      statusCallbacks: this.connectionStatusCallbacks.length,
+      handlers: Object.keys(this.eventHandlers).length,
+    });
+
     // Очищаем reconnect timeout
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
@@ -1047,36 +1054,54 @@ export class ChatWebSocketService {
     this.clearAllTypingTimeouts();
 
     // Отписываемся от всех каналов
-    this.subscriptions.forEach((subscriptionId) => {
+    this.subscriptions.forEach((subscriptionId, channel) => {
       websocketService.unsubscribe(subscriptionId);
+      this.chatLogger.debug("Channel unsubscribed during disconnect", {
+        channel,
+      });
     });
     this.subscriptions.clear();
     this.activeSubscriptions.clear();
+
+    // Очищаем все stored handler references
+    this.roomHandlerReferences.forEach((handlers, roomId) => {
+      handlers.clear();
+    });
+    this.roomHandlerReferences.clear();
+
+    // Очищаем status callback references
+    this.statusCallbackReferences.clear();
+    this.connectionStatusCallbacks = [];
 
     // Отписываемся от системных событий
     if (this.connectionUnsubscribe) {
       this.connectionUnsubscribe();
       this.connectionUnsubscribe = null;
+      this.chatLogger.debug("Unsubscribed from connection events");
     }
 
     if (this.authErrorUnsubscribe) {
       this.authErrorUnsubscribe();
       this.authErrorUnsubscribe = null;
+      this.chatLogger.debug("Unsubscribed from auth error events");
     }
 
     if (this.reconnectAttemptUnsubscribe) {
       this.reconnectAttemptUnsubscribe();
       this.reconnectAttemptUnsubscribe = null;
+      this.chatLogger.debug("Unsubscribed from reconnect attempt events");
     }
 
     if (this.reconnectSuccessUnsubscribe) {
       this.reconnectSuccessUnsubscribe();
       this.reconnectSuccessUnsubscribe = null;
+      this.chatLogger.debug("Unsubscribed from reconnect success events");
     }
 
     if (this.reconnectFailedUnsubscribe) {
       this.reconnectFailedUnsubscribe();
       this.reconnectFailedUnsubscribe = null;
+      this.chatLogger.debug("Unsubscribed from reconnect failed events");
     }
 
     // Очищаем обработчики событий
@@ -1089,6 +1114,11 @@ export class ChatWebSocketService {
     this.setConnectionStatus("disconnected");
     this.isOfflineMode = false;
     this.lastError = null;
+
+    this.chatLogger.info("Full disconnect completed", {
+      remainingSubscriptions: this.subscriptions.size,
+      remainingCallbacks: this.connectionStatusCallbacks.length,
+    });
   }
 
   /**

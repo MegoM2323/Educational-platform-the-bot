@@ -144,7 +144,7 @@ call_phase() {
     # Export environment for subprocess
     export DRY_RUN FORCE_DEPLOY SKIP_MIGRATIONS SKIP_FRONTEND VERBOSE
     export PROD_HOME PROD_SERVER VENV_PATH BACKUP_DIR DEPLOY_LOG
-    export TIMESTAMP SERVICES
+    export TIMESTAMP SERVICES SUDO_PASSWORD
 
     # Execute phase script
     if bash "$script_path"; then

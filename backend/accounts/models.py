@@ -92,7 +92,7 @@ class User(AbstractUser):
         Синхронизация role и is_staff/is_superuser.
 
         Если role="admin" → устанавливаются is_staff=True и is_superuser=True.
-        Если role != "admin" → убираются both флага (security при смене роли).
+        Если role != "admin" → убираются оба флага (security при смене роли).
         """
         if self.role == self.Role.ADMIN:
             if not self.is_staff or not self.is_superuser:
@@ -100,8 +100,8 @@ class User(AbstractUser):
                 self.is_staff = True
                 self.is_superuser = True
         else:
-            if self.is_staff and self.is_superuser:
-                logger.info(f"User {self.username}: role changed from admin to {self.role}, clearing staff flags")
+            if self.is_staff or self.is_superuser:
+                logger.info(f"User {self.username}: role={self.role}, clearing staff flags")
                 self.is_staff = False
                 self.is_superuser = False
 

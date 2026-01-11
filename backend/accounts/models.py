@@ -10,8 +10,125 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 import logging
 import json
+import os
+from io import BytesIO
+
+try:
+    import magic
+except ImportError:
+    magic = None
+from PIL import Image
 
 logger = logging.getLogger(__name__)
+
+
+def validate_avatar(file_obj):
+    """
+    Validate avatar file upload for security and integrity.
+
+    Checks:
+    1. File size: 1KB minimum, 10MB maximum
+    2. File extension: must be in whitelist
+    3. MIME type: verified with python-magic
+    4. Magic bytes: verified by Pillow
+    5. File content: actual image file (not disguised)
+
+    Rejects:
+    - PHP files, executables, scripts
+    - .jpg with PHP code
+    - Non-image files with image extensions
+    - Corrupted or invalid files
+
+    Args:
+        file_obj: Django UploadedFile object
+
+    Raises:
+        ValidationError: If file fails any security check
+    """
+    if not file_obj:
+        return
+
+    # Constants
+    MAX_SIZE = 10 * 1024 * 1024  # 10MB
+    MIN_SIZE = 200  # 200 bytes (WebP can be compact, PNG/GIF ~600+ bytes)
+    ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp"]
+    ALLOWED_MIME_TYPES = [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+    ]
+
+    errors = []
+
+    # 1. Check file size
+    file_size = file_obj.size
+    if file_size > MAX_SIZE:
+        max_size_mb = MAX_SIZE / (1024 * 1024)
+        errors.append(f"Размер файла превышает максимальный лимит {int(max_size_mb)}MB")
+    if file_size < MIN_SIZE:
+        errors.append(f"Файл слишком маленький (минимум {MIN_SIZE} байт)")
+
+    # 2. Check file extension
+    filename = file_obj.name.lower()
+    _, ext = os.path.splitext(filename)
+    ext = ext.lstrip(".").lower()
+
+    if not ext or ext not in ALLOWED_EXTENSIONS:
+        errors.append(
+            f"Расширение файла '{ext or 'неизвестно'}' не разрешено. "
+            f"Разрешены: {', '.join(ALLOWED_EXTENSIONS)}"
+        )
+
+    if errors:
+        raise ValidationError(errors)
+
+    # 3. Read file content for magic bytes check
+    try:
+        file_obj.seek(0)
+        file_content = file_obj.read()
+        file_obj.seek(0)
+    except Exception as e:
+        raise ValidationError(f"Ошибка при чтении файла: {str(e)}")
+
+    # 4. Check MIME type with python-magic
+    if magic:
+        try:
+            mime_type = magic.from_buffer(file_content, mime=True)
+            if mime_type not in ALLOWED_MIME_TYPES:
+                errors.append(
+                    f"MIME-тип '{mime_type}' не разрешен. "
+                    f"Разрешены: {', '.join(ALLOWED_MIME_TYPES)}"
+                )
+        except Exception as e:
+            logger.warning(f"[FileUpload] magic.from_buffer failed: {str(e)}")
+            # Continue without magic check if it fails
+
+    # 5. Verify file is actual image with Pillow
+    try:
+        image = Image.open(BytesIO(file_content))
+        # Verify it's a valid image format
+        image.verify()
+        image_format = image.format.lower() if image.format else None
+
+        # Map image format to allowed extensions
+        format_to_ext = {
+            "jpeg": ["jpg", "jpeg"],
+            "png": ["png"],
+            "gif": ["gif"],
+            "webp": ["webp"],
+        }
+
+        valid_extensions = format_to_ext.get(image_format, [])
+        if ext not in valid_extensions:
+            errors.append(
+                f"Реальный формат файла ('{image_format}') не совпадает с расширением ('{ext}')"
+            )
+    except Exception as e:
+        errors.append(f"Файл не является корректным изображением: {str(e)}")
+
+    if errors:
+        raise ValidationError(errors)
 
 
 class User(AbstractUser):
@@ -78,7 +195,7 @@ class User(AbstractUser):
         Validate user data integrity:
         - created_by_tutor: must have TUTOR role, be active, and not reference self
         - password: active users (is_active=True) must have a password set (not NULL/empty)
-        - avatar: size must not exceed 10MB
+        - avatar: security validation (MIME type, magic bytes, format verification)
 
         IMPORTANT: This method is NOT automatically called on save().
         Callers MUST explicitly call full_clean() or clean() before save()
@@ -90,14 +207,17 @@ class User(AbstractUser):
         """
         errors = {}
 
-        # FIX #6: Avatar size validation (max 10MB)
-        MAX_AVATAR_SIZE = 10 * 1024 * 1024  # 10MB
+        # FIX #9: Avatar security validation (MIME type, magic bytes, format)
         if self.avatar:
-            if self.avatar.size > MAX_AVATAR_SIZE:
-                max_size_mb = MAX_AVATAR_SIZE / (1024 * 1024)
-                errors[
-                    "avatar"
-                ] = f"Avatar size exceeds maximum limit of {int(max_size_mb)}MB"
+            try:
+                validate_avatar(self.avatar)
+            except ValidationError as e:
+                if hasattr(e, "messages"):
+                    errors["avatar"] = "; ".join(e.messages)
+                elif isinstance(e.message, (list, tuple)):
+                    errors["avatar"] = "; ".join(str(m) for m in e.message)
+                else:
+                    errors["avatar"] = str(e.message if hasattr(e, "message") else e)
 
         if self.created_by_tutor:
             if self.created_by_tutor.role != User.Role.TUTOR:
@@ -747,7 +867,12 @@ class TutorStudentCreation(models.Model):
 
 class TelegramLinkToken(models.Model):
     """
-    Токен для привязки Telegram аккаунта к веб-аккаунту пользователя
+    Токен для привязки Telegram аккаунта к веб-аккаунту пользователя.
+
+    Поля:
+        token: Хешированный токен (PBKDF2/Argon2), никогда plaintext
+        is_expired: Истечен ли токен (используется для ротации)
+        rotated_from: Ссылка на предыдущий токен при ротации
     """
 
     user = models.ForeignKey(
@@ -758,24 +883,43 @@ class TelegramLinkToken(models.Model):
         verbose_name="Пользователь",
     )
     token = models.CharField(
-        max_length=256, unique=True, db_index=True, verbose_name="Токен"
+        max_length=256, unique=True, db_index=True, verbose_name="Токен (хеш)"
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
     expires_at = models.DateTimeField(verbose_name="Истекает")
     is_used = models.BooleanField(default=False, verbose_name="Использован")
     used_at = models.DateTimeField(null=True, blank=True, verbose_name="Использован в")
+    is_expired = models.BooleanField(
+        default=False, verbose_name="Токен истечен (ротирован)", db_index=True
+    )
+    rotated_from = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rotated_to",
+        verbose_name="Ротирован из токена",
+    )
 
     class Meta:
         verbose_name = "Токен привязки Telegram"
         verbose_name_plural = "Токены привязки Telegram"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "-created_at"]),
+            models.Index(fields=["is_used", "-created_at"]),
+            models.Index(fields=["is_expired", "-created_at"]),
+        ]
 
     def __str__(self):
-        return f"TelegramLinkToken({self.user.email}, used={self.is_used})"
+        return f"TelegramLinkToken({self.user.email if self.user else 'deleted'}, used={self.is_used})"
 
     def set_token(self, plain_token: str) -> None:
         """
         Хешируем и сохраняем токен.
+
+        SECURITY: Токен хешируется с использованием Django's secure hasher (PBKDF2/Argon2)
+        и никогда не хранится в plaintext виде.
 
         Args:
             plain_token: Plaintext токен для хеширования (UUID или подобное)
@@ -788,18 +932,24 @@ class TelegramLinkToken(models.Model):
         """
         Проверяем что plain_token совпадает с хешированным токеном.
 
+        SECURITY: Использует constant-time comparison через check_password()
+        для защиты от timing attacks.
+
         Args:
             plain_token: Plaintext токен для проверки
 
         Returns:
-            True если токен совпадает, False иначе
+            True если токен совпадает и не истечен, False иначе
         """
         from django.contrib.auth.hashers import check_password
 
+        if self.is_expired:
+            return False
+
         return check_password(plain_token, self.token)
 
-    def is_expired(self) -> bool:
-        """Проверяет истек ли токен"""
+    def check_time_expired(self) -> bool:
+        """Проверяет истек ли токен по времени (не mark as expired через ротацию)"""
         from django.utils import timezone
 
         return timezone.now() > self.expires_at

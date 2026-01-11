@@ -35,36 +35,45 @@ class TelegramLinkService:
     def generate_link_token(cls, user: User) -> Dict[str, Any]:
         """
         Генерирует токен для привязки Telegram.
-        Удаляет старые неиспользованные токены пользователя.
+        Ротирует старые неиспользованные токены (помечает как expired).
         Rate limit: не более 5 токенов за 10 минут.
-        SECURITY: Token is hashed before storage, never plaintext in DB.
+
+        SECURITY GUARANTEES:
+        - Token is HASHED with PBKDF2/Argon2 before storage
+        - Token is NEVER plaintext in DB
+        - Token is NOT returned in API response to clients
+        - Only Telegram link URL is exposed (contains plaintext token)
 
         Returns:
-            Dict with keys: token (plaintext for Telegram link), link, expires_at, ttl_minutes
-            Internal use only - API response should exclude 'token' field.
+            Dict with keys:
+            - token: plaintext (INTERNAL USE ONLY - for Telegram link generation)
+            - link: Telegram deep link URL
+            - expires_at: ISO format expiration timestamp
+            - ttl_minutes: Token time-to-live in minutes
+
+            NOTE: API response should remove 'token' field before sending to client.
+                  Only 'link', 'expires_at', 'ttl_minutes' should be in API response.
         """
+        from .token_rotation_service import TokenRotationService
+
         if not cls._check_rate_limit(user):
             raise ValueError(
                 "Too many token requests. Please wait before trying again."
             )
 
-        token = secrets.token_urlsafe(32)
-        ttl_minutes = cls._get_token_ttl_minutes()
-        expires_at = timezone.now() + timedelta(minutes=ttl_minutes)
+        # Generate new token using rotation service
+        rotation_result = TokenRotationService.rotate_user_tokens(
+            user, reason="new_link_generation"
+        )
 
-        # Use transaction to ensure atomicity of delete + create
-        with transaction.atomic():
-            TelegramLinkToken.objects.filter(user=user, is_used=False).delete()
-            link_token = TelegramLinkToken(user=user, expires_at=expires_at)
-            link_token.set_token(token)
-            link_token.save()
-
+        plaintext_token = rotation_result["new_token"]
         bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "THE_BOT_edu_bot")
+
         return {
-            "token": token,
-            "link": f"https://t.me/{bot_username}?start=link_{token}",
-            "expires_at": expires_at.isoformat(),
-            "ttl_minutes": ttl_minutes,
+            "token": plaintext_token,  # INTERNAL USE ONLY
+            "link": f"https://t.me/{bot_username}?start=link_{plaintext_token}",
+            "expires_at": rotation_result["expires_at"],
+            "ttl_minutes": rotation_result["ttl_minutes"],
         }
 
     @classmethod
@@ -72,38 +81,49 @@ class TelegramLinkService:
         """
         Подтверждает привязку Telegram по токену.
         Вызывается ботом после получения /start link_TOKEN.
-        Uses transaction with select_for_update to prevent race conditions.
-        SECURITY: Uses verify_token() for hashed token comparison.
+
+        SECURITY GUARANTEES:
+        - Uses transaction with select_for_update to prevent race conditions
+        - Uses constant-time comparison via verify_token() for hashed token check
+        - Checks token expiration by both is_expired flag AND time-based expiry
+        - Prevents duplicate telegram_id linking via select_for_update lock
+        - Returns generic error for invalid tokens (no user data leakage)
+
+        Args:
+            token: plaintext token from Telegram /start command
+            telegram_id: Telegram user ID
+
+        Returns:
+            Dict with: {success, user_id, email, full_name, role} on success
+                       {success: False, error: generic_message} on failure
         """
         with transaction.atomic():
-            all_tokens = (
-                TelegramLinkToken.objects.select_for_update()
-                .filter(is_used=False)
-                .select_related("user")
-            )
-
-            found_token = None
-            for link_token in all_tokens:
-                if cls._token_matches(token, link_token.token):
-                    found_token = link_token
-                    break
-
-            if not found_token:
-                return {"success": False, "error": "Invalid or expired token"}
-
-            if found_token.is_expired():
-                return {"success": False, "error": "Token expired"}
-
+            # Lock user table to prevent duplicate telegram_id assignments
             existing_user = (
-                User.objects.select_for_update()
-                .filter(telegram_id=telegram_id)
-                .first()
+                User.objects.select_for_update().filter(telegram_id=telegram_id).first()
             )
             if existing_user:
                 return {
                     "success": False,
                     "error": "Telegram already linked to another account",
                 }
+
+            # Find and verify token
+            all_tokens = (
+                TelegramLinkToken.objects.select_for_update()
+                .filter(is_used=False, is_expired=False)
+                .select_related("user")
+            )
+
+            found_token = None
+            for link_token in all_tokens:
+                if not link_token.check_time_expired():
+                    if link_token.verify_token(token):
+                        found_token = link_token
+                        break
+
+            if not found_token:
+                return {"success": False, "error": "Invalid or expired token"}
 
             user = found_token.user
             user.telegram_id = telegram_id
@@ -124,8 +144,12 @@ class TelegramLinkService:
     @classmethod
     def _token_matches(cls, plaintext_token: str, stored_token: str) -> bool:
         """
-        Check if plaintext token matches stored token.
-        Handles both hashed and plaintext tokens for backward compatibility.
+        Check if plaintext token matches stored token (deprecated).
+
+        DEPRECATED: Use TelegramLinkToken.verify_token() instead.
+
+        Kept for backward compatibility during migration.
+        Uses constant-time comparison via check_password().
         """
         if not plaintext_token or not stored_token:
             return False

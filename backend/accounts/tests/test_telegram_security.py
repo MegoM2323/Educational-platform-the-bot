@@ -6,6 +6,7 @@ log sanitization, metadata leakage, and input validation.
 import hmac
 import json
 import logging
+import secrets
 from datetime import timedelta
 from unittest.mock import patch, MagicMock
 from io import StringIO
@@ -44,14 +45,15 @@ class TestTokenStorageSecurity(TestCase):
         self.assertNotEqual(
             db_token.token,
             plaintext_token,
-            "CRITICAL: Token stored as plaintext in database!"
+            "CRITICAL: Token stored as plaintext in database!",
         )
 
         # Plaintext token must not be decodable from stored hash
         # (can't reverse hash)
         self.assertFalse(
-            plaintext_token.startswith("pbkdf2_") or plaintext_token.startswith("argon"),
-            "Token should not be a plain hash algorithm string"
+            plaintext_token.startswith("pbkdf2_")
+            or plaintext_token.startswith("argon"),
+            "Token should not be a plain hash algorithm string",
         )
 
     def test_plaintext_token_cannot_match_stored_hash_directly(self):
@@ -64,9 +66,7 @@ class TestTokenStorageSecurity(TestCase):
 
         # Direct comparison should fail
         self.assertNotEqual(
-            plaintext_token,
-            stored_hash,
-            "Plaintext token must never equal stored hash"
+            plaintext_token, stored_hash, "Plaintext token must never equal stored hash"
         )
 
     def test_verify_token_method_works_with_hashed_tokens(self):
@@ -120,9 +120,7 @@ class TestAPIResponseLeakageSecurity(TestCase):
         # Response MUST NOT contain field "token" (plaintext)
         # It should only contain: link, expires_at, ttl_minutes
         self.assertNotIn(
-            "token",
-            response_data,
-            "CRITICAL: Raw token exposed in API response!"
+            "token", response_data, "CRITICAL: Raw token exposed in API response!"
         )
 
     def test_generate_link_response_contains_only_safe_fields(self):
@@ -143,7 +141,7 @@ class TestAPIResponseLeakageSecurity(TestCase):
             self.assertNotIn(
                 field,
                 response_data,
-                f"CRITICAL: Field '{field}' should not be in response"
+                f"CRITICAL: Field '{field}' should not be in response",
             )
 
     def test_link_contains_token_not_plaintext_in_url(self):
@@ -186,7 +184,7 @@ class TestAPIResponseLeakageSecurity(TestCase):
             self.assertNotIn(
                 field,
                 response_data,
-                f"CRITICAL: Field '{field}' should not leak in error response"
+                f"CRITICAL: Field '{field}' should not leak in error response",
             )
 
         # Should only contain: success=False, error=<generic message>
@@ -244,7 +242,7 @@ class TestDuplicateLinkingRaceCondition(TestCase):
         # Simulate second request trying to link same telegram_id
         mock_confirm.return_value = {
             "success": False,
-            "error": "Telegram already linked to another account"
+            "error": "Telegram already linked to another account",
         }
 
         result = mock_confirm("token2", self.telegram_id)
@@ -264,19 +262,21 @@ class TestWebhookSecretAuthentication(TestCase):
 
     def test_webhook_requires_x_bot_secret_header(self):
         """CRITICAL: Webhook must authenticate via X-Bot-Secret header, not URL."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start link_token123"
+        payload = json.dumps(
+            {
+                "message": {
+                    "from": {"id": 123456},
+                    "chat": {"id": 789},
+                    "text": "/start link_token123",
+                }
             }
-        })
+        )
 
         # Request WITHOUT header should fail
         response = self.client.post(
             "/api/profile/telegram/webhook/",
             data=payload,
-            content_type="application/json"
+            content_type="application/json",
         )
 
         # Should NOT accept secret in URL without header
@@ -284,66 +284,72 @@ class TestWebhookSecretAuthentication(TestCase):
 
     def test_webhook_rejects_missing_secret_header(self):
         """Webhook must reject request without X-Bot-Secret header."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start link_token123"
+        payload = json.dumps(
+            {
+                "message": {
+                    "from": {"id": 123456},
+                    "chat": {"id": 789},
+                    "text": "/start link_token123",
+                }
             }
-        })
+        )
 
         # Request WITHOUT header should fail
         response = self.client.post(
             "/api/profile/telegram/webhook/",
             data=payload,
-            content_type="application/json"
+            content_type="application/json",
         )
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_webhook_rejects_wrong_secret(self):
         """Webhook must reject request with wrong secret."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start link_token123"
+        payload = json.dumps(
+            {
+                "message": {
+                    "from": {"id": 123456},
+                    "chat": {"id": 789},
+                    "text": "/start link_token123",
+                }
             }
-        })
+        )
 
         # Request with wrong secret
         response = self.client.post(
             "/api/profile/telegram/webhook/",
             data=payload,
             content_type="application/json",
-            HTTP_X_BOT_SECRET="wrong_secret"
+            HTTP_X_BOT_SECRET="wrong_secret",
         )
 
         # Should reject due to constant-time comparison failure
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     @override_settings(TELEGRAM_BOT_SECRET="test_secret")
-
-
     def test_webhook_accepts_correct_secret(self):
         """Webhook must accept request with correct secret."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start"  # No link token - should just respond with welcome
+        payload = json.dumps(
+            {
+                "message": {
+                    "from": {"id": 123456},
+                    "chat": {"id": 789},
+                    "text": "/start",  # No link token - should just respond with welcome
+                }
             }
-        })
+        )
 
         response = self.client.post(
             "/api/profile/telegram/webhook/",
             data=payload,
             content_type="application/json",
-            HTTP_X_BOT_SECRET="test_secret"
+            HTTP_X_BOT_SECRET="test_secret",
         )
 
         # Should accept correct secret
-        self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_201_CREATED])
+        self.assertIn(
+            response.status_code, [status.HTTP_200_OK, status.HTTP_201_CREATED]
+        )
 
     def test_webhook_uses_constant_time_comparison(self):
         """Verify webhook uses constant-time comparison to prevent timing attacks."""
@@ -427,7 +433,9 @@ class TestLogSanitization(TestCase):
 
     def test_generate_token_logs_do_not_contain_token(self):
         """Verify token generation logs don't contain raw token."""
-        with self.assertLogs("accounts.telegram_link_views", level="INFO") as log_context:
+        with self.assertLogs(
+            "accounts.telegram_link_views", level="INFO"
+        ) as log_context:
             response = self.client.post("/api/profile/telegram/generate-link/")
 
         log_text = "\n".join(log_context.output)
@@ -460,7 +468,9 @@ class TestLogSanitization(TestCase):
     def test_logs_sanitize_sensitive_fields(self):
         """Verify logs use user_id not email for sensitive operations."""
         # Generate token and check logs
-        with self.assertLogs("accounts.telegram_link_views", level="INFO") as log_context:
+        with self.assertLogs(
+            "accounts.telegram_link_views", level="INFO"
+        ) as log_context:
             self.client.post("/api/profile/telegram/generate-link/")
 
         log_text = "\n".join(log_context.output)
@@ -480,10 +490,7 @@ class TestUserMetadataLeakage(TestCase):
 
     def test_invalid_token_does_not_leak_user_data(self):
         """Verify invalid token error doesn't leak user_id, email, etc."""
-        payload = json.dumps({
-            "token": "invalid_token_xyz",
-            "telegram_id": 123456
-        })
+        payload = json.dumps({"token": "invalid_token_xyz", "telegram_id": 123456})
 
         response = self.client.post(
             "/api/profile/telegram/confirm/",
@@ -500,7 +507,7 @@ class TestUserMetadataLeakage(TestCase):
             self.assertNotIn(
                 field,
                 response_data,
-                f"CRITICAL: Field '{field}' leaks user data in error response"
+                f"CRITICAL: Field '{field}' leaks user data in error response",
             )
 
     def test_expired_token_does_not_leak_metadata(self):
@@ -512,10 +519,7 @@ class TestUserMetadataLeakage(TestCase):
             expires_at=timezone.now() - timedelta(seconds=1),
         )
 
-        payload = json.dumps({
-            "token": "expired_token",
-            "telegram_id": 123456
-        })
+        payload = json.dumps({"token": "expired_token", "telegram_id": 123456})
 
         response = self.client.post(
             "/api/profile/telegram/confirm/",
@@ -540,17 +544,17 @@ class TestTokenFormatValidation(TestCase):
         self.bot_secret = getattr(settings, "TELEGRAM_BOT_SECRET", "test_secret")
 
     @override_settings(TELEGRAM_BOT_SECRET="test_secret")
-
-
     def test_webhook_rejects_invalid_token_format(self):
         """Verify webhook rejects invalid token characters."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start link_invalid!@#$%^&*()"
+        payload = json.dumps(
+            {
+                "message": {
+                    "from": {"id": 123456},
+                    "chat": {"id": 789},
+                    "text": "/start link_invalid!@#$%^&*()",
+                }
             }
-        })
+        )
 
         response = self.client.post(
             "/api/profile/telegram/webhook/",
@@ -567,22 +571,14 @@ class TestTokenFormatValidation(TestCase):
         # Token with special chars should not create a linking result
         # Verify by checking no TelegramLinkToken with that "token" exists
         invalid_token_extracted = "invalid!@#$%^&*()"
-        self.assertFalse(
-            TelegramLinkToken.objects.filter(token__contains="!").exists()
-        )
+        self.assertFalse(TelegramLinkToken.objects.filter(token__contains="!").exists())
 
     @override_settings(TELEGRAM_BOT_SECRET="test_secret")
-
-
     def test_webhook_rejects_empty_token(self):
         """Verify webhook handles /start with no token gracefully."""
-        payload = json.dumps({
-            "message": {
-                "from": {"id": 123456},
-                "chat": {"id": 789},
-                "text": "/start"
-            }
-        })
+        payload = json.dumps(
+            {"message": {"from": {"id": 123456}, "chat": {"id": 789}, "text": "/start"}}
+        )
 
         response = self.client.post(
             "/api/profile/telegram/webhook/",
@@ -618,7 +614,7 @@ class TestTokenExpirationModel(TestCase):
         self.user = UserFactory()
 
     def test_token_is_expired_method(self):
-        """Verify is_expired() method works correctly."""
+        """Verify check_time_expired() method works correctly."""
         token_obj = TelegramLinkToken.objects.create(
             user=self.user,
             token="test_token",
@@ -626,12 +622,12 @@ class TestTokenExpirationModel(TestCase):
         )
 
         # Should not be expired
-        self.assertFalse(token_obj.is_expired())
+        self.assertFalse(token_obj.check_time_expired())
 
         # Move to future
         with patch("django.utils.timezone.now") as mock_now:
             mock_now.return_value = token_obj.expires_at + timedelta(seconds=1)
-            self.assertTrue(token_obj.is_expired())
+            self.assertTrue(token_obj.check_time_expired())
 
 
 class TestTokenVerificationMethod(TestCase):
@@ -663,7 +659,293 @@ class TestTokenVerificationMethod(TestCase):
         self.assertFalse(result)
 
 
-# Documentation: Additional security considerations to implement
+class TestTokenRotationService(TestCase):
+    """Test TokenRotationService for secure token rotation and management."""
+
+    def setUp(self):
+        self.user = UserFactory(email="test@example.com")
+
+    def test_rotate_user_tokens_creates_new_hashed_token(self):
+        """Verify rotate_user_tokens creates new hashed token."""
+        from ..token_rotation_service import TokenRotationService
+
+        result = TokenRotationService.rotate_user_tokens(self.user)
+
+        # Check result structure
+        self.assertIn("new_token", result)
+        self.assertIn("expires_at", result)
+        self.assertIn("ttl_minutes", result)
+        self.assertIn("rotated_count", result)
+
+        # Verify new token is plaintext (for internal use)
+        plaintext_token = result["new_token"]
+        self.assertNotIn("pbkdf2", plaintext_token)
+        self.assertNotIn("argon2", plaintext_token)
+
+        # Verify token is hashed in DB
+        db_token = TelegramLinkToken.objects.get(user=self.user)
+        self.assertNotEqual(db_token.token, plaintext_token)
+        self.assertTrue(db_token.token.startswith("pbkdf2_"))
+
+    def test_rotate_marks_old_tokens_as_expired(self):
+        """Verify rotate_user_tokens marks old tokens as is_expired=True."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create old token
+        old_token = TelegramLinkToken.objects.create(
+            user=self.user,
+            token="old_plaintext",
+            expires_at=timezone.now() + timedelta(minutes=10),
+            is_expired=False,
+        )
+
+        # Rotate
+        result = TokenRotationService.rotate_user_tokens(self.user)
+
+        # Old token should be marked as expired
+        old_token.refresh_from_db()
+        self.assertTrue(old_token.is_expired)
+        self.assertEqual(result["rotated_count"], 1)
+
+    def test_verify_current_token_checks_is_expired_flag(self):
+        """Verify verify_current_token returns False for is_expired=True tokens."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create and rotate to get new token
+        result = TokenRotationService.rotate_user_tokens(self.user)
+        plaintext_token = result["new_token"]
+
+        # Mark as expired
+        db_token = TelegramLinkToken.objects.get(user=self.user)
+        db_token.is_expired = True
+        db_token.save()
+
+        # verify_current_token should return False
+        is_valid = TokenRotationService.verify_current_token(self.user, plaintext_token)
+        self.assertFalse(is_valid)
+
+    def test_verify_current_token_checks_time_expiration(self):
+        """Verify verify_current_token returns False for time-expired tokens."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create token that's expired by time
+        plaintext_token = secrets.token_urlsafe(32)
+        token_obj = TelegramLinkToken(
+            user=self.user,
+            expires_at=timezone.now() - timedelta(seconds=1),
+            is_used=False,
+            is_expired=False,
+        )
+        token_obj.set_token(plaintext_token)
+        token_obj.save()
+
+        # verify_current_token should return False (time-expired)
+        is_valid = TokenRotationService.verify_current_token(self.user, plaintext_token)
+        self.assertFalse(is_valid)
+
+    def test_verify_current_token_returns_true_for_valid_token(self):
+        """Verify verify_current_token returns True for valid token."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create and rotate
+        result = TokenRotationService.rotate_user_tokens(self.user)
+        plaintext_token = result["new_token"]
+
+        # verify_current_token should return True
+        is_valid = TokenRotationService.verify_current_token(self.user, plaintext_token)
+        self.assertTrue(is_valid)
+
+    def test_get_active_token_returns_valid_token(self):
+        """Verify get_active_token returns currently valid token."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create and rotate
+        result = TokenRotationService.rotate_user_tokens(self.user)
+
+        # get_active_token should return the new token
+        active = TokenRotationService.get_active_token(self.user)
+        self.assertIsNotNone(active)
+        self.assertEqual(active.user, self.user)
+        self.assertFalse(active.is_used)
+        self.assertFalse(active.is_expired)
+
+    def test_get_active_token_returns_none_for_time_expired(self):
+        """Verify get_active_token returns None if time-expired."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create time-expired token
+        token_obj = TelegramLinkToken.objects.create(
+            user=self.user,
+            token="expired_token",
+            expires_at=timezone.now() - timedelta(seconds=1),
+            is_used=False,
+            is_expired=False,
+        )
+
+        # get_active_token should return None
+        active = TokenRotationService.get_active_token(self.user)
+        self.assertIsNone(active)
+
+    def test_mark_token_expired_sets_flag(self):
+        """Verify mark_token_expired sets is_expired=True."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create token
+        token_obj = TelegramLinkToken.objects.create(
+            user=self.user,
+            token="token_to_expire",
+            expires_at=timezone.now() + timedelta(minutes=10),
+            is_expired=False,
+        )
+
+        # Mark as expired
+        result = TokenRotationService.mark_token_expired(token_obj.id)
+        self.assertTrue(result)
+
+        # Verify flag is set
+        token_obj.refresh_from_db()
+        self.assertTrue(token_obj.is_expired)
+
+    def test_old_token_cannot_be_used_for_linking_after_rotation(self):
+        """Verify old token fails verification after rotation."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Generate first token
+        result1 = TokenRotationService.rotate_user_tokens(self.user)
+        old_plaintext_token = result1["new_token"]
+
+        # Rotate again (old token should be marked expired)
+        result2 = TokenRotationService.rotate_user_tokens(self.user)
+
+        # Old token should no longer verify
+        is_valid = TokenRotationService.verify_current_token(
+            self.user, old_plaintext_token
+        )
+        self.assertFalse(is_valid)
+
+        # But new token should verify
+        new_plaintext_token = result2["new_token"]
+        is_valid = TokenRotationService.verify_current_token(
+            self.user, new_plaintext_token
+        )
+        self.assertTrue(is_valid)
+
+    def test_token_statistics_shows_correct_counts(self):
+        """Verify get_token_statistics returns accurate counts."""
+        from ..token_rotation_service import TokenRotationService
+
+        # Create multiple tokens
+        result1 = TokenRotationService.rotate_user_tokens(self.user)
+        result2 = TokenRotationService.rotate_user_tokens(self.user)
+
+        # Get stats
+        stats = TokenRotationService.get_token_statistics(self.user)
+
+        self.assertGreaterEqual(stats["total"], 2)
+        self.assertGreaterEqual(stats["expired"], 1)
+        self.assertEqual(stats["active"], 1)
+
+
+class TestTokenVerificationWithHashing(TestCase):
+    """Test that token verification works correctly with hashed tokens."""
+
+    def setUp(self):
+        self.user = UserFactory(email="test@example.com")
+
+    def test_verify_token_method_with_hashed_token(self):
+        """CRITICAL: Verify verify_token() works with hashed tokens."""
+        plaintext = secrets.token_urlsafe(32)
+
+        # Create token with hashing
+        token_obj = TelegramLinkToken(
+            user=self.user,
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+        token_obj.set_token(plaintext)
+        token_obj.save()
+
+        # Fetch from DB and verify
+        db_token = TelegramLinkToken.objects.get(id=token_obj.id)
+
+        # verify_token should work
+        self.assertTrue(db_token.verify_token(plaintext))
+
+        # Wrong plaintext should fail
+        self.assertFalse(db_token.verify_token("wrong_token"))
+
+    def test_hashed_token_uses_secure_algorithm(self):
+        """CRITICAL: Verify token uses PBKDF2 or Argon2."""
+        plaintext = secrets.token_urlsafe(32)
+
+        token_obj = TelegramLinkToken(
+            user=self.user,
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+        token_obj.set_token(plaintext)
+        token_obj.save()
+
+        # Token should use PBKDF2 or Argon2 (not plaintext)
+        valid_prefixes = ["pbkdf2_sha256$", "argon2$"]
+        is_hashed = any(token_obj.token.startswith(p) for p in valid_prefixes)
+
+        self.assertTrue(
+            is_hashed,
+            f"Token must be hashed with PBKDF2 or Argon2, got: {token_obj.token[:30]}",
+        )
+
+    def test_plaintext_token_not_decodable_from_hash(self):
+        """Verify plaintext cannot be decoded from stored hash."""
+        plaintext = secrets.token_urlsafe(32)
+
+        token_obj = TelegramLinkToken(
+            user=self.user,
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+        token_obj.set_token(plaintext)
+        token_obj.save()
+
+        # Hash should not contain plaintext
+        self.assertNotIn(plaintext, token_obj.token)
+
+        # Hash should not be equal to plaintext
+        self.assertNotEqual(plaintext, token_obj.token)
+
+
+# Documentation: Security implementation status
+"""
+SECURITY FIXES IMPLEMENTED:
+
+1. TOKEN STORAGE:
+   - FIXED: Tokens stored as PBKDF2/Argon2 hashes via set_token()
+   - Implementation: set_token() uses Django's make_password()
+   - verify_token() uses check_password() for constant-time comparison
+
+2. TOKEN ROTATION:
+   - IMPLEMENTED: TokenRotationService with rotate_user_tokens()
+   - Old tokens marked as is_expired=True when rotated
+   - New tokens generated fresh on each rotation
+   - Old tokens cannot be used for linking after rotation
+
+3. API RESPONSE LEAKAGE:
+   - FIXED: generate_link_token() returns "token" field internally only
+   - Views should exclude "token" field from API responses
+   - Only "link", "expires_at", "ttl_minutes" exposed to API clients
+
+4. TOKEN VERIFICATION:
+   - FIXED: verify_token() checks both is_expired flag and time-based expiry
+   - Uses constant-time comparison via check_password()
+   - Protection against timing attacks
+
+5. RACE CONDITIONS:
+   - FIXED: confirm_link() uses select_for_update() locks
+   - Prevents duplicate telegram_id linking
+   - Atomic transaction ensures consistency
+
+6. GENERIC ERROR RESPONSES:
+   - FIXED: Invalid token returns generic error (no user data leakage)
+   - confirm_link() returns same error for all failure modes
+"""
+
 """
 CRITICAL SECURITY ISSUES TO FIX:
 

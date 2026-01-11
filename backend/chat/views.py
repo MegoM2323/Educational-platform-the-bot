@@ -302,7 +302,9 @@ class MessageListCreateView(APIView):
                 except (ValueError, TypeError):
                     raise ValidationError({"before_id": "Must be an integer"})
 
-            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
+            messages = ChatService.get_chat_messages(
+                chat, limit=limit, before_id=before_id
+            )
 
             serializer = MessageSerializer(messages, many=True)
             return Response(
@@ -344,7 +346,9 @@ class MessageListCreateView(APIView):
         validated_content = serializer.validated_data.get("content", "").strip()
 
         # Создать сообщение с уже валидированным content
-        message = ChatService.create_message(user, chat, validated_content, message_type="text")
+        message = ChatService.create_message(
+            user, chat, validated_content, message_type="text"
+        )
 
         logger.info(f"Message {message.id} created by user {user.id} in chat {chat.id}")
 
@@ -360,7 +364,11 @@ class MessageDetailView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [MessageAccessThrottle, MessageDeleteThrottle, MessageEditThrottle]
+    throttle_classes = [
+        MessageAccessThrottle,
+        MessageDeleteThrottle,
+        MessageEditThrottle,
+    ]
 
     def get_message_or_404(self, room_id, message_id, user):
         """Helper для получения сообщения с проверками"""
@@ -492,7 +500,9 @@ class ContactsListView(APIView):
             contacts_dict = ChatService.batch_get_accessible_contacts(user)
 
             if not contacts_dict:
-                logger.info(f"User {user.id} requested contacts list - found 0 available")
+                logger.info(
+                    f"User {user.id} requested contacts list - found 0 available"
+                )
                 return Response({"count": 0, "results": []})
 
             accessible_ids = contacts_dict.keys()
@@ -503,7 +513,8 @@ class ContactsListView(APIView):
             contacts = []
             for user_id, user_obj in users_by_id.items():
                 full_name = (
-                    f"{user_obj.first_name} {user_obj.last_name}".strip() or user_obj.username
+                    f"{user_obj.first_name} {user_obj.last_name}".strip()
+                    or user_obj.username
                 )
                 chat_info = contacts_dict[user_id]
 
@@ -518,7 +529,9 @@ class ContactsListView(APIView):
 
             contacts.sort(key=lambda x: x["full_name"])
 
-            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
+            logger.info(
+                f"User {user.id} requested contacts list - found {len(contacts)} available"
+            )
 
             return Response({"count": len(contacts), "results": contacts})
         finally:

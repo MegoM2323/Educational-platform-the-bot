@@ -386,7 +386,9 @@ def can_access_message(user: "User", message: "Message") -> bool:
     try:
         # Verify message exists and belongs to an accessible chat
         if not message or not message.room:
-            logger.warning(f"[can_access_message] Message {message.id if message else 'None'} has no room")
+            logger.warning(
+                f"[can_access_message] Message {message.id if message else 'None'} has no room"
+            )
             return False
 
         chat = message.room

@@ -92,6 +92,15 @@ EXAMPLES:
     $0 --skip-migrations --force # Hotfix deploy
     $0 --verbose                 # Debug mode
 
+DEPLOYMENT PHASES:
+    0. Pre-Checks            - SSH, disk, services, Redis connectivity
+    1. Backup                - Database and code backup
+    2. Sync                  - Code synchronization via rsync
+    3. Migrate               - Django migrations, static files
+    4. Services              - Systemd unit installation, service restart
+    4.5. Cache Warmup        - Redis verification, cache initialization
+    5. Health Checks         - Service status, API health, disk space
+
 ENVIRONMENT:
     Configuration: $DEPLOY_DIR/.env
     Logs: $SCRIPT_DIR/logs/
@@ -100,6 +109,10 @@ SERVICES:
     - thebot-daphne.service
     - thebot-celery-worker.service
     - thebot-celery-beat.service
+
+REDIS:
+    Pre-deployment: Port 6379 connectivity verified
+    During warmup: Cache initialization and Celery task verification
 
 EOF
     exit 0
@@ -244,6 +257,18 @@ run_deployment() {
         EXIT_CODE=1
         if [ "$ROLLBACK_ON_ERROR" = true ]; then
             log_error "Service restart failed. Running rollback."
+            call_phase "rollback" || true
+            return 1
+        fi
+    fi
+    echo ""
+
+    # PHASE 4.5: Cache Warmup & Redis Verification
+    log_section "========== PHASE 4.5: CACHE WARMUP & REDIS =========="
+    if ! call_phase "warmup"; then
+        EXIT_CODE=1
+        if [ "$ROLLBACK_ON_ERROR" = true ]; then
+            log_error "Cache warmup failed. Running rollback."
             call_phase "rollback" || true
             return 1
         fi

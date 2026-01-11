@@ -60,10 +60,19 @@ else
     log_warning "PostgreSQL not active. Verify database accessibility manually."
 fi
 
-# Check Redis
+# Check Redis service
 log_info "Checking Redis service..."
-if ssh_cmd "systemctl is-active redis > /dev/null 2>&1" "Check Redis" 2>/dev/null; then
+redis_active=$(ssh "$PROD_SERVER" "systemctl is-active redis-server 2>/dev/null || systemctl is-active redis 2>/dev/null || echo 'unknown'" 2>/dev/null)
+if [ "$redis_active" = "active" ]; then
     log_success "Redis is active"
+
+    # Check Redis connectivity
+    log_info "Testing Redis connectivity..."
+    if ssh "$PROD_SERVER" "redis-cli ping 2>/dev/null | grep -q PONG" 2>/dev/null; then
+        log_success "Redis connectivity OK"
+    else
+        log_warning "Redis connectivity test failed. Verify Redis configuration."
+    fi
 else
     log_warning "Redis not active. It should be running for deployment."
 fi

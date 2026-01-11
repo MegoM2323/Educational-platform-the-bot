@@ -1,0 +1,117 @@
+АНАЛИЗ УПОМИНАНИЙ КОМАНДЫ "cleanup_database" В ПРОЕКТЕ
+======================================================
+
+ОПРЕДЕЛЕНИЕ КОМАНДЫ:
+===================
+backend/core/management/commands/cleanup_database.py:1-594
+  Основная Django management команда для очистки БД
+  - Удаление тестовых пользователей
+  - Удаление старых заявок (applications)
+  - Удаление старых сообщений и пустых чатов
+  - Удаление старых черновиков (материалы, задания, отчёты)
+  - Удаление старых уведомлений
+  - Удаление неиспользуемых файлов
+  - Параметры: --all, --users, --applications, --chat, --drafts, --notifications, --files, --days, --force, --dry-run
+
+
+ПРЯМЫЕ ВЫЗОВЫ КОМАНДЫ:
+=====================
+НЕ НАЙДЕНО - команда cleanup_database НЕ вызывается через call_command, subprocess или execute_from_command_line
+
+
+КОСВЕННЫЕ УПОМИНАНИЯ cleanup:
+=============================
+
+1. backend/core/tasks.py:337-342
+   - call_command('process_subscription_payments') - другая команда
+   - НЕ связано с cleanup_database
+
+2. backend/core/management/commands/maintenance.py:
+   - Линия 37: помощь --operation cleanup
+   - Линия 46: 'cleanup': 'Cleanup - archive and remove soft-deleted records'
+   - Линия 163, 249, 258-289: операция cleanup (отдельная от cleanup_database)
+   - Метод _cleanup_model() - чистит soft-deleted записи
+   - Линия 725: документация cleanup в help
+
+3. backend/notifications/tasks.py:44-45
+   - cleanup_old_archived(days=90) - очистка архивированных уведомлений
+   - Celery task (другая команда)
+
+4. backend/notifications/tasks.py:187-189, 548-550
+   - cleanup_cancelled_notifications(days_old=30)
+   - cleanup_old_sms_queue(days_old=30)
+   - Celery tasks
+
+5. backend/notifications/email_tasks.py:360-362
+   - cleanup_old_email_queue(days_old=30) - очистка очереди email
+   - Celery task
+
+6. backend/notifications/push_service.py:261-290
+   - cleanup_expired_tokens() - очистка истекших токенов устройств
+   - Метод класса (не Django команда)
+
+7. backend/reports/cache/tasks.py:
+   - invalidate_stale_cache_entries() - инвалидация устаревшего кеша
+   - cleanup_expired_cache_keys() - очистка истекших ключей кеша
+   - Celery tasks
+
+8. backend/accounts/tasks.py:14
+   - cleanup_expired_telegram_tokens() - Celery task
+
+9. backend/accounts/export_tasks.py:156, 170
+   - cleanup_expired_exports() вызывает ExportFileManager.cleanup_old_exports()
+
+10. backend/core/tasks.py:544-613
+    - cleanup_audit_log() - Celery task для очистки audit log (другая команда)
+
+11. backend/core/tasks.py:71-130
+    - cleanup_old_backups() - Celery task для очистки старых бэкапов (другая команда)
+
+12. backend/core/celery_config.py:
+    - Линия 15-16: 'cleanup-old-backups' task
+    - Линия 57-58: 'cleanup-cancelled-notifications' task
+    - Линия 70-71: 'cleanup-old-archived-notifications' task
+    - Линия 113-114: 'cleanup-expired-telegram-tokens' task
+
+
+СТАТИСТИКА ИСПОЛЬЗОВАНИЯ:
+=========================
+
+Прямые вызовы management команды cleanup_database:
+  - В Python коде (call_command): 0
+  - В shell скриптах (*.sh): 0
+  - В документации (*.md): 0
+  - В CI/CD (*.yml, *.yaml): 0
+
+Косвенные упоминания cleanup (разные компоненты):
+  - Celery tasks (очистка различных данных): 7+ задач
+  - Методы классов (cleanup_*): 8+ методов
+  - Операция maintenance --cleanup: отдельная от cleanup_database
+
+Упоминания "orphaned" (сирые записи):
+  - backend/core/backup_utils.py:344,366-371 (orphaned_records, orphaned_users)
+  - backend/core/management/commands/verify_backup.py:314-320
+  - backend/core/management/commands/system_health.py:143-145
+  - backend/payments/services.py:105,136-156 (orphaned payments)
+  - backend/tests/test_chat_integration.py:697 (orphaned records check)
+
+
+ЗАКЛЮЧЕНИЕ:
+===========
+СТАТУС: НЕ ИСПОЛЬЗУЕТСЯ
+
+Команда cleanup_database определена полностью, но:
+1. Нигде не вызывается в production коде
+2. Не используется в Celery tasks
+3. Не упоминается в CI/CD и shell скриптах
+4. Существует как standalone utility для ручного использования
+5. Похожий функционал для очистки реализован через Celery tasks
+
+Для использования команда запускается вручную через:
+  python manage.py cleanup_database --all
+  python manage.py cleanup_database --all --dry-run
+  python manage.py cleanup_database --users --days=180
+
+
+ОБЩЕЕ КОЛИЧЕСТВО УПОМИНАНИЙ cleanup_database (точно): 1 файл определения + 0 вызовов = 1
+ОБЩЕЕ КОЛИЧЕСТВО cleanup* операций в проекте: 15+

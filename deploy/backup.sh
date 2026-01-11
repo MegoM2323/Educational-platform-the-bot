@@ -54,7 +54,8 @@ else
 fi
 
 log_info "Saving backup timestamp for rollback..."
-echo "$TIMESTAMP" > "${BACKUP_DIR}/.backup_timestamp"
-chmod 600 "${BACKUP_DIR}/.backup_timestamp"
+# Ensure backup directory exists on production server
+ssh "$PROD_SERVER" "mkdir -p '$BACKUP_DIR' && echo '$TIMESTAMP' > '$BACKUP_DIR/.backup_timestamp'" || true
+
 log_success "Backup phase completed"
 exit 0

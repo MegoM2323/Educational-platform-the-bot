@@ -67262,3 +67262,780 @@ DETAIL:  Key (user_id)=(100142) is not present in table "accounts_user".
 [AUDIT] 2026-01-11 07:53:35 action=create_profile type=ParentProfile user_id=101185 email=parent2@test.com
 [AUDIT] 2026-01-11 07:53:35 action=create_user user_id=101186 email=parent55@example.com role=parent first_name=Laurie last_name=Perry is_active=True is_staff=False
 [AUDIT] 2026-01-11 07:53:35 action=create_profile type=ParentProfile user_id=101186 email=parent55@example.com
+[AUDIT] 2026-01-11 07:53:52 action=create_user user_id=101187 email=parent_basic@test.com role=parent first_name=Ivan last_name=Ivanov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:52 action=create_profile type=ParentProfile user_id=101187 email=parent_basic@test.com
+[AUDIT] 2026-01-11 07:53:52 action=create_user user_id=101188 email=parent_full@test.com role=parent first_name=Petr last_name=Petrov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101188 email=parent_full@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101189 email=parent_minimal@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101189 email=parent_minimal@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101190 email=parent_staff@test.com role=parent first_name=Mark last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101190 email=parent_staff@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101191 email=parent_active@test.com role=parent first_name=Richard last_name=Wilson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101191 email=parent_active@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101192 email=parent_verified@test.com role=parent first_name=Morgan last_name=Moreno is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101192 email=parent_verified@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101193 email=unique_check@test.com role=parent first_name=Kathryn last_name=Russell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:53 action=create_profile type=ParentProfile user_id=101193 email=unique_check@test.com
+[AUDIT] 2026-01-11 07:53:53 action=create_user user_id=101194 email=parent_phone_0@test.com role=parent first_name=Julia last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_profile type=ParentProfile user_id=101194 email=parent_phone_0@test.com
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101195 email=parent_phone_1@test.com role=parent first_name=Garrett last_name=Richardson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_profile type=ParentProfile user_id=101195 email=parent_phone_1@test.com
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101196 email=parent_phone_2@test.com role=parent first_name=Karen last_name=Ortega is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_profile type=ParentProfile user_id=101196 email=parent_phone_2@test.com
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101197 email=invalid_phone@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101198 email=test_names@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_profile type=ParentProfile user_id=101198 email=test_names@test.com
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101199 email=parent11@example.com role=parent first_name=Holly last_name=Sandoval is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:54 action=create_profile type=ParentProfile user_id=101199 email=parent11@example.com
+[AUDIT] 2026-01-11 07:53:54 action=create_user user_id=101200 email=parent12@example.com role=parent first_name=Kristopher last_name=Benton is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101200 email=parent12@example.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101201 email=parent13@example.com role=parent first_name=Crystal last_name=Bates is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101201 email=parent13@example.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101202 email=parent14@example.com role=parent first_name=Evan last_name=Collins is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101202 email=parent14@example.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101203 email=parent_factory@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101203 email=parent_factory@test.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101204 email=complete_parent@test.com role=parent first_name=Paul last_name=Bryant is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101204 email=complete_parent@test.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101205 email=parent17@example.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:55 action=create_profile type=ParentProfile user_id=101205 email=parent17@example.com
+[AUDIT] 2026-01-11 07:53:55 action=create_user user_id=101206 email=parent18@example.com role=parent first_name=Robert last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=ParentProfile user_id=101206 email=parent18@example.com
+[AUDIT] 2026-01-11 07:53:56 action=create_user user_id=101207 email=student0@example.com role=student first_name=William last_name=Ward is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=StudentProfile user_id=101207 email=student0@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:56 action=create_user user_id=101208 email=parent19@example.com role=parent first_name=Sarah last_name=Moore is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=ParentProfile user_id=101208 email=parent19@example.com
+[AUDIT] 2026-01-11 07:53:56 action=create_user user_id=101209 email=student1@example.com role=student first_name=Stanley last_name=Stark is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=StudentProfile user_id=101209 email=student1@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:56 action=create_user user_id=101210 email=student2@example.com role=student first_name=Andrea last_name=Ramirez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=StudentProfile user_id=101210 email=student2@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:56 action=create_user user_id=101211 email=student3@example.com role=student first_name=Scott last_name=Wright is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:56 action=create_profile type=StudentProfile user_id=101211 email=student3@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101212 email=parent20@example.com role=parent first_name=Amy last_name=Tucker is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:57 action=create_profile type=ParentProfile user_id=101212 email=parent20@example.com
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101213 email=student4@example.com role=student first_name=Sharon last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:57 action=create_profile type=StudentProfile user_id=101213 email=student4@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101214 email=student5@example.com role=student first_name=Alan last_name=Proctor is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:57 action=create_profile type=StudentProfile user_id=101214 email=student5@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101215 email=parent_persist@test.com role=parent first_name=Jeremy last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:57 action=create_profile type=ParentProfile user_id=101215 email=parent_persist@test.com
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101216 email=student_persist@test.com role=student first_name=Beth last_name=Bradford is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:57 action=create_profile type=StudentProfile user_id=101216 email=student_persist@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:57 action=create_user user_id=101217 email=teacher0@example.com role=teacher first_name=Sue last_name=Galvan is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=TeacherProfile user_id=101217 email=teacher0@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101218 email=student7@example.com role=student first_name=Tony last_name=Anthony is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=StudentProfile user_id=101218 email=student7@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101219 email=parent22@example.com role=parent first_name=Ian last_name=Morrison is_active=False is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=ParentProfile user_id=101219 email=parent22@example.com
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101220 email=student8@example.com role=student first_name=Brandon last_name=Hughes is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=StudentProfile user_id=101220 email=student8@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101221 email=parent1@test.com role=parent first_name=Michael last_name=Sanders is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=ParentProfile user_id=101221 email=parent1@test.com
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101222 email=parent2@test.com role=parent first_name=George last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:58 action=create_profile type=ParentProfile user_id=101222 email=parent2@test.com
+[AUDIT] 2026-01-11 07:53:58 action=create_user user_id=101223 email=student1@test.com role=student first_name=Kevin last_name=Reed is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:59 action=create_profile type=StudentProfile user_id=101223 email=student1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:59 action=create_user user_id=101224 email=student2@test.com role=student first_name=Elizabeth last_name=Cantu is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:59 action=create_profile type=StudentProfile user_id=101224 email=student2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:53:59 action=create_user user_id=101225 email=parent25@example.com role=parent first_name=Rachel last_name=Todd is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:59 action=create_profile type=ParentProfile user_id=101225 email=parent25@example.com
+[AUDIT] 2026-01-11 07:53:59 action=create_user user_id=101226 email=parent26@example.com role=parent first_name=Amanda last_name=Mccarthy is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:59 action=create_profile type=ParentProfile user_id=101226 email=parent26@example.com
+[AUDIT] 2026-01-11 07:53:59 action=create_user user_id=101228 email=parent28@example.com role=parent first_name=Lisa last_name=Reid is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:53:59 action=create_profile type=ParentProfile user_id=101228 email=parent28@example.com
+[AUDIT] 2026-01-11 07:53:59 action=create_user user_id=101229 email=parent29@example.com role=parent first_name=Katie last_name=Long is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:00 action=create_profile type=ParentProfile user_id=101229 email=parent29@example.com
+[AUDIT] 2026-01-11 07:54:00 action=create_user user_id=101230 email=parent30@example.com role=parent first_name=Paul last_name=Griffin is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:00 action=create_profile type=ParentProfile user_id=101230 email=parent30@example.com
+[AUDIT] 2026-01-11 07:54:00 action=create_user user_id=101231 email=shared@test.com role=student first_name=Tammy last_name=Fuller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:00 action=create_user user_id=101232 email=parent31@example.com role=parent first_name=Scott last_name=Martin is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:00 action=create_profile type=ParentProfile user_id=101232 email=parent31@example.com
+[AUDIT] 2026-01-11 07:54:00 action=create_user user_id=101234 email=parent_delete@test.com role=parent first_name=Lindsay last_name=Camacho is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:00 action=create_profile type=ParentProfile user_id=101234 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:00 action=delete_user type=hard user_id=101234 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:00 ParentProfile deleted for user 101234
+[AUDIT] 2026-01-11 07:54:00 [Signal] ParentProfile 2897 deleted for user 101234
+[AUDIT] 2026-01-11 07:54:00 action=create_user user_id=101235 email=parent_delete@test.com role=parent first_name=Nicholas last_name=Turner is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:01 action=create_profile type=ParentProfile user_id=101235 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:01 action=create_user user_id=101236 email=other_parent@test.com role=parent first_name=Jasmine last_name=Torres is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:01 action=create_profile type=ParentProfile user_id=101236 email=other_parent@test.com
+[AUDIT] 2026-01-11 07:54:01 action=delete_user type=hard user_id=101235 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:01 ParentProfile deleted for user 101235
+[AUDIT] 2026-01-11 07:54:01 [Signal] ParentProfile 2898 deleted for user 101235
+[AUDIT] 2026-01-11 07:54:01 action=create_user user_id=101237 email=parent_recreate@test.com role=parent first_name=Ryan last_name=Willis is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:01 action=create_profile type=ParentProfile user_id=101237 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:01 action=delete_user type=hard user_id=101237 email=parent_recreate@test.com role=parent
+[AUDIT] 2026-01-11 07:54:01 ParentProfile deleted for user 101237
+[AUDIT] 2026-01-11 07:54:01 [Signal] ParentProfile 2900 deleted for user 101237
+[AUDIT] 2026-01-11 07:54:01 action=create_user user_id=101238 email=parent_recreate@test.com role=parent first_name=Michael last_name=Dominguez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:01 action=create_profile type=ParentProfile user_id=101238 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:01 action=create_user user_id=101239 email=parent38@example.com role=parent first_name=Andrew last_name=Edwards is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:01 action=create_profile type=ParentProfile user_id=101239 email=parent38@example.com
+[AUDIT] 2026-01-11 07:54:01 action=create_user user_id=101240 email=student11@example.com role=student first_name=Tara last_name=Lowery is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:02 action=create_profile type=StudentProfile user_id=101240 email=student11@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:02 action=create_user user_id=101241 email=student12@example.com role=student first_name=Rebecca last_name=Parker is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:02 action=create_profile type=StudentProfile user_id=101241 email=student12@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:02 action=delete_user type=hard user_id=101239 email=parent38@example.com role=parent
+[AUDIT] 2026-01-11 07:54:02 ParentProfile deleted for user 101239
+[AUDIT] 2026-01-11 07:54:02 [Signal] ParentProfile 2902 deleted for user 101239
+[AUDIT] 2026-01-11 07:54:02 action=create_user user_id=101242 email=parent39@example.com role=parent first_name=Cathy last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:02 action=create_profile type=ParentProfile user_id=101242 email=parent39@example.com
+[AUDIT] 2026-01-11 07:54:02 action=create_user user_id=101243 email=student13@example.com role=student first_name=Christopher last_name=Moore is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:02 action=create_profile type=StudentProfile user_id=101243 email=student13@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:02 action=delete_user type=hard user_id=101242 email=parent39@example.com role=parent
+[AUDIT] 2026-01-11 07:54:02 ParentProfile deleted for user 101242
+[AUDIT] 2026-01-11 07:54:02 [Signal] ParentProfile 2903 deleted for user 101242
+[AUDIT] 2026-01-11 07:54:02 action=create_user user_id=101244 email=db_test@test.com role=parent first_name=Bob last_name=Builder is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101244 email=db_test@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101245 email=parent0@test.com role=parent first_name=Parent0 last_name=Stein is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101245 email=parent0@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101246 email=parent1@test.com role=parent first_name=Parent1 last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101246 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101247 email=parent2@test.com role=parent first_name=Parent2 last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101247 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101248 email=parent3@test.com role=parent first_name=Parent3 last_name=Young is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101248 email=parent3@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101249 email=parent4@test.com role=parent first_name=Parent4 last_name=Hill is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:03 action=create_profile type=ParentProfile user_id=101249 email=parent4@test.com
+[AUDIT] 2026-01-11 07:54:03 action=create_user user_id=101250 email=parent1@test.com role=parent first_name=Jennifer last_name=Parker is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=ParentProfile user_id=101250 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:04 action=create_user user_id=101251 email=parent2@test.com role=parent first_name=Blake last_name=Mendoza is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=ParentProfile user_id=101251 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:04 action=create_user user_id=101252 email=student@test.com role=student first_name=Michelle last_name=Allen is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=StudentProfile user_id=101252 email=student@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:04 action=create_user user_id=101253 email=parent48@example.com role=parent first_name=Samantha last_name=Joseph is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=ParentProfile user_id=101253 email=parent48@example.com
+[AUDIT] 2026-01-11 07:54:04 action=create_user user_id=101254 email=parent49@example.com role=parent first_name=Deborah last_name=Norman is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=ParentProfile user_id=101254 email=parent49@example.com
+[AUDIT] 2026-01-11 07:54:04 action=create_user user_id=101255 email=parent50@example.com role=parent first_name=Christina last_name=Clark is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:04 action=create_profile type=ParentProfile user_id=101255 email=parent50@example.com
+[AUDIT] 2026-01-11 07:54:05 action=create_user user_id=101256 email=parent51@example.com role=parent first_name=Tiffany last_name=Perez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:05 action=create_profile type=ParentProfile user_id=101256 email=parent51@example.com
+[AUDIT] 2026-01-11 07:54:05 action=create_user user_id=101257 email=parent52@example.com role=parent first_name=Billy last_name=Lane is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:05 action=create_profile type=ParentProfile user_id=101257 email=parent52@example.com
+[AUDIT] 2026-01-11 07:54:05 action=create_user user_id=101258 email=parent1@test.com role=parent first_name=Andrew last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:05 action=create_profile type=ParentProfile user_id=101258 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:05 action=create_user user_id=101259 email=parent2@test.com role=parent first_name=Ann last_name=Dean is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:05 action=create_profile type=ParentProfile user_id=101259 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:05 action=create_user user_id=101260 email=parent55@example.com role=parent first_name=Crystal last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:05 action=create_profile type=ParentProfile user_id=101260 email=parent55@example.com
+[AUDIT] 2026-01-11 07:54:23 action=create_user user_id=101261 email=parent_basic@test.com role=parent first_name=Ivan last_name=Ivanov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:23 action=create_profile type=ParentProfile user_id=101261 email=parent_basic@test.com
+[AUDIT] 2026-01-11 07:54:23 action=create_user user_id=101262 email=parent_full@test.com role=parent first_name=Petr last_name=Petrov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:23 action=create_profile type=ParentProfile user_id=101262 email=parent_full@test.com
+[AUDIT] 2026-01-11 07:54:23 action=create_user user_id=101263 email=parent_minimal@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:24 action=create_profile type=ParentProfile user_id=101263 email=parent_minimal@test.com
+[AUDIT] 2026-01-11 07:54:24 action=create_user user_id=101264 email=parent_staff@test.com role=parent first_name=Mark last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:24 action=create_profile type=ParentProfile user_id=101264 email=parent_staff@test.com
+[AUDIT] 2026-01-11 07:54:24 action=create_user user_id=101265 email=parent_active@test.com role=parent first_name=Jeremy last_name=Cameron is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:24 action=create_profile type=ParentProfile user_id=101265 email=parent_active@test.com
+[AUDIT] 2026-01-11 07:54:24 action=create_user user_id=101266 email=parent_verified@test.com role=parent first_name=Cole last_name=Robinson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:24 action=create_profile type=ParentProfile user_id=101266 email=parent_verified@test.com
+[AUDIT] 2026-01-11 07:54:24 action=create_user user_id=101267 email=unique_check@test.com role=parent first_name=Desiree last_name=Campbell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:24 action=create_profile type=ParentProfile user_id=101267 email=unique_check@test.com
+[AUDIT] 2026-01-11 07:54:24 action=create_user user_id=101268 email=parent_phone_0@test.com role=parent first_name=Drew last_name=Ward is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101268 email=parent_phone_0@test.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101269 email=parent_phone_1@test.com role=parent first_name=Michael last_name=Burke is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101269 email=parent_phone_1@test.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101270 email=parent_phone_2@test.com role=parent first_name=Jeffrey last_name=Parsons is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101270 email=parent_phone_2@test.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101271 email=invalid_phone@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101272 email=test_names@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101272 email=test_names@test.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101273 email=parent11@example.com role=parent first_name=Alicia last_name=Andrews is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101273 email=parent11@example.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101274 email=parent12@example.com role=parent first_name=April last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:25 action=create_profile type=ParentProfile user_id=101274 email=parent12@example.com
+[AUDIT] 2026-01-11 07:54:25 action=create_user user_id=101275 email=parent13@example.com role=parent first_name=Laura last_name=Hall is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:26 action=create_profile type=ParentProfile user_id=101275 email=parent13@example.com
+[AUDIT] 2026-01-11 07:54:26 action=create_user user_id=101276 email=parent14@example.com role=parent first_name=Christopher last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:26 action=create_profile type=ParentProfile user_id=101276 email=parent14@example.com
+[AUDIT] 2026-01-11 07:54:26 action=create_user user_id=101277 email=parent_factory@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:26 action=create_profile type=ParentProfile user_id=101277 email=parent_factory@test.com
+[AUDIT] 2026-01-11 07:54:26 action=create_user user_id=101278 email=complete_parent@test.com role=parent first_name=Shaun last_name=Scott is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:26 action=create_profile type=ParentProfile user_id=101278 email=complete_parent@test.com
+[AUDIT] 2026-01-11 07:54:26 action=create_user user_id=101279 email=parent17@example.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:26 action=create_profile type=ParentProfile user_id=101279 email=parent17@example.com
+[AUDIT] 2026-01-11 07:54:26 action=create_user user_id=101280 email=parent18@example.com role=parent first_name=Joseph last_name=Perry is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=ParentProfile user_id=101280 email=parent18@example.com
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101281 email=student0@example.com role=student first_name=John last_name=Clark is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=StudentProfile user_id=101281 email=student0@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101282 email=parent19@example.com role=parent first_name=Adam last_name=Lee is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=ParentProfile user_id=101282 email=parent19@example.com
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101283 email=student1@example.com role=student first_name=Keith last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=StudentProfile user_id=101283 email=student1@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101284 email=student2@example.com role=student first_name=Robert last_name=Nelson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=StudentProfile user_id=101284 email=student2@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101285 email=student3@example.com role=student first_name=Leslie last_name=Shaffer is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:27 action=create_profile type=StudentProfile user_id=101285 email=student3@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:27 action=create_user user_id=101286 email=parent20@example.com role=parent first_name=Jennifer last_name=Thompson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:28 action=create_profile type=ParentProfile user_id=101286 email=parent20@example.com
+[AUDIT] 2026-01-11 07:54:28 action=create_user user_id=101287 email=student4@example.com role=student first_name=Marie last_name=Orr is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:28 action=create_profile type=StudentProfile user_id=101287 email=student4@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:28 action=create_user user_id=101288 email=student5@example.com role=student first_name=Tyler last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:28 action=create_profile type=StudentProfile user_id=101288 email=student5@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:28 action=create_user user_id=101289 email=parent_persist@test.com role=parent first_name=Susan last_name=Green is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:28 action=create_profile type=ParentProfile user_id=101289 email=parent_persist@test.com
+[AUDIT] 2026-01-11 07:54:28 action=create_user user_id=101290 email=student_persist@test.com role=student first_name=Andrew last_name=Mccoy is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:28 action=create_profile type=StudentProfile user_id=101290 email=student_persist@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:28 action=create_user user_id=101291 email=teacher0@example.com role=teacher first_name=Lisa last_name=Mercado is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=TeacherProfile user_id=101291 email=teacher0@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101292 email=student7@example.com role=student first_name=Craig last_name=Hall is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=StudentProfile user_id=101292 email=student7@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101293 email=parent22@example.com role=parent first_name=Amanda last_name=Roberts is_active=False is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=ParentProfile user_id=101293 email=parent22@example.com
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101294 email=student8@example.com role=student first_name=Beth last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=StudentProfile user_id=101294 email=student8@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101295 email=parent1@test.com role=parent first_name=Donna last_name=Riley is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=ParentProfile user_id=101295 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101296 email=parent2@test.com role=parent first_name=Darrell last_name=Leon is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:29 action=create_profile type=ParentProfile user_id=101296 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:29 action=create_user user_id=101297 email=student1@test.com role=student first_name=Andrew last_name=Walton is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:30 action=create_profile type=StudentProfile user_id=101297 email=student1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:30 action=create_user user_id=101298 email=student2@test.com role=student first_name=Andrew last_name=Tanner is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:30 action=create_profile type=StudentProfile user_id=101298 email=student2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:30 action=create_user user_id=101299 email=parent25@example.com role=parent first_name=Sandra last_name=Santiago is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:30 action=create_profile type=ParentProfile user_id=101299 email=parent25@example.com
+[AUDIT] 2026-01-11 07:54:30 action=create_user user_id=101300 email=parent26@example.com role=parent first_name=Melissa last_name=Howe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:30 action=create_profile type=ParentProfile user_id=101300 email=parent26@example.com
+[AUDIT] 2026-01-11 07:54:30 action=create_user user_id=101302 email=parent28@example.com role=parent first_name=Nichole last_name=Perkins is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:30 action=create_profile type=ParentProfile user_id=101302 email=parent28@example.com
+[AUDIT] 2026-01-11 07:54:30 action=create_user user_id=101303 email=parent29@example.com role=parent first_name=Julie last_name=Harris is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:31 action=create_profile type=ParentProfile user_id=101303 email=parent29@example.com
+[AUDIT] 2026-01-11 07:54:31 action=create_user user_id=101304 email=parent30@example.com role=parent first_name=Tony last_name=Lambert is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:31 action=create_profile type=ParentProfile user_id=101304 email=parent30@example.com
+[AUDIT] 2026-01-11 07:54:31 action=create_user user_id=101305 email=shared@test.com role=student first_name=Christopher last_name=Robinson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:31 action=create_user user_id=101306 email=parent31@example.com role=parent first_name=David last_name=Frost is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:31 action=create_profile type=ParentProfile user_id=101306 email=parent31@example.com
+[AUDIT] 2026-01-11 07:54:31 action=create_user user_id=101308 email=parent_delete@test.com role=parent first_name=Timothy last_name=Gonzalez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:31 action=create_profile type=ParentProfile user_id=101308 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:31 action=delete_user type=hard user_id=101308 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:31 ParentProfile deleted for user 101308
+[AUDIT] 2026-01-11 07:54:31 [Signal] ParentProfile 2951 deleted for user 101308
+[AUDIT] 2026-01-11 07:54:31 action=create_user user_id=101309 email=parent_delete@test.com role=parent first_name=Michael last_name=Rivera is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:32 action=create_profile type=ParentProfile user_id=101309 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:32 action=create_user user_id=101310 email=other_parent@test.com role=parent first_name=Michael last_name=Roberts is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:32 action=create_profile type=ParentProfile user_id=101310 email=other_parent@test.com
+[AUDIT] 2026-01-11 07:54:32 action=delete_user type=hard user_id=101309 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:32 ParentProfile deleted for user 101309
+[AUDIT] 2026-01-11 07:54:32 [Signal] ParentProfile 2952 deleted for user 101309
+[AUDIT] 2026-01-11 07:54:32 action=create_user user_id=101311 email=parent_recreate@test.com role=parent first_name=Lindsey last_name=Jones is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:32 action=create_profile type=ParentProfile user_id=101311 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:32 action=delete_user type=hard user_id=101311 email=parent_recreate@test.com role=parent
+[AUDIT] 2026-01-11 07:54:32 ParentProfile deleted for user 101311
+[AUDIT] 2026-01-11 07:54:32 [Signal] ParentProfile 2954 deleted for user 101311
+[AUDIT] 2026-01-11 07:54:32 action=create_user user_id=101312 email=parent_recreate@test.com role=parent first_name=Brandon last_name=Long is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:32 action=create_profile type=ParentProfile user_id=101312 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:32 action=create_user user_id=101313 email=parent38@example.com role=parent first_name=Madison last_name=Price is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:32 action=create_profile type=ParentProfile user_id=101313 email=parent38@example.com
+[AUDIT] 2026-01-11 07:54:32 action=create_user user_id=101314 email=student11@example.com role=student first_name=Morgan last_name=Pearson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:33 action=create_profile type=StudentProfile user_id=101314 email=student11@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:33 action=create_user user_id=101315 email=student12@example.com role=student first_name=Sue last_name=Ochoa is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:33 action=create_profile type=StudentProfile user_id=101315 email=student12@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:33 action=delete_user type=hard user_id=101313 email=parent38@example.com role=parent
+[AUDIT] 2026-01-11 07:54:33 ParentProfile deleted for user 101313
+[AUDIT] 2026-01-11 07:54:33 [Signal] ParentProfile 2956 deleted for user 101313
+[AUDIT] 2026-01-11 07:54:33 action=create_user user_id=101316 email=parent39@example.com role=parent first_name=Whitney last_name=Mays is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:33 action=create_profile type=ParentProfile user_id=101316 email=parent39@example.com
+[AUDIT] 2026-01-11 07:54:33 action=create_user user_id=101317 email=student13@example.com role=student first_name=Jennifer last_name=Mckinney is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:33 action=create_profile type=StudentProfile user_id=101317 email=student13@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:33 action=delete_user type=hard user_id=101316 email=parent39@example.com role=parent
+[AUDIT] 2026-01-11 07:54:33 ParentProfile deleted for user 101316
+[AUDIT] 2026-01-11 07:54:33 [Signal] ParentProfile 2957 deleted for user 101316
+[AUDIT] 2026-01-11 07:54:33 action=create_user user_id=101318 email=db_test@test.com role=parent first_name=Bob last_name=Builder is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:34 action=create_profile type=ParentProfile user_id=101318 email=db_test@test.com
+[AUDIT] 2026-01-11 07:54:34 action=create_user user_id=101319 email=parent0@test.com role=parent first_name=Parent0 last_name=Arnold is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:34 action=create_profile type=ParentProfile user_id=101319 email=parent0@test.com
+[AUDIT] 2026-01-11 07:54:34 action=create_user user_id=101320 email=parent1@test.com role=parent first_name=Parent1 last_name=Hansen is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:34 action=create_profile type=ParentProfile user_id=101320 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:34 action=create_user user_id=101321 email=parent2@test.com role=parent first_name=Parent2 last_name=Carroll is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:34 action=create_profile type=ParentProfile user_id=101321 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:34 action=create_user user_id=101322 email=parent3@test.com role=parent first_name=Parent3 last_name=Berry is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:34 action=create_profile type=ParentProfile user_id=101322 email=parent3@test.com
+[AUDIT] 2026-01-11 07:54:34 action=create_user user_id=101323 email=parent4@test.com role=parent first_name=Parent4 last_name=Fox is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=ParentProfile user_id=101323 email=parent4@test.com
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101324 email=parent1@test.com role=parent first_name=Timothy last_name=Jordan is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=ParentProfile user_id=101324 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101325 email=parent2@test.com role=parent first_name=Linda last_name=Nguyen is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=ParentProfile user_id=101325 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101326 email=student@test.com role=student first_name=Lisa last_name=Patel is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=StudentProfile user_id=101326 email=student@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101327 email=parent48@example.com role=parent first_name=Ricky last_name=Chavez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=ParentProfile user_id=101327 email=parent48@example.com
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101328 email=parent49@example.com role=parent first_name=Elizabeth last_name=Diaz is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:35 action=create_profile type=ParentProfile user_id=101328 email=parent49@example.com
+[AUDIT] 2026-01-11 07:54:35 action=create_user user_id=101329 email=parent50@example.com role=parent first_name=Rachel last_name=Jones is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:36 action=create_profile type=ParentProfile user_id=101329 email=parent50@example.com
+[AUDIT] 2026-01-11 07:54:36 action=create_user user_id=101330 email=parent51@example.com role=parent first_name=Brenda last_name=Rivera is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:36 action=create_profile type=ParentProfile user_id=101330 email=parent51@example.com
+[AUDIT] 2026-01-11 07:54:36 action=create_user user_id=101331 email=parent52@example.com role=parent first_name=Matthew last_name=Liu is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:36 action=create_profile type=ParentProfile user_id=101331 email=parent52@example.com
+[AUDIT] 2026-01-11 07:54:36 action=create_user user_id=101332 email=parent1@test.com role=parent first_name=Jeffrey last_name=Campbell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:36 action=create_profile type=ParentProfile user_id=101332 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:36 action=create_user user_id=101333 email=parent2@test.com role=parent first_name=Donald last_name=Cross is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:36 action=create_profile type=ParentProfile user_id=101333 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:36 action=create_user user_id=101334 email=parent55@example.com role=parent first_name=Vanessa last_name=Key is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:37 action=create_profile type=ParentProfile user_id=101334 email=parent55@example.com
+[AUDIT] 2026-01-11 07:54:48 action=create_user user_id=101335 email=parent_basic@test.com role=parent first_name=Ivan last_name=Ivanov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:49 action=create_profile type=ParentProfile user_id=101335 email=parent_basic@test.com
+[AUDIT] 2026-01-11 07:54:49 action=create_user user_id=101336 email=parent_full@test.com role=parent first_name=Petr last_name=Petrov is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:49 action=create_profile type=ParentProfile user_id=101336 email=parent_full@test.com
+[AUDIT] 2026-01-11 07:54:49 action=create_user user_id=101337 email=parent_minimal@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:49 action=create_profile type=ParentProfile user_id=101337 email=parent_minimal@test.com
+[AUDIT] 2026-01-11 07:54:49 action=create_user user_id=101338 email=parent_staff@test.com role=parent first_name=Mark last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:49 action=create_profile type=ParentProfile user_id=101338 email=parent_staff@test.com
+[AUDIT] 2026-01-11 07:54:49 action=create_user user_id=101339 email=parent_active@test.com role=parent first_name=Shane last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:49 action=create_profile type=ParentProfile user_id=101339 email=parent_active@test.com
+[AUDIT] 2026-01-11 07:54:49 action=create_user user_id=101340 email=parent_verified@test.com role=parent first_name=Carl last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_profile type=ParentProfile user_id=101340 email=parent_verified@test.com
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101341 email=unique_check@test.com role=parent first_name=Marcus last_name=Ramirez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_profile type=ParentProfile user_id=101341 email=unique_check@test.com
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101342 email=parent_phone_0@test.com role=parent first_name=Jacob last_name=Burke is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_profile type=ParentProfile user_id=101342 email=parent_phone_0@test.com
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101343 email=parent_phone_1@test.com role=parent first_name=David last_name=Suarez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_profile type=ParentProfile user_id=101343 email=parent_phone_1@test.com
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101344 email=parent_phone_2@test.com role=parent first_name=Teresa last_name=Harrison is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_profile type=ParentProfile user_id=101344 email=parent_phone_2@test.com
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101345 email=invalid_phone@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:50 action=create_user user_id=101346 email=test_names@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:51 action=create_profile type=ParentProfile user_id=101346 email=test_names@test.com
+[AUDIT] 2026-01-11 07:54:51 action=create_user user_id=101347 email=parent11@example.com role=parent first_name=Kevin last_name=Ayala is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:51 action=create_profile type=ParentProfile user_id=101347 email=parent11@example.com
+[AUDIT] 2026-01-11 07:54:51 action=create_user user_id=101348 email=parent12@example.com role=parent first_name=Sheri last_name=Stark is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:51 action=create_profile type=ParentProfile user_id=101348 email=parent12@example.com
+[AUDIT] 2026-01-11 07:54:51 action=create_user user_id=101349 email=parent13@example.com role=parent first_name=Chelsey last_name=Hurley is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:51 action=create_profile type=ParentProfile user_id=101349 email=parent13@example.com
+[AUDIT] 2026-01-11 07:54:51 action=create_user user_id=101350 email=parent14@example.com role=parent first_name=Amanda last_name=Hess is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:51 action=create_profile type=ParentProfile user_id=101350 email=parent14@example.com
+[AUDIT] 2026-01-11 07:54:51 action=create_user user_id=101351 email=parent_factory@test.com role=parent first_name=Alice last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=ParentProfile user_id=101351 email=parent_factory@test.com
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101352 email=complete_parent@test.com role=parent first_name=John last_name=Bradshaw is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=ParentProfile user_id=101352 email=complete_parent@test.com
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101353 email=parent17@example.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=ParentProfile user_id=101353 email=parent17@example.com
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101354 email=parent18@example.com role=parent first_name=Jennifer last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=ParentProfile user_id=101354 email=parent18@example.com
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101355 email=student0@example.com role=student first_name=Benjamin last_name=Mueller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=StudentProfile user_id=101355 email=student0@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101356 email=parent19@example.com role=parent first_name=Timothy last_name=Brewer is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:52 action=create_profile type=ParentProfile user_id=101356 email=parent19@example.com
+[AUDIT] 2026-01-11 07:54:52 action=create_user user_id=101357 email=student1@example.com role=student first_name=Matthew last_name=Snow is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:53 action=create_profile type=StudentProfile user_id=101357 email=student1@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:53 action=create_user user_id=101358 email=student2@example.com role=student first_name=Carrie last_name=Phillips is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:53 action=create_profile type=StudentProfile user_id=101358 email=student2@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:53 action=create_user user_id=101359 email=student3@example.com role=student first_name=Jill last_name=Esparza is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:53 action=create_profile type=StudentProfile user_id=101359 email=student3@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:53 action=create_user user_id=101360 email=parent20@example.com role=parent first_name=Douglas last_name=Perry is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:53 action=create_profile type=ParentProfile user_id=101360 email=parent20@example.com
+[AUDIT] 2026-01-11 07:54:53 action=create_user user_id=101361 email=student4@example.com role=student first_name=Garrett last_name=Kent is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:53 action=create_profile type=StudentProfile user_id=101361 email=student4@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:53 action=create_user user_id=101362 email=student5@example.com role=student first_name=Nicole last_name=Mercado is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:54 action=create_profile type=StudentProfile user_id=101362 email=student5@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:54 action=create_user user_id=101363 email=parent_persist@test.com role=parent first_name=Arthur last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:54 action=create_profile type=ParentProfile user_id=101363 email=parent_persist@test.com
+[AUDIT] 2026-01-11 07:54:54 action=create_user user_id=101364 email=student_persist@test.com role=student first_name=Karen last_name=Ford is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:54 action=create_profile type=StudentProfile user_id=101364 email=student_persist@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:54 action=create_user user_id=101365 email=teacher0@example.com role=teacher first_name=Hannah last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:54 action=create_profile type=TeacherProfile user_id=101365 email=teacher0@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:54:54 action=create_user user_id=101366 email=student7@example.com role=student first_name=David last_name=Frazier is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:54 action=create_profile type=StudentProfile user_id=101366 email=student7@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:54 action=create_user user_id=101367 email=parent22@example.com role=parent first_name=Danny last_name=Ryan is_active=False is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=ParentProfile user_id=101367 email=parent22@example.com
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101368 email=student8@example.com role=student first_name=Marie last_name=Ramos is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=StudentProfile user_id=101368 email=student8@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101369 email=parent1@test.com role=parent first_name=Carol last_name=Lewis is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=ParentProfile user_id=101369 email=parent1@test.com
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101370 email=parent2@test.com role=parent first_name=Mary last_name=Scott is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=ParentProfile user_id=101370 email=parent2@test.com
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101371 email=student1@test.com role=student first_name=Edwin last_name=Odonnell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=StudentProfile user_id=101371 email=student1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101372 email=student2@test.com role=student first_name=Melissa last_name=Ortiz is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:55 action=create_profile type=StudentProfile user_id=101372 email=student2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:55 action=create_user user_id=101373 email=parent25@example.com role=parent first_name=James last_name=Vasquez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:56 action=create_profile type=ParentProfile user_id=101373 email=parent25@example.com
+[AUDIT] 2026-01-11 07:54:56 action=create_user user_id=101374 email=parent26@example.com role=parent first_name=Michael last_name=Hobbs is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:56 action=create_profile type=ParentProfile user_id=101374 email=parent26@example.com
+[AUDIT] 2026-01-11 07:54:56 action=create_user user_id=101376 email=parent28@example.com role=parent first_name=William last_name=Willis is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:56 action=create_profile type=ParentProfile user_id=101376 email=parent28@example.com
+[AUDIT] 2026-01-11 07:54:56 action=create_user user_id=101377 email=parent29@example.com role=parent first_name=Sarah last_name=Cummings is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:56 action=create_profile type=ParentProfile user_id=101377 email=parent29@example.com
+[AUDIT] 2026-01-11 07:54:56 action=create_user user_id=101378 email=parent30@example.com role=parent first_name=Dawn last_name=Macdonald is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:56 action=create_profile type=ParentProfile user_id=101378 email=parent30@example.com
+[AUDIT] 2026-01-11 07:54:56 action=create_user user_id=101379 email=shared@test.com role=student first_name=Caleb last_name=Fitzpatrick is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:57 action=create_user user_id=101380 email=parent31@example.com role=parent first_name=James last_name=Rocha is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:57 action=create_profile type=ParentProfile user_id=101380 email=parent31@example.com
+[AUDIT] 2026-01-11 07:54:57 action=create_user user_id=101382 email=parent_delete@test.com role=parent first_name=Caitlin last_name=Wright is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:57 action=create_profile type=ParentProfile user_id=101382 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:57 action=delete_user type=hard user_id=101382 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:57 ParentProfile deleted for user 101382
+[AUDIT] 2026-01-11 07:54:57 [Signal] ParentProfile 3005 deleted for user 101382
+[AUDIT] 2026-01-11 07:54:57 action=create_user user_id=101383 email=parent_delete@test.com role=parent first_name=Julia last_name=Fields is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:57 action=create_profile type=ParentProfile user_id=101383 email=parent_delete@test.com
+[AUDIT] 2026-01-11 07:54:57 action=create_user user_id=101384 email=other_parent@test.com role=parent first_name=John last_name=Avery is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:57 action=create_profile type=ParentProfile user_id=101384 email=other_parent@test.com
+[AUDIT] 2026-01-11 07:54:57 action=delete_user type=hard user_id=101383 email=parent_delete@test.com role=parent
+[AUDIT] 2026-01-11 07:54:57 ParentProfile deleted for user 101383
+[AUDIT] 2026-01-11 07:54:57 [Signal] ParentProfile 3006 deleted for user 101383
+[AUDIT] 2026-01-11 07:54:57 action=create_user user_id=101385 email=parent_recreate@test.com role=parent first_name=Amy last_name=Perry is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:58 action=create_profile type=ParentProfile user_id=101385 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:58 action=delete_user type=hard user_id=101385 email=parent_recreate@test.com role=parent
+[AUDIT] 2026-01-11 07:54:58 ParentProfile deleted for user 101385
+[AUDIT] 2026-01-11 07:54:58 [Signal] ParentProfile 3008 deleted for user 101385
+[AUDIT] 2026-01-11 07:54:58 action=create_user user_id=101386 email=parent_recreate@test.com role=parent first_name=Adrian last_name=Turner is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:58 action=create_profile type=ParentProfile user_id=101386 email=parent_recreate@test.com
+[AUDIT] 2026-01-11 07:54:58 action=create_user user_id=101387 email=parent38@example.com role=parent first_name=Joshua last_name=Gomez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:58 action=create_profile type=ParentProfile user_id=101387 email=parent38@example.com
+[AUDIT] 2026-01-11 07:54:58 action=create_user user_id=101388 email=student11@example.com role=student first_name=Maria last_name=Morgan is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:58 action=create_profile type=StudentProfile user_id=101388 email=student11@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:58 action=create_user user_id=101389 email=student12@example.com role=student first_name=Donna last_name=Bishop is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:58 action=create_profile type=StudentProfile user_id=101389 email=student12@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:59 action=delete_user type=hard user_id=101387 email=parent38@example.com role=parent
+[AUDIT] 2026-01-11 07:54:59 ParentProfile deleted for user 101387
+[AUDIT] 2026-01-11 07:54:59 [Signal] ParentProfile 3010 deleted for user 101387
+[AUDIT] 2026-01-11 07:54:59 action=create_user user_id=101390 email=parent39@example.com role=parent first_name=Angie last_name=Rhodes is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:59 action=create_profile type=ParentProfile user_id=101390 email=parent39@example.com
+[AUDIT] 2026-01-11 07:54:59 action=create_user user_id=101391 email=student13@example.com role=student first_name=David last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:59 action=create_profile type=StudentProfile user_id=101391 email=student13@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:54:59 action=delete_user type=hard user_id=101390 email=parent39@example.com role=parent
+[AUDIT] 2026-01-11 07:54:59 ParentProfile deleted for user 101390
+[AUDIT] 2026-01-11 07:54:59 [Signal] ParentProfile 3011 deleted for user 101390
+[AUDIT] 2026-01-11 07:54:59 action=create_user user_id=101392 email=db_test@test.com role=parent first_name=Bob last_name=Builder is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:59 action=create_profile type=ParentProfile user_id=101392 email=db_test@test.com
+[AUDIT] 2026-01-11 07:54:59 action=create_user user_id=101393 email=parent0@test.com role=parent first_name=Parent0 last_name=Taylor is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:54:59 action=create_profile type=ParentProfile user_id=101393 email=parent0@test.com
+[AUDIT] 2026-01-11 07:54:59 action=create_user user_id=101394 email=parent1@test.com role=parent first_name=Parent1 last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:00 action=create_profile type=ParentProfile user_id=101394 email=parent1@test.com
+[AUDIT] 2026-01-11 07:55:00 action=create_user user_id=101395 email=parent2@test.com role=parent first_name=Parent2 last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:00 action=create_profile type=ParentProfile user_id=101395 email=parent2@test.com
+[AUDIT] 2026-01-11 07:55:00 action=create_user user_id=101396 email=parent3@test.com role=parent first_name=Parent3 last_name=Drake is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:00 action=create_profile type=ParentProfile user_id=101396 email=parent3@test.com
+[AUDIT] 2026-01-11 07:55:00 action=create_user user_id=101397 email=parent4@test.com role=parent first_name=Parent4 last_name=Cruz is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:00 action=create_profile type=ParentProfile user_id=101397 email=parent4@test.com
+[AUDIT] 2026-01-11 07:55:00 action=create_user user_id=101398 email=parent1@test.com role=parent first_name=Janet last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:00 action=create_profile type=ParentProfile user_id=101398 email=parent1@test.com
+[AUDIT] 2026-01-11 07:55:00 action=create_user user_id=101399 email=parent2@test.com role=parent first_name=John last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:01 action=create_profile type=ParentProfile user_id=101399 email=parent2@test.com
+[AUDIT] 2026-01-11 07:55:01 action=create_user user_id=101400 email=student@test.com role=student first_name=Melinda last_name=Ramos is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:01 action=create_profile type=StudentProfile user_id=101400 email=student@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:55:01 action=create_user user_id=101401 email=parent48@example.com role=parent first_name=Nancy last_name=Fitzgerald is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:01 action=create_profile type=ParentProfile user_id=101401 email=parent48@example.com
+[AUDIT] 2026-01-11 07:55:01 action=create_user user_id=101402 email=parent49@example.com role=parent first_name=Wanda last_name=Haley is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:01 action=create_profile type=ParentProfile user_id=101402 email=parent49@example.com
+[AUDIT] 2026-01-11 07:55:01 action=create_user user_id=101403 email=parent50@example.com role=parent first_name=Paula last_name=Simpson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:01 action=create_profile type=ParentProfile user_id=101403 email=parent50@example.com
+[AUDIT] 2026-01-11 07:55:01 action=create_user user_id=101404 email=parent51@example.com role=parent first_name=Diane last_name=Taylor is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:02 action=create_profile type=ParentProfile user_id=101404 email=parent51@example.com
+[AUDIT] 2026-01-11 07:55:02 action=create_user user_id=101405 email=parent52@example.com role=parent first_name=Sherry last_name=Robinson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:02 action=create_profile type=ParentProfile user_id=101405 email=parent52@example.com
+[AUDIT] 2026-01-11 07:55:02 action=create_user user_id=101406 email=parent1@test.com role=parent first_name=Jessica last_name=Aguilar is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:02 action=create_profile type=ParentProfile user_id=101406 email=parent1@test.com
+[AUDIT] 2026-01-11 07:55:02 action=create_user user_id=101407 email=parent2@test.com role=parent first_name=Daniel last_name=Fuller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:02 action=create_profile type=ParentProfile user_id=101407 email=parent2@test.com
+[AUDIT] 2026-01-11 07:55:02 action=create_user user_id=101408 email=parent55@example.com role=parent first_name=Jonathan last_name=Davies is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:55:02 action=create_profile type=ParentProfile user_id=101408 email=parent55@example.com
+[AUDIT] 2026-01-11 07:57:13 action=create_user user_id=101409 email=admin_basic@test.com role=admin first_name=Ivan last_name=Ivanov is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101410 email=admin_minimal@test.com role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101411 email=admin_props@test.com role=admin first_name=Leah last_name=Anderson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101412 email=admin3@example.com role=admin first_name=Jacqueline last_name=Taylor is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101413 email=admin_no_profile@test.com role=admin first_name=Andrew last_name=Oliver is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101414 email=admin_staff@test.com role=admin first_name=Andrea last_name=Mendoza is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:14 action=create_user user_id=101415 email=admin_super@test.com role=admin first_name=Casey last_name=Johnson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101416 email=admin_both@test.com role=admin first_name=Jodi last_name=Arias is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101417 email=admin_remove_flag@test.com role=admin first_name=Stephen last_name=Salas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101418 email=admin_persist@test.com role=admin first_name=Deborah last_name=Graves is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101419 email=admin_reload@test.com role=admin first_name=Kristi last_name=Caldwell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101420 email= role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101421 email=valid@test.com role=admin first_name=Doris last_name=Rodriguez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:15 action=create_user user_id=101422 email=unique_check@test.com role=admin first_name=David last_name=Gregory is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101423 email=unique_check@test.com role=admin first_name=Anna last_name=Hardin is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101424 email=test@test.com role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101425 email=admin14@example.com role=admin first_name=Joe last_name=Lynch is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101427 email=admin_no_fname@test.com role=admin first_name=N/A last_name=Crawford is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101428 email=admin_no_lname@test.com role=admin first_name=Kayla last_name=N/A is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:16 action=create_user user_id=101429 email=admin_no_phone@test.com role=admin first_name=Cathy last_name=Johnson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:17 action=create_user user_id=101430 email=admin_phone_0@test.com role=admin first_name=Jordan last_name=Marquez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:17 action=create_user user_id=101431 email=admin_phone_1@test.com role=admin first_name=Kylie last_name=Sweeney is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:17 action=create_user user_id=101432 email=admin_phone_2@test.com role=admin first_name=Erik last_name=Santiago is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:17 action=create_user user_id=101434 email=change_to_admin_2@test.com role=teacher first_name=Briana last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:57:17 action=create_profile type=TeacherProfile user_id=101434 email=change_to_admin_2@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:57:17 action=create_user user_id=101435 email=change_from_admin_1@test.com role=admin first_name=Douglas last_name=Zimmerman is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:18 action=create_user user_id=101436 email=change_from_admin_2@test.com role=admin first_name=Lisa last_name=French is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:18 action=create_user user_id=101437 email=change_from_admin_3@test.com role=admin first_name=Angela last_name=Curtis is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:18 action=create_user user_id=101439 email=clear_flags@test.com role=admin first_name=Emily last_name=Holt is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:18 action=create_user user_id=101440 email=duplicate@test.com role=admin first_name=Andrew last_name=Lucas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101441 email=duplicate@test.com role=admin first_name=Michael last_name=Howell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101442 email=admin28@example.com role=admin first_name=Rebecca last_name=Pierce is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101444 email=admin30@example.com role=admin first_name=Misty last_name=Sullivan is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101446 email= role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101447 email=admin_no_auto_profile@test.com role=admin first_name=Larry last_name=Peterson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:19 action=create_user user_id=101448 email=student_has_profile@test.com role=student first_name=Jennifer last_name=Randolph is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:57:20 action=create_profile type=StudentProfile user_id=101448 email=student_has_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:57:20 action=create_user user_id=101449 email=admin_no_profile@test.com role=admin first_name=Michelle last_name=Downs is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:20 action=create_user user_id=101450 email=s@test.com role=student first_name=Nathan last_name=Perry is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:57:20 action=create_profile type=StudentProfile user_id=101450 email=s@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:57:20 action=create_user user_id=101451 email=t@test.com role=teacher first_name=William last_name=Gibson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:57:20 action=create_profile type=TeacherProfile user_id=101451 email=t@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:57:20 action=create_user user_id=101453 email=admin_tg@test.com role=admin first_name=Joshua last_name=White is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:20 action=create_user user_id=101454 email=admin_no_tg@test.com role=admin first_name=James last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101455 email=admin36@example.com role=admin first_name=Haley last_name=Cook is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101457 email=admin_tg_persist@test.com role=admin first_name=Melissa last_name=Lewis is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101458 email=admin_db@test.com role=admin first_name=DB last_name=Admin is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101459 email=admin_is_staff_db@test.com role=admin first_name=Kelly last_name=Finley is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101460 email=admin_is_superuser_db@test.com role=admin first_name=Jack last_name=Morris is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:21 action=create_user user_id=101461 email=admin1@test.com role=admin first_name=Zachary last_name=Waters is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:22 action=create_user user_id=101462 email=admin2@test.com role=admin first_name=Timothy last_name=Bryant is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:22 action=create_user user_id=101463 email=admin3@test.com role=admin first_name=Sue last_name=Aguilar is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:22 action=create_user user_id=101464 email=admin_filter@test.com role=admin first_name=Angie last_name=Perry is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:22 action=create_user user_id=101465 email=admin_staff_filter@test.com role=admin first_name=Denise last_name=Carroll is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:22 action=create_user user_id=101466 email=admin_super_filter@test.com role=admin first_name=Sarah last_name=Harris is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101467 email=complete_admin@test.com role=admin first_name=Alice last_name=Wonder is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101468 email=consistency_test@test.com role=admin first_name=Consistent last_name=Walker is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101469 email=admin50@example.com role=admin first_name=Rebecca last_name=Williams is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101470 email=admin51@example.com role=admin first_name=Debra last_name=Hill is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101471 email=admin52@example.com role=admin first_name=Aaron last_name=Boyd is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:23 action=create_user user_id=101472 email=admin53@example.com role=admin first_name=Shaun last_name=Myers is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101473 email=change_to_admin_db@test.com role=student first_name=Linda last_name=Morton is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:57:24 action=create_profile type=StudentProfile user_id=101473 email=change_to_admin_db@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101474 email=change_from_admin_db@test.com role=admin first_name=James last_name=Wilson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101475 email=concurrent1@test.com role=admin first_name=Nicole last_name=Gutierrez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101476 email=concurrent2@test.com role=admin first_name=Nicholas last_name=Sullivan is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101477 email=unicode@test.com role=admin first_name=Иван last_name=Петров is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:24 action=create_user user_id=101478 email=empty_optional@test.com role=admin first_name=N/A last_name=Gonzalez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:25 action=create_user user_id=101479 email=admin59@example.com role=admin first_name=Bethany last_name=White is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:25 action=create_user user_id=101481 email=admin_null_tg@test.com role=admin first_name=Mark last_name=Sanford is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:25 action=create_user user_id=101482 email=admin_no_avatar@test.com role=admin first_name=Stephen last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:57:32 action=create_user user_id=101483 email= role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:27 action=create_user user_id=101485 email=admin_basic@test.com role=admin first_name=Ivan last_name=Ivanov is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:27 action=create_user user_id=101486 email=admin_minimal@test.com role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101487 email=admin_props@test.com role=admin first_name=Misty last_name=Bradley is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101488 email=admin3@example.com role=admin first_name=Matthew last_name=Ibarra is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101489 email=admin_no_profile@test.com role=admin first_name=Larry last_name=Simpson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101490 email=admin_staff@test.com role=admin first_name=Brittney last_name=Coleman is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101491 email=admin_super@test.com role=admin first_name=Jason last_name=Daniel is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:28 action=create_user user_id=101492 email=admin_both@test.com role=admin first_name=Brian last_name=Spencer is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101493 email=admin_remove_flag@test.com role=admin first_name=Lauren last_name=Santiago is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101494 email=admin_persist@test.com role=admin first_name=Russell last_name=French is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101495 email=admin_reload@test.com role=admin first_name=Eddie last_name=Mercado is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101496 email=unique_check_admin@test.com role=admin first_name=Pamela last_name=Jones is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101497 email=valid@test.com role=admin first_name=Melissa last_name=Webb is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:29 action=create_user user_id=101498 email=admin13@example.com role=admin first_name=Stephanie last_name=Archer is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:30 action=create_user user_id=101499 email=admin14@example.com role=admin first_name=Jacob last_name=Hinton is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:30 action=create_user user_id=101501 email=admin_no_fname@test.com role=admin first_name=N/A last_name=Heath is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:30 action=create_user user_id=101502 email=admin_no_lname@test.com role=admin first_name=Scott last_name=N/A is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:30 action=create_user user_id=101503 email=admin_no_phone@test.com role=admin first_name=Mark last_name=Oconnor is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:30 action=create_user user_id=101504 email=admin_phone_0@test.com role=admin first_name=Michael last_name=Li is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101505 email=admin_phone_1@test.com role=admin first_name=Jack last_name=Wallace is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101506 email=admin_phone_2@test.com role=admin first_name=Emily last_name=Moss is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101507 email=change_to_admin_1@test.com role=student first_name=Sara last_name=Evans is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:31 action=create_profile type=StudentProfile user_id=101507 email=change_to_admin_1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101508 email=change_to_admin_2@test.com role=teacher first_name=Joanna last_name=Lee is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:31 action=create_profile type=TeacherProfile user_id=101508 email=change_to_admin_2@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101509 email=change_from_admin_1@test.com role=admin first_name=David last_name=Dalton is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:31 action=create_user user_id=101510 email=change_from_admin_2@test.com role=admin first_name=Devin last_name=Wheeler is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101511 email=change_from_admin_3@test.com role=admin first_name=Nicholas last_name=Mcconnell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101512 email=no_profile_on_change@test.com role=student first_name=Michelle last_name=Roberts is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:32 action=create_profile type=StudentProfile user_id=101512 email=no_profile_on_change@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101513 email=clear_flags@test.com role=admin first_name=Colleen last_name=Romero is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101514 email=duplicate_admin_ser@test.com role=admin first_name=John last_name=Douglas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101515 email=dup_user_1@test.com role=admin first_name=Gregory last_name=Lopez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:32 action=create_user user_id=101517 email=tg_dup_1@test.com role=admin first_name=Alicia last_name=Houston is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:33 action=create_user user_id=101519 email=admin_no_auto_profile@test.com role=admin first_name=Patricia last_name=Noble is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:33 action=create_user user_id=101520 email=student_has_profile@test.com role=student first_name=Samuel last_name=Roberson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:33 action=create_profile type=StudentProfile user_id=101520 email=student_has_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:33 action=create_user user_id=101521 email=admin_no_profile@test.com role=admin first_name=Paula last_name=Barnes is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:33 action=create_user user_id=101522 email=s_profile@test.com role=student first_name=Sherri last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:33 action=create_profile type=StudentProfile user_id=101522 email=s_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:33 action=create_user user_id=101523 email=t_profile@test.com role=teacher first_name=Matthew last_name=Moran is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:34 action=create_profile type=TeacherProfile user_id=101523 email=t_profile@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101524 email=tu_profile@test.com role=tutor first_name=Joseph last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:34 action=create_profile type=TutorProfile user_id=101524 email=tu_profile@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101525 email=p_profile@test.com role=parent first_name=Anthony last_name=Jackson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:34 action=create_profile type=ParentProfile user_id=101525 email=p_profile@test.com
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101526 email=admin_tg@test.com role=admin first_name=Tina last_name=Boyle is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101527 email=admin_no_tg@test.com role=admin first_name=Alexandra last_name=Kline is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101528 email=admin35@example.com role=admin first_name=Katrina last_name=Gutierrez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:34 action=create_user user_id=101530 email=admin_tg_persist@test.com role=admin first_name=Lisa last_name=Singh is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101531 email=admin_db@test.com role=admin first_name=DB last_name=Admin is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101532 email=admin_is_staff_db@test.com role=admin first_name=Stephanie last_name=Fernandez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101533 email=admin_is_superuser_db@test.com role=admin first_name=Joseph last_name=Mccoy is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101534 email=admin1@test.com role=admin first_name=Mark last_name=Thomas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101535 email=admin2@test.com role=admin first_name=Michelle last_name=Ramos is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:35 action=create_user user_id=101536 email=admin3@test.com role=admin first_name=Nathan last_name=Schaefer is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101537 email=admin_filter@test.com role=admin first_name=Daniel last_name=Barnes is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101538 email=admin_staff_filter@test.com role=admin first_name=Stephanie last_name=Gray is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101539 email=admin_super_filter@test.com role=admin first_name=Debra last_name=Rodriguez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101540 email=complete_admin@test.com role=admin first_name=Alice last_name=Wonder is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101541 email=consistency_test@test.com role=admin first_name=Consistent last_name=Williams is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:36 action=create_user user_id=101542 email=admin49@example.com role=admin first_name=Kerri last_name=Bruce is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101543 email=admin50@example.com role=admin first_name=Jessica last_name=Hall is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101544 email=admin51@example.com role=admin first_name=Shannon last_name=Mccarthy is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101545 email=admin52@example.com role=admin first_name=Susan last_name=White is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101546 email=change_to_admin_db@test.com role=student first_name=Dawn last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:37 action=create_profile type=StudentProfile user_id=101546 email=change_to_admin_db@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101547 email=change_from_admin_db@test.com role=admin first_name=Paul last_name=Boyer is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:37 action=create_user user_id=101548 email=concurrent1@test.com role=admin first_name=Karen last_name=Maxwell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:38 action=create_user user_id=101549 email=concurrent2@test.com role=admin first_name=Cory last_name=Marshall is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:38 action=create_user user_id=101550 email=unicode@test.com role=admin first_name=Иван last_name=Петров is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:38 action=create_user user_id=101551 email=empty_optional@test.com role=admin first_name=N/A last_name=Harris is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:38 action=create_user user_id=101552 email=admin58@example.com role=admin first_name=Sharon last_name=Bell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:39 action=create_user user_id=101553 email=tutor_for_admin@test.com role=tutor first_name=Andrew last_name=Walters is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:39 action=create_profile type=TutorProfile user_id=101553 email=tutor_for_admin@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:58:39 action=create_user user_id=101554 email=admin_no_creator@test.com role=admin first_name=Julie last_name=Miller is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:39 action=create_user user_id=101555 email=admin_null_tg@test.com role=admin first_name=Brenda last_name=Jacobs is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:39 action=create_user user_id=101556 email=admin_no_avatar@test.com role=admin first_name=Joanna last_name=Davis is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:54 action=create_user user_id=101557 email=admin_basic@test.com role=admin first_name=Ivan last_name=Ivanov is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:54 action=create_user user_id=101558 email=admin_minimal@test.com role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101559 email=admin_props@test.com role=admin first_name=James last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101560 email=admin3@example.com role=admin first_name=Theresa last_name=Thompson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101561 email=admin_no_profile@test.com role=admin first_name=Michael last_name=Rodriguez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101562 email=admin_staff@test.com role=admin first_name=Justin last_name=Rivera is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101563 email=admin_super@test.com role=admin first_name=James last_name=Johnson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:55 action=create_user user_id=101564 email=admin_both@test.com role=admin first_name=Thomas last_name=Drake is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101565 email=admin_remove_flag@test.com role=admin first_name=Lauren last_name=Chapman is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101566 email=admin_persist@test.com role=admin first_name=Angela last_name=Cox is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101567 email=admin_reload@test.com role=admin first_name=Paul last_name=Higgins is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101568 email=unique_check_admin@test.com role=admin first_name=Heather last_name=Nelson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101569 email=valid@test.com role=admin first_name=Jeffrey last_name=Wang is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:56 action=create_user user_id=101570 email=admin13@example.com role=admin first_name=Jacob last_name=Brown is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101571 email=admin14@example.com role=admin first_name=Edgar last_name=Roy is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101573 email=admin_no_fname@test.com role=admin first_name=N/A last_name=Weaver is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101574 email=admin_no_lname@test.com role=admin first_name=Raven last_name=N/A is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101575 email=admin_no_phone@test.com role=admin first_name=Charles last_name=Rodriguez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101576 email=admin_phone_0@test.com role=admin first_name=John last_name=Velez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:57 action=create_user user_id=101577 email=admin_phone_1@test.com role=admin first_name=Sherry last_name=Spencer is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:58 action=create_user user_id=101578 email=admin_phone_2@test.com role=admin first_name=Robert last_name=Terrell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:58 action=create_user user_id=101579 email=change_to_admin_1@test.com role=student first_name=Elizabeth last_name=Gray is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:58 action=create_profile type=StudentProfile user_id=101579 email=change_to_admin_1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:58 action=create_user user_id=101580 email=change_to_admin_2@test.com role=teacher first_name=Michelle last_name=Foley is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:58 action=create_profile type=TeacherProfile user_id=101580 email=change_to_admin_2@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:58:58 action=create_user user_id=101581 email=change_from_admin_1@test.com role=admin first_name=John last_name=Garrison is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:58 action=create_user user_id=101582 email=change_from_admin_2@test.com role=admin first_name=Billy last_name=Mann is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101583 email=change_from_admin_3@test.com role=admin first_name=David last_name=Garza is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101584 email=no_profile_on_change@test.com role=student first_name=Jody last_name=Simmons is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:58:59 action=create_profile type=StudentProfile user_id=101584 email=no_profile_on_change@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101585 email=clear_flags@test.com role=admin first_name=Eric last_name=Murphy is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101586 email=duplicate_admin_ser@test.com role=admin first_name=Gloria last_name=Harrison is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101587 email=dup_user_1@test.com role=admin first_name=Michael last_name=Barber is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:58:59 action=create_user user_id=101589 email=tg_dup_1@test.com role=admin first_name=Jonathan last_name=Nicholson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:00 action=create_user user_id=101591 email=admin_no_auto_profile@test.com role=admin first_name=Joy last_name=Graham is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:00 action=create_user user_id=101592 email=student_has_profile@test.com role=student first_name=David last_name=Brewer is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:00 action=create_profile type=StudentProfile user_id=101592 email=student_has_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:00 action=create_user user_id=101593 email=admin_no_profile@test.com role=admin first_name=William last_name=Walker is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:00 action=create_user user_id=101594 email=s_profile@test.com role=student first_name=Tina last_name=Douglas is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:00 action=create_profile type=StudentProfile user_id=101594 email=s_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:00 action=create_user user_id=101595 email=t_profile@test.com role=teacher first_name=Gregory last_name=Spears is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:01 action=create_profile type=TeacherProfile user_id=101595 email=t_profile@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101596 email=tu_profile@test.com role=tutor first_name=Jessica last_name=Wilson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:01 action=create_profile type=TutorProfile user_id=101596 email=tu_profile@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101597 email=p_profile@test.com role=parent first_name=John last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:01 action=create_profile type=ParentProfile user_id=101597 email=p_profile@test.com
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101598 email=admin_tg@test.com role=admin first_name=Justin last_name=Carter is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101599 email=admin_no_tg@test.com role=admin first_name=Nicholas last_name=Carter is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101600 email=admin35@example.com role=admin first_name=Gavin last_name=Woodard is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:01 action=create_user user_id=101602 email=admin_tg_persist@test.com role=admin first_name=Tara last_name=Robinson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101603 email=admin_db@test.com role=admin first_name=DB last_name=Admin is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101604 email=admin_is_staff_db@test.com role=admin first_name=Laura last_name=Scott is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101605 email=admin_is_superuser_db@test.com role=admin first_name=James last_name=Ramirez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101606 email=admin1@test.com role=admin first_name=Shannon last_name=Rodriguez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101607 email=admin2@test.com role=admin first_name=Rachel last_name=Bullock is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:02 action=create_user user_id=101608 email=admin3@test.com role=admin first_name=Hailey last_name=Martinez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101609 email=admin_filter@test.com role=admin first_name=David last_name=Jones is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101610 email=admin_staff_filter@test.com role=admin first_name=Spencer last_name=Gross is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101611 email=admin_super_filter@test.com role=admin first_name=Virginia last_name=Fox is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101612 email=complete_admin@test.com role=admin first_name=Alice last_name=Wonder is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101613 email=consistency_test@test.com role=admin first_name=Consistent last_name=Avery is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:03 action=create_user user_id=101614 email=admin49@example.com role=admin first_name=Christopher last_name=Baker is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101615 email=admin50@example.com role=admin first_name=Jeffery last_name=Howard is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101616 email=admin51@example.com role=admin first_name=Anthony last_name=Cole is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101617 email=admin52@example.com role=admin first_name=Robert last_name=Aguilar is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101618 email=change_to_admin_db@test.com role=student first_name=Savannah last_name=Hunt is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:04 action=create_profile type=StudentProfile user_id=101618 email=change_to_admin_db@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101619 email=change_from_admin_db@test.com role=admin first_name=Margaret last_name=Clark is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:04 action=create_user user_id=101620 email=concurrent1@test.com role=admin first_name=William last_name=Hill is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:05 action=create_user user_id=101621 email=concurrent2@test.com role=admin first_name=Curtis last_name=Oneill is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:05 action=create_user user_id=101622 email=unicode@test.com role=admin first_name=Иван last_name=Петров is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:05 action=create_user user_id=101623 email=empty_optional@test.com role=admin first_name=N/A last_name=Miller is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:05 action=create_user user_id=101624 email=admin58@example.com role=admin first_name=Sarah last_name=Howard is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:06 action=create_user user_id=101625 email=tutor_for_admin@test.com role=tutor first_name=Justin last_name=Manning is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:06 action=create_profile type=TutorProfile user_id=101625 email=tutor_for_admin@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:06 action=create_user user_id=101626 email=admin_no_creator@test.com role=admin first_name=Lori last_name=Baker is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:06 action=create_user user_id=101627 email=admin_null_tg@test.com role=admin first_name=Linda last_name=Pierce is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:06 action=create_user user_id=101628 email=admin_no_avatar@test.com role=admin first_name=Eric last_name=Wong is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:31 action=create_user user_id=101629 email=admin_basic@test.com role=admin first_name=Ivan last_name=Ivanov is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:31 action=create_user user_id=101630 email=admin_minimal@test.com role=admin first_name=John last_name=Doe is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:31 action=create_user user_id=101631 email=admin_props@test.com role=admin first_name=Richard last_name=Wong is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:31 action=create_user user_id=101632 email=admin3@example.com role=admin first_name=Robert last_name=Wright is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101633 email=admin_no_profile@test.com role=admin first_name=Michael last_name=Green is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101634 email=admin_staff@test.com role=admin first_name=Mary last_name=Beltran is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101635 email=admin_super@test.com role=admin first_name=Alexandra last_name=Campbell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101636 email=admin_both@test.com role=admin first_name=Daniel last_name=Jacobs is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101637 email=admin_remove_flag@test.com role=admin first_name=Jacob last_name=Potter is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:32 action=create_user user_id=101638 email=admin_persist@test.com role=admin first_name=Stacie last_name=Gray is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101639 email=admin_reload@test.com role=admin first_name=Kimberly last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101640 email=unique_check_admin@test.com role=admin first_name=Krystal last_name=Cooley is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101641 email=valid@test.com role=admin first_name=Kathleen last_name=Perkins is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101642 email=admin13@example.com role=admin first_name=Brent last_name=Porter is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101643 email=admin14@example.com role=admin first_name=Jonathan last_name=Horton is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:33 action=create_user user_id=101645 email=admin_no_fname@test.com role=admin first_name=N/A last_name=Steele is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:34 action=create_user user_id=101646 email=admin_no_lname@test.com role=admin first_name=Rebecca last_name=N/A is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:34 action=create_user user_id=101647 email=admin_no_phone@test.com role=admin first_name=Eric last_name=Lewis is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:34 action=create_user user_id=101648 email=admin_phone_0@test.com role=admin first_name=Charles last_name=Hunter is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:34 action=create_user user_id=101649 email=admin_phone_1@test.com role=admin first_name=Benjamin last_name=Alvarez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:34 action=create_user user_id=101650 email=admin_phone_2@test.com role=admin first_name=Michael last_name=Mcclure is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101651 email=change_to_admin_1@test.com role=student first_name=James last_name=Simpson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:35 action=create_profile type=StudentProfile user_id=101651 email=change_to_admin_1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101652 email=change_to_admin_2@test.com role=teacher first_name=Daniel last_name=Bell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:35 action=create_profile type=TeacherProfile user_id=101652 email=change_to_admin_2@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101653 email=change_from_admin_1@test.com role=admin first_name=Lori last_name=Flores is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101654 email=change_from_admin_2@test.com role=admin first_name=Cathy last_name=Young is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101655 email=change_from_admin_3@test.com role=admin first_name=Rebecca last_name=Walsh is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:35 action=create_user user_id=101656 email=no_profile_on_change@test.com role=student first_name=Matthew last_name=Bryan is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:36 action=create_profile type=StudentProfile user_id=101656 email=no_profile_on_change@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:36 action=create_user user_id=101657 email=clear_flags@test.com role=admin first_name=Ray last_name=Jones is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:36 action=create_user user_id=101658 email=duplicate_admin_ser@test.com role=admin first_name=Victoria last_name=Miller is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:36 action=create_user user_id=101659 email=dup_user_1@test.com role=admin first_name=Charles last_name=Butler is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:36 action=create_user user_id=101661 email=tg_dup_1@test.com role=admin first_name=John last_name=Walker is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:36 action=create_user user_id=101663 email=admin_no_auto_profile@test.com role=admin first_name=Dean last_name=Mitchell is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101664 email=student_has_profile@test.com role=student first_name=Sarah last_name=Boyd is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:37 action=create_profile type=StudentProfile user_id=101664 email=student_has_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101665 email=admin_no_profile@test.com role=admin first_name=Jeremy last_name=Doyle is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101666 email=s_profile@test.com role=student first_name=Joan last_name=Thompson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:37 action=create_profile type=StudentProfile user_id=101666 email=s_profile@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101667 email=t_profile@test.com role=teacher first_name=Benjamin last_name=Lester is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:37 action=create_profile type=TeacherProfile user_id=101667 email=t_profile@test.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101668 email=tu_profile@test.com role=tutor first_name=Jody last_name=Fowler is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:37 action=create_profile type=TutorProfile user_id=101668 email=tu_profile@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:37 action=create_user user_id=101669 email=p_profile@test.com role=parent first_name=Paul last_name=Duncan is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:38 action=create_profile type=ParentProfile user_id=101669 email=p_profile@test.com
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101670 email=admin_tg@test.com role=admin first_name=Tina last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101671 email=admin_no_tg@test.com role=admin first_name=Elizabeth last_name=Mccarty is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101672 email=admin35@example.com role=admin first_name=Angela last_name=Thomas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101674 email=admin_tg_persist@test.com role=admin first_name=Carla last_name=Hernandez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101675 email=admin_db@test.com role=admin first_name=DB last_name=Admin is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:38 action=create_user user_id=101676 email=admin_is_staff_db@test.com role=admin first_name=James last_name=Carr is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101677 email=admin_is_superuser_db@test.com role=admin first_name=Ethan last_name=Harris is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101678 email=admin1@test.com role=admin first_name=Kim last_name=Bailey is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101679 email=admin2@test.com role=admin first_name=James last_name=Cole is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101680 email=admin3@test.com role=admin first_name=Ryan last_name=Mata is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101681 email=admin_filter@test.com role=admin first_name=Brandon last_name=Douglas is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:39 action=create_user user_id=101682 email=admin_staff_filter@test.com role=admin first_name=Joseph last_name=Forbes is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:40 action=create_user user_id=101683 email=admin_super_filter@test.com role=admin first_name=Ashlee last_name=Mercado is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:40 action=create_user user_id=101684 email=complete_admin@test.com role=admin first_name=Alice last_name=Wonder is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:40 action=create_user user_id=101685 email=consistency_test@test.com role=admin first_name=Consistent last_name=Miller is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:40 action=create_user user_id=101686 email=admin49@example.com role=admin first_name=Deborah last_name=Cantu is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:40 action=create_user user_id=101687 email=admin50@example.com role=admin first_name=Eric last_name=Arroyo is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101688 email=admin51@example.com role=admin first_name=Melissa last_name=Hernandez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101689 email=admin52@example.com role=admin first_name=Mary last_name=Gonzalez is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101690 email=change_to_admin_db@test.com role=student first_name=April last_name=Anderson is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:41 action=create_profile type=StudentProfile user_id=101690 email=change_to_admin_db@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101691 email=change_from_admin_db@test.com role=admin first_name=Kristin last_name=Mccoy is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101692 email=concurrent1@test.com role=admin first_name=Jean last_name=Mcneil is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:41 action=create_user user_id=101693 email=concurrent2@test.com role=admin first_name=Melissa last_name=Smith is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:42 action=create_user user_id=101694 email=unicode@test.com role=admin first_name=Иван last_name=Петров is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:42 action=create_user user_id=101695 email=empty_optional@test.com role=admin first_name=N/A last_name=Hatfield is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:42 action=create_user user_id=101696 email=admin58@example.com role=admin first_name=Marcus last_name=Ramos is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:42 action=create_user user_id=101697 email=tutor_for_admin@test.com role=tutor first_name=Christine last_name=Mitchell is_active=True is_staff=False
+[AUDIT] 2026-01-11 07:59:43 action=create_profile type=TutorProfile user_id=101697 email=tutor_for_admin@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 07:59:43 action=create_user user_id=101698 email=admin_no_creator@test.com role=admin first_name=Brandy last_name=Villanueva is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:43 action=create_user user_id=101699 email=admin_null_tg@test.com role=admin first_name=Mary last_name=Henderson is_active=True is_staff=True
+[AUDIT] 2026-01-11 07:59:43 action=create_user user_id=101700 email=admin_no_avatar@test.com role=admin first_name=Angela last_name=Martin is_active=True is_staff=True

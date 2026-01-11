@@ -14,11 +14,14 @@ LIB_DIR="$SCRIPT_DIR/lib"
 source "$LIB_DIR/shared.sh"
 
 # Validate required variables
-validate_required_vars PROD_SERVER SERVICES DEPLOY_LOG
+validate_required_vars PROD_SERVER DEPLOY_LOG SERVICES
 
-# Convert SERVICES string to array if needed
-if [[ ! "${SERVICES[@]}" =~ ^[\[/ ]]; then
-    read -ra SERVICES <<< "$SERVICES"
+# Convert SERVICES string to array
+read -ra SERVICES <<< "$SERVICES"
+
+if [ ${#SERVICES[@]} -eq 0 ]; then
+    log_error "No services configured"
+    exit 1
 fi
 
 # ===== HEALTH CHECKS =====

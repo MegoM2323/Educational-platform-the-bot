@@ -68,6 +68,7 @@ class StudentFactory(DjangoModelFactory):
             obj.save(update_fields=["password"])
 
         from accounts.models import StudentProfile
+
         StudentProfile.objects.get_or_create(user=obj)
 
         return obj
@@ -101,6 +102,7 @@ class TeacherFactory(DjangoModelFactory):
             obj.save(update_fields=["password"])
 
         from accounts.models import TeacherProfile
+
         TeacherProfile.objects.get_or_create(user=obj)
 
         return obj
@@ -134,6 +136,7 @@ class TutorFactory(DjangoModelFactory):
             obj.save(update_fields=["password"])
 
         from accounts.models import TutorProfile
+
         TutorProfile.objects.get_or_create(user=obj)
 
         return obj
@@ -167,7 +170,38 @@ class ParentFactory(DjangoModelFactory):
             obj.save(update_fields=["password"])
 
         from accounts.models import ParentProfile
+
         ParentProfile.objects.get_or_create(user=obj)
+
+        return obj
+
+
+class AdminFactory(DjangoModelFactory):
+    """Factory for creating Admin User instances (NOTE: Admins do NOT have profiles)"""
+
+    class Meta:
+        model = _get_user_model()
+
+    username = factory.Sequence(lambda n: f"admin{n}")
+    email = factory.Sequence(lambda n: f"admin{n}@example.com")
+    first_name = factory.Faker("first_name")
+    last_name = factory.Faker("last_name")
+    password = "testpass123!"
+    role = "admin"
+    is_active = True
+    is_verified = False
+    phone = "+79991234567"
+    telegram_id = None
+    created_by_tutor = None
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        manager = cls._get_manager(model_class)
+        password = kwargs.pop("password", None)
+        obj = manager.create(*args, **kwargs)
+        if password:
+            obj.set_password(password)
+            obj.save(update_fields=["password"])
 
         return obj
 

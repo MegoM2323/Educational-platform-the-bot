@@ -21,8 +21,8 @@ source "$LIB_DIR/shared.sh"
 # Validate required variables
 validate_required_vars PROD_SERVER PROD_HOME DEPLOY_LOG
 
-# Convert SERVICES string to array if needed
-if [[ -n "${SERVICES:-}" ]] && [[ ! "${SERVICES[@]}" =~ ^[\[/ ]]; then
+# Convert SERVICES string to array if provided
+if [ -n "${SERVICES:-}" ]; then
     read -ra SERVICES <<< "$SERVICES"
 fi
 

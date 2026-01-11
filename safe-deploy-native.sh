@@ -30,6 +30,7 @@ DEPLOY_LOG="/tmp/deploy_${TIMESTAMP}.log"
 
 # Systemd services
 SERVICES=("the-bot-celery-worker.service" "the-bot-celery-beat.service" "the-bot-daphne.service")
+export SERVICES
 
 # Colors
 RED='\033[0;31m'

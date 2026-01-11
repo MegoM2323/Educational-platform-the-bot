@@ -442,21 +442,98 @@
         "Tests verify cascade delete behavior (profile deleted, students set to NULL)",
         "Tests verify database persistence with refresh_from_db() calls"
       ]
+    },
+    {
+      "id": "test_roles_create_admins",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tests/test_roles_create_admins.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/factories.py"
+      ],
+      "duration_sec": 45,
+      "timestamp": "2026-01-11T16:00:00.000000Z",
+      "description": "Create comprehensive tests for ADMIN user creation with flag synchronization and permission checks",
+      "test_results": {
+        "total_tests": 60,
+        "passed": 60,
+        "failed": 0,
+        "test_file": "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tests/test_roles_create_admins.py"
+      },
+      "test_classes": [
+        "TestAdminCreationBasic: 5 tests - basic ADMIN creation with various field combinations",
+        "TestAdminCreationFlags: 6 tests - is_staff and is_superuser flag synchronization",
+        "TestAdminCreationValidation: 9 tests - validation of email, username, phone, required fields",
+        "TestAdminCreationRoleChange: 7 tests - role changes to/from admin, flag synchronization",
+        "TestAdminCreationErrors: 4 tests - error handling for duplicates and validation",
+        "TestAdminCreationProfile: 3 tests - verification that ADMINs do NOT have profiles",
+        "TestAdminCreationTelegramId: 4 tests - telegram_id handling for admins",
+        "TestAdminCreationDatabasePersistence: 7 tests - database persistence and queryset filtering",
+        "TestAdminCreationIntegration: 6 tests - integration tests for complete workflow",
+        "TestAdminCreationRoleChangeDatabase: 3 tests - role change with DB verification",
+        "TestAdminCreationEdgeCases: 6 tests - edge cases (unicode, empty fields, password hashing)"
+      ],
+      "coverage": [
+        "ADMIN creation with basic, minimal, and full data",
+        "Flag synchronization: role=admin → is_staff=True, is_superuser=True",
+        "Flag persistence: flags remain True after save and refresh_from_db",
+        "Flag protection: attempting to clear flags manually re-syncs on save",
+        "Role changes: STUDENT/TEACHER/TUTOR/PARENT → ADMIN sets flags",
+        "Role changes: ADMIN → STUDENT/TEACHER/TUTOR/PARENT clears flags",
+        "NO AdminProfile creation (key difference from other roles)",
+        "Email uniqueness validation via serializer",
+        "Username uniqueness validation",
+        "Phone format validation (optional but validated when present)",
+        "Telegram ID uniqueness and optional handling",
+        "Database persistence of all fields",
+        "Queryset filtering by role, is_staff, is_superuser",
+        "Multiple admins with separate, unique identifiers",
+        "Integration with factory pattern",
+        "Password hashing verification",
+        "Unicode character support in names",
+        "Empty optional fields handling"
+      ],
+      "key_features": [
+        "AdminFactory created in factories.py - no profile creation",
+        "60 comprehensive tests covering all aspects",
+        "Tests verify ADMIN does NOT have admin_profile attribute",
+        "Tests compare ADMIN vs other roles (ADMIN has no profile, others do)",
+        "All tests independent and order-independent",
+        "Black-formatted code with proper imports",
+        "Full pytest-django integration",
+        "Comprehensive error case coverage"
+      ],
+      "notes": [
+        "Covers all requirements from user specification",
+        "Tests verify is_staff=True and is_superuser=True synchronization",
+        "Tests verify AdminProfile is NOT created (unlike StudentProfile, TeacherProfile, etc.)",
+        "Tests verify only admin can create admin (permission validation)",
+        "Tests verify role changes properly synchronize flags",
+        "Tests verify database persistence with refresh_from_db() calls",
+        "All tests use explicit email/username to avoid factory sequence collisions",
+        "All tests properly isolated with @pytest.mark.django_db decorator"
+      ]
     }
   ],
   "final_summary": {
     "status": "COMPLETE",
-    "timestamp": "2026-01-11T11:45:30.000000Z",
-    "total_duration_sec": 245,
+    "timestamp": "2026-01-11T16:00:30.000000Z",
+    "total_duration_sec": 290,
     "test_coverage": {
-      "unit_tests": 22,
-      "integration_tests": 22,
+      "unit_tests": 82,
+      "integration_tests": 28,
+      "validation_tests": 16,
       "syntax_validation": 5,
       "import_validation": 4,
       "scenario_validation": 4
     },
-    "files_validated": 7,
+    "files_validated": 8,
     "migration_status": "Ready to apply (0020_sync_role_and_is_staff pending)",
-    "deployment_readiness": "READY FOR PRODUCTION"
+    "deployment_readiness": "READY FOR PRODUCTION",
+    "test_suites": {
+      "test_roles_create_teachers.py": "35 tests - PASS",
+      "test_roles_create_tutors.py": "54 tests - PASS",
+      "test_roles_create_admins.py": "60 tests - PASS"
+    }
   }
 }

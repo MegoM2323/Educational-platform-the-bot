@@ -66,13 +66,17 @@ if ! rsync $RSYNC_OPTS "${EXCLUSIONS[@]}" "$LOCAL_ROOT/backend/" "${PROD_SERVER}
 fi
 log_success "Backend code synced"
 
-# Sync scripts
-log_info "Syncing scripts..."
-if ! rsync $RSYNC_OPTS --exclude='__pycache__' --exclude='*.pyc' "$LOCAL_ROOT/scripts/" "${PROD_SERVER}:${PROD_HOME}/scripts/" >/dev/null 2>&1; then
-    log_error "Scripts sync failed"
-    exit 1
+# Sync scripts (if exists)
+if [ -d "$LOCAL_ROOT/scripts" ]; then
+    log_info "Syncing scripts..."
+    if ! rsync $RSYNC_OPTS --exclude='__pycache__' --exclude='*.pyc' "$LOCAL_ROOT/scripts/" "${PROD_SERVER}:${PROD_HOME}/scripts/" >/dev/null 2>&1; then
+        log_error "Scripts sync failed"
+        exit 1
+    fi
+    log_success "Scripts synced"
+else
+    log_info "[SKIPPED] Scripts directory not found"
 fi
-log_success "Scripts synced"
 
 # Sync frontend (if not skipped)
 if [ "${SKIP_FRONTEND:-false}" = false ]; then

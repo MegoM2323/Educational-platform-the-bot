@@ -50,8 +50,11 @@ PROD_SERVER="${PROD_SERVER:-mg@5.129.249.206}"
 VENV_PATH="${VENV_PATH:-/home/mg/venv}"
 BACKUP_DIR="${BACKUP_DIR:-/home/mg/backups}"
 
-# Systemd services
-SERVICES=("thebot-daphne.service" "thebot-celery-worker.service" "thebot-celery-beat.service")
+# Systemd services (as array internally, exported as string)
+SERVICES_ARRAY=("thebot-daphne.service" "thebot-celery-worker.service" "thebot-celery-beat.service")
+# Export as space-separated string (bash can't export arrays)
+SERVICES="${SERVICES_ARRAY[*]}"
+export SERVICES
 
 # Deployment options
 DRY_RUN=false

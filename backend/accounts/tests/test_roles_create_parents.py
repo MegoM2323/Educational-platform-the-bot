@@ -302,9 +302,10 @@ class TestParentCreationChildrenRelation:
 
         children = parent.children_students.all()
         assert children.count() == 3
-        assert student1 in [child for child in children]
-        assert student2 in [child for child in children]
-        assert student3 in [child for child in children]
+        child_user_ids = [profile.user_id for profile in children]
+        assert student1.id in child_user_ids
+        assert student2.id in child_user_ids
+        assert student3.id in child_user_ids
 
     def test_parent_children_property(self):
         """Test ParentProfile.children property returns correct students"""
@@ -371,19 +372,11 @@ class TestParentCreationChildrenRelation:
 
     def test_multiple_parents_can_have_different_students(self):
         """Test that multiple different PARENTs can have different students"""
-        parent1 = ParentFactory(
-            email="parent1@test.com", username=_unique_username("parent1")
-        )
-        parent2 = ParentFactory(
-            email="parent2@test.com", username=_unique_username("parent2")
-        )
+        parent1 = ParentFactory(email="parent1@test.com", username=_unique_username("parent1"))
+        parent2 = ParentFactory(email="parent2@test.com", username=_unique_username("parent2"))
 
-        student1 = StudentFactory(
-            email="student1@test.com", username=_unique_username("student1")
-        )
-        student2 = StudentFactory(
-            email="student2@test.com", username=_unique_username("student2")
-        )
+        student1 = StudentFactory(email="student1@test.com", username=_unique_username("student1"))
+        student2 = StudentFactory(email="student2@test.com", username=_unique_username("student2"))
 
         profile1 = StudentProfile.objects.get(user=student1)
         profile1.parent = parent1
@@ -393,13 +386,13 @@ class TestParentCreationChildrenRelation:
         profile2.parent = parent2
         profile2.save()
 
-        parent1_children = [child for child in parent1.children_students.all()]
-        parent2_children = [child for child in parent2.children_students.all()]
+        parent1_children = list(parent1.children_students.all())
+        parent2_children = list(parent2.children_students.all())
 
         assert len(parent1_children) == 1
         assert len(parent2_children) == 1
-        assert student1 in parent1_children
-        assert student2 in parent2_children
+        assert parent1_children[0].user_id == student1.id
+        assert parent2_children[0].user_id == student2.id
 
 
 @pytest.mark.django_db
@@ -408,23 +401,17 @@ class TestParentCreationTelegramId:
 
     def test_parent_telegram_id_saved_in_user(self):
         """Test that telegram_id is saved on User if provided"""
-        user = ParentFactory(
-            telegram_id=123456789, username=_unique_username("parent_tg1")
-        )
+        user = ParentFactory(telegram_id=123456789, username=_unique_username("parent_tg1"))
 
         assert user.telegram_id == 123456789
 
     def test_parent_telegram_id_unique(self):
         """Test that telegram_id must be unique"""
         telegram_id = 999888777
-        user1 = ParentFactory(
-            telegram_id=telegram_id, username=_unique_username("parent_tg1")
-        )
+        user1 = ParentFactory(telegram_id=telegram_id, username=_unique_username("parent_tg1"))
 
         with pytest.raises(IntegrityError):
-            ParentFactory(
-                telegram_id=telegram_id, username=_unique_username("parent_tg2")
-            )
+            ParentFactory(telegram_id=telegram_id, username=_unique_username("parent_tg2"))
 
     def test_parent_telegram_id_optional(self):
         """Test that telegram_id is optional"""
@@ -445,9 +432,7 @@ class TestParentCreationTelegramId:
 
     def test_parent_user_telegram_id_vs_profile_telegram_id(self):
         """Test that User.telegram_id and ParentProfile.telegram_id are independent"""
-        user = ParentFactory(
-            telegram_id=111222333, username=_unique_username("parent_dual_tg")
-        )
+        user = ParentFactory(telegram_id=111222333, username=_unique_username("parent_dual_tg"))
         profile = ParentProfile.objects.get(user=user)
 
         assert user.telegram_id == 111222333
@@ -659,15 +644,9 @@ class TestParentCreationDatabasePersistence:
 
     def test_parent_queryset_filtering(self):
         """Test filtering PARENTs from queryset"""
-        parent1 = ParentFactory(
-            email="parent1@test.com", username=_unique_username("parent1")
-        )
-        parent2 = ParentFactory(
-            email="parent2@test.com", username=_unique_username("parent2")
-        )
-        student = StudentFactory(
-            email="student@test.com", username=_unique_username("student")
-        )
+        parent1 = ParentFactory(email="parent1@test.com", username=_unique_username("parent1"))
+        parent2 = ParentFactory(email="parent2@test.com", username=_unique_username("parent2"))
+        student = StudentFactory(email="student@test.com", username=_unique_username("student"))
 
         parents = User.objects.filter(role=User.Role.PARENT)
         assert parent1 in parents
@@ -722,12 +701,8 @@ class TestParentCreationDatabasePersistence:
 
     def test_multiple_parents_have_separate_profiles(self):
         """Test that multiple PARENT users have separate profiles"""
-        parent1 = ParentFactory(
-            email="parent1@test.com", username=_unique_username("parent1_sep")
-        )
-        parent2 = ParentFactory(
-            email="parent2@test.com", username=_unique_username("parent2_sep")
-        )
+        parent1 = ParentFactory(email="parent1@test.com", username=_unique_username("parent1_sep"))
+        parent2 = ParentFactory(email="parent2@test.com", username=_unique_username("parent2_sep"))
 
         profile1 = ParentProfile.objects.get(user=parent1)
         profile2 = ParentProfile.objects.get(user=parent2)

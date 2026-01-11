@@ -29,14 +29,14 @@ fi
 # Run migrations on production
 log_info "Running Django migrations..."
 
-ssh_cmd "cd '$PROD_HOME/backend' && source '$VENV_PATH/bin/activate' && python manage.py migrate --noinput --verbosity=2" "Run migrations" || exit 1
+ssh "$PROD_SERVER" "bash -c 'cd $PROD_HOME/backend && source $VENV_PATH/bin/activate && python manage.py migrate --noinput --verbosity=2'" || exit 1
 
 log_success "Migrations completed"
 
 # Collect static files
 log_info "Collecting static files..."
 
-ssh_cmd "cd '$PROD_HOME/backend' && source '$VENV_PATH/bin/activate' && python manage.py collectstatic --noinput --clear --verbosity=1" "Collect static" || exit 1
+ssh "$PROD_SERVER" "bash -c 'cd $PROD_HOME/backend && source $VENV_PATH/bin/activate && python manage.py collectstatic --noinput --clear --verbosity=1'" || exit 1
 
 log_success "Static files collected"
 

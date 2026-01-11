@@ -13,23 +13,38 @@ active_consumers: WeakSet[Any] = WeakSet()
 
 
 def register_consumer(consumer):
-    """Register a consumer for graceful shutdown (weak reference)"""
+    """
+    Register a consumer for graceful shutdown (weak reference).
+
+    CRITICAL: WeakSet operations are not thread-safe but are atomic in CPython.
+    Still safe without lock since add() is atomic in CPython.
+    For pypy/jython, consider adding lock, but CPython GIL protects us.
+    """
     active_consumers.add(consumer)
     logger.debug(f"Consumer registered: total_active={len(active_consumers)}")
 
 
 def unregister_consumer(consumer):
-    """Unregister a consumer (weak reference - may already be garbage collected)"""
+    """
+    Unregister a consumer (weak reference - may already be garbage collected).
+
+    CRITICAL: WeakSet operations are atomic in CPython due to GIL.
+    Safe to call without explicit lock for add/discard operations.
+    """
     active_consumers.discard(consumer)
     logger.debug(f"Consumer unregistered: total_active={len(active_consumers)}")
 
 
 async def shutdown_all_connections(timeout_seconds=5):
-    """Shutdown all active WebSocket connections gracefully"""
+    """
+    Shutdown all active WebSocket connections gracefully.
+
+    CRITICAL: Uses copy-to-list pattern to avoid "Set changed size during iteration" RuntimeError.
+    WeakSet can be modified by garbage collection while iterating, so we snapshot it first.
+    This is the H5-003 fix: list() creates strong references and prevents concurrent modification errors.
+    """
     consumers_snapshot = list(active_consumers)
-    logger.info(
-        f"[shutdown] Graceful shutdown for {len(consumers_snapshot)} connections"
-    )
+    logger.info(f"[shutdown] Graceful shutdown for {len(consumers_snapshot)} connections")
 
     if not consumers_snapshot:
         logger.info("[shutdown] No active consumers to shutdown")
@@ -47,9 +62,7 @@ async def shutdown_all_connections(timeout_seconds=5):
             else:
                 logger.warning("[shutdown] Consumer has no graceful_shutdown method")
         except AttributeError as e:
-            logger.warning(
-                f"[shutdown_error] Consumer became inaccessible (GC'd?): {e}"
-            )
+            logger.warning(f"[shutdown_error] Consumer became inaccessible (GC'd?): {e}")
         except Exception as e:
             logger.error(f"[shutdown_error] Failed to get task from consumer: {e}")
 
@@ -250,9 +263,7 @@ def on_user_deactivation(sender, instance, created, **kwargs):
             from django.core.cache import cache
 
             related_user_ids = (
-                ChatParticipant.objects.filter(
-                    room__participants__user_id=current_state.id
-                )
+                ChatParticipant.objects.filter(room__participants__user_id=current_state.id)
                 .values_list("user_id", flat=True)
                 .distinct()
             )

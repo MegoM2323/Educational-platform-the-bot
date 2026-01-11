@@ -3,7 +3,8 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from chat.consumers import ChatConsumer
-from chat.heartbeat import HeartbeatManager, ConnectionState
+from chat.heartbeat import HeartbeatManager
+from chat.state import ConnectionState
 from chat.models import ChatRoom
 from django.contrib.auth import get_user_model
 

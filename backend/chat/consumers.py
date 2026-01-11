@@ -64,7 +64,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         user_id = self._get_user_id()
         logger.info(f"User {user_id} attempting to connect to chat {self.room_id}")
 
-        if self._state != self.STATE_CONNECTING:
+        if self._state != ConnectionState.CONNECTING:
             logger.warning(f"Connection attempt in state {self._state}, aborting")
             await self.close()
             return
@@ -72,7 +72,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if not self.user or not self.user.is_authenticated:
             logger.warning(f"Unauthenticated connection attempt to chat {self.room_id}")
             await self.close()
-            self._state = self.STATE_DISCONNECTED
+            self._state = ConnectionState.DISCONNECTED
             return
 
         has_access = await ChatOperations.check_access(self.user, self.room_id)
@@ -80,21 +80,21 @@ class ChatConsumer(AsyncWebsocketConsumer):
             user_id = self._get_user_id()
             logger.warning(f"User {user_id} denied access to chat {self.room_id}")
             await self.close()
-            self._state = self.STATE_DISCONNECTED
+            self._state = ConnectionState.DISCONNECTED
             return
 
         self._access_checked = True
 
-        if self._state != self.STATE_CONNECTING:
+        if self._state != ConnectionState.CONNECTING:
             logger.debug(f"Connection cancelled for user {user_id}: disconnect called during auth")
             await self.close()
-            self._state = self.STATE_DISCONNECTED
+            self._state = ConnectionState.DISCONNECTED
             return
 
         async with self._lifecycle_lock:
             logger.debug(f"User {user_id}: acquired lifecycle lock for accept()")
 
-            if self._state != self.STATE_CONNECTING:
+            if self._state != ConnectionState.CONNECTING:
                 logger.debug(
                     f"Connection cancelled for user {user_id}: state is {self._state}, not CONNECTING"
                 )
@@ -104,7 +104,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.accept()
             logger.debug(f"User {user_id}: accepted WebSocket connection")
 
-            if self._state != self.STATE_CONNECTING:
+            if self._state != ConnectionState.CONNECTING:
                 logger.debug(
                     f"Connection cancelled for user {user_id}: disconnect called after accept()"
                 )
@@ -116,18 +116,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.channel_layer.group_add(self.room_group_name, self.channel_name)
             logger.debug(f"User {user_id}: added to group {self.room_group_name}")
 
-            if self._state == self.STATE_CONNECTING:
+            if self._state == ConnectionState.CONNECTING:
                 self.heartbeat_manager = HeartbeatManager(self)
                 try:
                     await self.heartbeat_manager.start()
                     logger.debug(f"User {user_id}: started heartbeat manager")
 
-                    self._state = self.STATE_CONNECTED
+                    self._state = ConnectionState.CONNECTED
                     logger.debug(f"User {user_id}: state transition CONNECTING → CONNECTED")
                 except (ValueError, RuntimeError) as e:
                     logger.error(f"Failed to start heartbeat for user {user_id}: {e}")
                     self.heartbeat_manager = None
-                    self._state = self.STATE_DISCONNECTED
+                    self._state = ConnectionState.DISCONNECTED
                     await self.close()
                     return
             else:
@@ -135,7 +135,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     f"Connection cancelled for user {user_id}: disconnect called before state transition"
                 )
 
-        if self._state == self.STATE_CONNECTED:
+        if self._state == ConnectionState.CONNECTED:
             try:
                 await self.channel_layer.group_send(
                     self.room_group_name,
@@ -181,7 +181,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 return
 
             old_state = self._state
-            self._state = self.STATE_DISCONNECTED
+            self._state = ConnectionState.DISCONNECTED
             logger.debug(f"User {self._get_user_id()}: state transition {old_state} → DISCONNECTED")
 
             if self.heartbeat_manager:

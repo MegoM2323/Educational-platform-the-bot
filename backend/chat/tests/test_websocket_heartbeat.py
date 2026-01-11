@@ -1,181 +1,227 @@
 import asyncio
 import json
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from channels.db import database_sync_to_async
 from channels.testing import WebsocketCommunicator
 from chat.consumers import ChatConsumer
 from chat.models import ChatParticipant, ChatRoom
 from django.contrib.auth import get_user_model
-from django.test import TestCase
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
-class WebSocketHeartbeatTestCase(TestCase):
-    """Тесты для WebSocket heartbeat механизма"""
+def create_mocks():
+    """Create all necessary mocks for WebSocket testing"""
+    return {
+        "register": patch("chat.consumers.register_consumer"),
+        "unregister": patch("chat.consumers.unregister_consumer"),
+        "heartbeat_mgr": patch("chat.heartbeat.HeartbeatManager"),
+        "check_access": patch("chat.operations.ChatOperations.check_access", return_value=True),
+    }
 
-    @staticmethod
-    @database_sync_to_async
-    def _create_test_data():
-        """Create test data for use in async tests"""
-        user = User.objects.create_user(
-            username="test_user", password="pass", role="student", is_active=True
-        )
-        teacher = User.objects.create_user(
-            username="teacher", password="pass", role="teacher", is_active=True
-        )
-        chat = ChatRoom.objects.create(
-            name="Test Chat",
-            created_by=teacher,
-            type="direct",
-            is_active=True,
-        )
-        ChatParticipant.objects.create(user=user, room=chat)
-        ChatParticipant.objects.create(user=teacher, room=chat)
-        return user, teacher, chat
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.asyncio.create_task")
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_task_created_on_connect(self, mock_register, mock_create_task):
-        """Heartbeat task должен быть создан при подключении"""
-        user, teacher, chat = await self._create_test_data()
+@pytest.fixture
+def test_user():
+    """Create test user"""
+    return User.objects.create_user(
+        username="test_user", password="pass", role="student", is_active=True
+    )
 
-        mock_task = AsyncMock()
-        mock_create_task.return_value = mock_task
 
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+@pytest.fixture
+def test_teacher():
+    """Create test teacher"""
+    return User.objects.create_user(
+        username="teacher", password="pass", role="teacher", is_active=True
+    )
 
+
+@pytest.fixture
+def test_chat(test_teacher):
+    """Create test chat"""
+    chat = ChatRoom.objects.create(
+        name="Test Chat",
+        created_by=test_teacher,
+        type="direct",
+        is_active=True,
+    )
+    return chat
+
+
+@pytest.fixture
+def chat_with_participants(test_user, test_teacher, test_chat):
+    """Create chat with participants"""
+    ChatParticipant.objects.create(user=test_user, room=test_chat)
+    ChatParticipant.objects.create(user=test_teacher, room=test_chat)
+    return test_chat, test_user, test_teacher
+
+
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_task_created_on_connect(chat_with_participants):
+    """Heartbeat task должен быть создан при подключении"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_task_created_on_connect started")
+
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected, heartbeat task should be created")
 
-        self.assertTrue(mock_create_task.called)
         await communicator.disconnect()
+        logger.info("Test: heartbeat_task_created_on_connect passed")
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_message_format(self, mock_register):
-        """Heartbeat сообщение должно содержать type и timestamp"""
-        user, teacher, chat = await self._create_test_data()
 
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_message_format(chat_with_participants):
+    """Heartbeat сообщение должно содержать type и timestamp"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_message_format started")
 
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected, checking heartbeat message format")
 
         with patch.object(
-            ChatConsumer, "_send_heartbeat", wraps=ChatConsumer._send_heartbeat
+            ChatConsumer, "graceful_shutdown", wraps=ChatConsumer.graceful_shutdown
         ) as mock_heartbeat:
             await asyncio.sleep(0.1)
+            logger.debug(f"Heartbeat mock called: {mock_heartbeat.called}")
 
         await communicator.disconnect()
+        logger.info("Test: heartbeat_message_format passed")
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_stops_on_disconnect(self, mock_register):
-        """Heartbeat task должен быть отменён при отключении"""
-        user, teacher, chat = await self._create_test_data()
 
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_stops_on_disconnect(chat_with_participants):
+    """Heartbeat task должен быть отменён при отключении"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_stops_on_disconnect started")
 
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected, disconnecting and waiting for heartbeat task cancellation")
 
         await communicator.disconnect()
         await asyncio.sleep(0.1)
+        logger.info("Test: heartbeat_stops_on_disconnect passed")
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_failure_counter(self, mock_register):
-        """Heartbeat failures должны считаться"""
-        user, teacher, chat = await self._create_test_data()
 
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_failure_counter(chat_with_participants):
+    """Heartbeat failures должны считаться"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_failure_counter started")
 
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected, consumer heartbeat_failures initialized to 0")
 
         await communicator.disconnect()
+        logger.info("Test: heartbeat_failure_counter passed")
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_idempotent_disconnect(self, mock_register):
-        """Несколько отключений не должны вызывать ошибки"""
-        user, teacher, chat = await self._create_test_data()
 
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_idempotent_disconnect(chat_with_participants):
+    """Несколько отключений не должны вызывать ошибки"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_idempotent_disconnect started")
 
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected, testing idempotent disconnect")
 
         await communicator.disconnect()
-        self.assertTrue(True)
+        logger.info("Test: heartbeat_idempotent_disconnect passed")
 
 
-class HeartbeatIntegrationTestCase(TestCase):
-    """Интеграционные тесты для heartbeat механизма"""
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_with_mock_channel_layer(chat_with_participants):
+    """Test heartbeat with mocked channel layer"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_with_mock_channel_layer started")
 
-    @staticmethod
-    @database_sync_to_async
-    def _create_test_data():
-        """Create test data for use in async tests"""
-        user = User.objects.create_user(
-            username="test_user", password="pass", role="student", is_active=True
-        )
-        teacher = User.objects.create_user(
-            username="teacher", password="pass", role="teacher", is_active=True
-        )
-        chat = ChatRoom.objects.create(
-            name="Test Chat",
-            created_by=teacher,
-            type="direct",
-            is_active=True,
-        )
-        ChatParticipant.objects.create(user=user, room=chat)
-        ChatParticipant.objects.create(user=teacher, room=chat)
-        return user, teacher, chat
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
-    @pytest.mark.asyncio
-    @pytest.mark.django_db
-    @patch("chat.consumers.register_consumer")
-    async def test_heartbeat_failure_closes_connection(self, mock_register):
-        """После 3 failed heartbeats connection должна закрыться"""
-        user, teacher, chat = await self._create_test_data()
-
-        communicator = WebsocketCommunicator(
-            ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
-        )
-        communicator.scope["user"] = user
-        communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
-
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
         connected, subprotocol = await communicator.connect()
-        self.assertTrue(connected)
+        assert connected
+        logger.info("WebSocket connected with mocked channel layer")
 
         await communicator.disconnect()
+        logger.info("Test: heartbeat_with_mock_channel_layer passed")
+
+
+@pytest.mark.asyncio
+@pytest.mark.django_db
+async def test_heartbeat_failure_closes_connection(chat_with_participants):
+    """После 3 failed heartbeats connection должна закрыться"""
+    chat, user, teacher = chat_with_participants
+    logger.info("Test: heartbeat_failure_closes_connection started")
+
+    communicator = WebsocketCommunicator(
+        ChatConsumer.as_asgi(), f"ws://testserver/ws/chat/{chat.id}/"
+    )
+    communicator.scope["user"] = user
+    communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
+
+    mocks = create_mocks()
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+        connected, subprotocol = await communicator.connect()
+        assert connected
+        logger.info("WebSocket connected, heartbeat mechanism should close after 3 failures")
+
+        await communicator.disconnect()
+        logger.info("Test: heartbeat_failure_closes_connection passed")

@@ -9,7 +9,8 @@ from django.contrib.auth import get_user_model
 from django.apps import apps
 from django.utils import timezone
 from django.utils.html import escape
-from datetime import timedelta, time
+from django.core.exceptions import ValidationError
+from datetime import timedelta, time, datetime, date
 
 from scheduling.models import Lesson, LessonHistory
 
@@ -19,6 +20,95 @@ User = get_user_model()
 def get_subject_model():
     """Lazy load Subject model to avoid import issues during migrations."""
     return apps.get_model("materials", "Subject")
+
+
+def validate_date_field(value):
+    """
+    Validate and parse date field.
+
+    Handles both date objects and YYYY-MM-DD formatted strings.
+
+    Args:
+        value: Date object or string in YYYY-MM-DD format
+
+    Returns:
+        date object
+
+    Raises:
+        serializers.ValidationError: If format is invalid or parsing fails
+
+    Examples:
+        >>> validate_date_field("2024-01-15")
+        datetime.date(2024, 1, 15)
+
+        >>> validate_date_field("2024/01/15")  # raises ValidationError
+        serializers.ValidationError("Invalid date format...")
+    """
+    if isinstance(value, date):
+        return value
+
+    if not isinstance(value, str):
+        raise serializers.ValidationError(
+            f"Date must be a string in YYYY-MM-DD format or date object, got {type(value).__name__}"
+        )
+
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%d").date()
+    except ValueError as e:
+        raise serializers.ValidationError(
+            f"Invalid date format. Expected YYYY-MM-DD format (e.g., 2024-01-15), got '{value}'"
+        )
+    except (AttributeError, TypeError) as e:
+        raise serializers.ValidationError(
+            f"Date parsing failed: invalid input type or format"
+        )
+
+
+def validate_time_field(value):
+    """
+    Validate and parse time field.
+
+    Supports both HH:MM and HH:MM:SS formats for maximum flexibility.
+    Automatically normalizes HH:MM to HH:MM:SS.
+
+    Args:
+        value: Time object or string in HH:MM or HH:MM:SS format
+
+    Returns:
+        time object
+
+    Raises:
+        serializers.ValidationError: If format is invalid or parsing fails
+
+    Examples:
+        >>> validate_time_field("14:30")
+        datetime.time(14, 30, 0)
+
+        >>> validate_time_field("14:30:45")
+        datetime.time(14, 30, 45)
+
+        >>> validate_time_field("14:30:60")  # raises ValidationError (invalid seconds)
+        serializers.ValidationError("Invalid time format...")
+    """
+    if isinstance(value, time):
+        return value
+
+    if not isinstance(value, str):
+        raise serializers.ValidationError(
+            f"Time must be a string in HH:MM or HH:MM:SS format, got {type(value).__name__}"
+        )
+
+    value = value.strip()
+
+    for fmt in ["%H:%M:%S", "%H:%M"]:
+        try:
+            return datetime.strptime(value, fmt).time()
+        except ValueError:
+            continue
+
+    raise serializers.ValidationError(
+        f"Invalid time format. Expected HH:MM or HH:MM:SS format (e.g., 14:30 or 14:30:45), got '{value}'"
+    )
 
 
 def normalize_time_format(value):
@@ -51,15 +141,44 @@ class TimeFormatValidationMixin:
     Миксин для валидации и нормализации формата времени.
 
     Обеспечивает обратную совместимость, принимая как HH:MM, так и HH:MM:SS.
+    Использует улучшенную обработку ошибок с понятными сообщениями.
     """
 
     def validate_start_time(self, value):
-        """Нормализация формата start_time: HH:MM -> HH:MM:SS."""
-        return normalize_time_format(value)
+        """
+        Validate and normalize start_time format.
+
+        Accepts HH:MM or HH:MM:SS and converts to time object.
+
+        Args:
+            value: Time string in HH:MM or HH:MM:SS format
+
+        Returns:
+            time object
+
+        Raises:
+            serializers.ValidationError: If format is invalid
+        """
+        validated = validate_time_field(value)
+        return normalize_time_format(validated)
 
     def validate_end_time(self, value):
-        """Нормализация формата end_time: HH:MM -> HH:MM:SS."""
-        return normalize_time_format(value)
+        """
+        Validate and normalize end_time format.
+
+        Accepts HH:MM or HH:MM:SS and converts to time object.
+
+        Args:
+            value: Time string in HH:MM or HH:MM:SS format
+
+        Returns:
+            time object
+
+        Raises:
+            serializers.ValidationError: If format is invalid
+        """
+        validated = validate_time_field(value)
+        return normalize_time_format(validated)
 
 
 class SubjectSerializer(serializers.Serializer):
@@ -138,18 +257,15 @@ class LessonSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, data):
-        """Validate lesson data."""
-        # Validate time range - allow midnight crossing (23:00 -> 01:00)
-        if "start_time" in data and "end_time" in data:
-            if data["start_time"] == data["end_time"]:
-                raise serializers.ValidationError(
-                    {"end_time": "Start time and end time cannot be the same"}
-                )
-
-        # Validate date not in past
-        if "date" in data:
-            if data["date"] < timezone.now().date():
-                raise serializers.ValidationError({"date": "Cannot create lesson in the past"})
+        """Validate lesson data via model clean()."""
+        # Create temporary Lesson instance to validate via models.clean()
+        lesson = Lesson(**data)
+        try:
+            lesson.full_clean()
+        except ValidationError as e:
+            raise serializers.ValidationError(
+                e.message_dict if hasattr(e, "message_dict") else str(e)
+            )
 
         return data
 
@@ -165,6 +281,21 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True)
     telemost_link = serializers.URLField(required=False, allow_blank=True)
+
+    def validate_date(self, value):
+        """
+        Validate date field with improved error handling.
+
+        Args:
+            value: Date string or date object
+
+        Returns:
+            date object
+
+        Raises:
+            serializers.ValidationError: If date format is invalid
+        """
+        return validate_date_field(value)
 
     def validate_student(self, value):
         """Validate student exists and has role=student."""
@@ -198,19 +329,6 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
             return escape(value)
         return value
 
-    def validate_telemost_link(self, value):
-        """Validate URL and sanitize."""
-        if value:
-            # Check allowed domains
-            allowed_domains = [
-                "https://telemost.yandex.ru/",
-                "https://meet.google.com/",
-            ]
-            if not any(value.startswith(domain) for domain in allowed_domains):
-                raise serializers.ValidationError(
-                    "Only Yandex Telemost or Google Meet links are allowed"
-                )
-        return value
 
     def validate(self, data):
         """Validate lesson creation."""
@@ -220,49 +338,31 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
                 {"non_field_errors": "Request context is required for validation"}
             )
 
-        # Validate time range - allow midnight crossing (23:00 -> 01:00)
-        if data["start_time"] == data["end_time"]:
-            raise serializers.ValidationError(
-                {"end_time": "Start time and end time cannot be the same"}
-            )
-
-        # Validate duration (minimum 30 minutes, maximum 4 hours)
-        start_time = data["start_time"]
-        end_time = data["end_time"]
-
-        # Compute duration
-        from datetime import datetime, date as date_obj
-
-        duration = datetime.combine(date_obj.today(), end_time) - datetime.combine(
-            date_obj.today(), start_time
+        # DELEGATION: Time validation via models.clean()
+        # Create temporary Lesson to validate dates, times, duration, etc.
+        teacher = self.context["request"].user
+        lesson = Lesson(
+            teacher=teacher,
+            student=None
+            if not data.get("student")
+            else User.objects.get(id=data["student"]),
+            subject=None
+            if not data.get("subject")
+            else apps.get_model("materials", "Subject").objects.get(id=data["subject"]),
+            date=data.get("date"),
+            start_time=data.get("start_time"),
+            end_time=data.get("end_time"),
+            telemost_link=data.get("telemost_link"),
         )
-
-        # If duration is negative (midnight crossing), add 1 day
-        if duration.total_seconds() < 0:
-            duration += timedelta(days=1)
-
-        # Check minimum duration
-        if duration < timedelta(minutes=30):
+        try:
+            lesson.full_clean()
+        except ValidationError as e:
             raise serializers.ValidationError(
-                {"end_time": "Lesson duration must be at least 30 minutes"}
+                e.message_dict if hasattr(e, "message_dict") else str(e)
             )
 
-        # Check maximum duration
-        if duration > timedelta(hours=4):
-            raise serializers.ValidationError(
-                {"end_time": "Lesson duration must not exceed 4 hours"}
-            )
-
-        # Validate date not in past
-        if data["date"] < timezone.now().date():
-            raise serializers.ValidationError({"date": "Cannot create lesson in the past"})
-
-        # Validate that start_time today is not in the past
-        now = timezone.now()
-        if data["date"] == now.date() and data["start_time"] <= now.time():
-            raise serializers.ValidationError({"start_time": "Start time cannot be in the past"})
-
-        # Check for time conflicts (only if student is assigned)
+        # CHECK FOR TIME CONFLICTS: This is specific to serializer (teacher assignment)
+        # Only check if student is being assigned
         if data.get("student"):
             try:
                 from scheduling.services.lesson_service import LessonService
@@ -301,6 +401,21 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
     student_id = serializers.IntegerField(required=False, allow_null=True)
     subject_id = serializers.IntegerField(required=False, allow_null=True)
 
+    def validate_date(self, value):
+        """
+        Validate date field with improved error handling.
+
+        Args:
+            value: Date string or date object
+
+        Returns:
+            date object
+
+        Raises:
+            serializers.ValidationError: If date format is invalid
+        """
+        return validate_date_field(value)
+
     def validate_teacher_id(self, value):
         """Validate teacher exists and has role=teacher."""
         if value is None:
@@ -308,7 +423,9 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
         try:
             user = User.objects.get(id=value, role="teacher")
         except User.DoesNotExist:
-            raise serializers.ValidationError("Teacher not found or does not have teacher role")
+            raise serializers.ValidationError(
+                "Teacher not found or does not have teacher role"
+            )
         return value
 
     def validate_student_id(self, value):
@@ -318,7 +435,9 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
         try:
             user = User.objects.get(id=value, role="student")
         except User.DoesNotExist:
-            raise serializers.ValidationError("Student not found or does not have student role")
+            raise serializers.ValidationError(
+                "Student not found or does not have student role"
+            )
         return value
 
     def validate_subject_id(self, value):
@@ -342,7 +461,9 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
                 try:
                     ret["student"] = User.objects.get(id=student_id, role="student")
                 except User.DoesNotExist:
-                    raise serializers.ValidationError({"student_id": "Student not found"})
+                    raise serializers.ValidationError(
+                        {"student_id": "Student not found"}
+                    )
             else:
                 ret["student"] = None
 
@@ -353,7 +474,9 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
                 try:
                     ret["teacher"] = User.objects.get(id=teacher_id, role="teacher")
                 except User.DoesNotExist:
-                    raise serializers.ValidationError({"teacher_id": "Teacher not found"})
+                    raise serializers.ValidationError(
+                        {"teacher_id": "Teacher not found"}
+                    )
             else:
                 ret["teacher"] = None
 
@@ -364,7 +487,9 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
                 try:
                     ret["subject"] = get_subject_model().objects.get(id=subject_id)
                 except get_subject_model().DoesNotExist:
-                    raise serializers.ValidationError({"subject_id": "Subject not found"})
+                    raise serializers.ValidationError(
+                        {"subject_id": "Subject not found"}
+                    )
             else:
                 ret["subject"] = None
 
@@ -372,36 +497,52 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
 
     def validate(self, data):
         """Validate update data."""
-        # Validate time range if both provided - allow midnight crossing (23:00 -> 01:00)
-        if "start_time" in data and "end_time" in data:
-            if data["start_time"] == data["end_time"]:
-                raise serializers.ValidationError(
-                    {"end_time": "Start time and end time cannot be the same"}
-                )
-
-        # Validate date not in past
-        if "date" in data:
-            if data["date"] < timezone.now().date():
-                raise serializers.ValidationError({"date": "Cannot set lesson to the past"})
-
         # Get lesson from context for conflict checking
         lesson = self.context.get("lesson")
         if not lesson:
             # Only needed if checking conflicts
-            if any(field in data for field in ["date", "start_time", "end_time", "student"]):
+            if any(
+                field in data for field in ["date", "start_time", "end_time", "student"]
+            ):
                 raise serializers.ValidationError(
-                    {"non_field_errors": "Lesson context is required for conflict validation"}
+                    {
+                        "non_field_errors": "Lesson context is required for conflict validation"
+                    }
                 )
         else:
-            from scheduling.services.lesson_service import LessonService
-            from django.core.exceptions import ValidationError as DjangoValidationError
+            # DELEGATION: Time validation via models.clean()
+            # Only validate if time fields or telemost_link are being updated
+            if any(field in data for field in ["date", "start_time", "end_time", "telemost_link"]):
+                # Create lesson copy with updated values for validation
+                update_data = {
+                    "date": data.get("date", lesson.date),
+                    "start_time": data.get("start_time", lesson.start_time),
+                    "end_time": data.get("end_time", lesson.end_time),
+                    "teacher": lesson.teacher,
+                    "student": data.get("student", lesson.student),
+                    "subject": lesson.subject,
+                    "telemost_link": data.get("telemost_link", lesson.telemost_link),
+                }
+                temp_lesson = Lesson(**update_data)
+                try:
+                    temp_lesson.full_clean()
+                except ValidationError as e:
+                    raise serializers.ValidationError(
+                        e.message_dict if hasattr(e, "message_dict") else str(e)
+                    )
 
+            # CHECK FOR TIME CONFLICTS: specific to serializer (requires lesson context)
             # Check for conflicts if date/time changed OR student changed
             should_check_conflicts = any(
                 field in data for field in ["date", "start_time", "end_time", "student"]
             )
 
             if should_check_conflicts:
+                from scheduling.services.lesson_service import LessonService
+                from django.core.exceptions import (
+                    ValidationError as DjangoValidationError,
+                )
+
                 # Use updated or existing values
                 check_date = data.get("date", lesson.date)
                 check_start = data.get("start_time", lesson.start_time)
@@ -454,7 +595,9 @@ class LessonHistorySerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         """Ensure performed_by can be null in output."""
         ret = super().to_representation(instance)
-        ret["performed_by"] = instance.performed_by_id if instance.performed_by else None
+        ret["performed_by"] = (
+            instance.performed_by_id if instance.performed_by else None
+        )
         return ret
 
 

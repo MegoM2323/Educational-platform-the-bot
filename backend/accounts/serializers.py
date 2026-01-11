@@ -1,5 +1,4 @@
 from rest_framework import serializers
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Q, Prefetch
@@ -23,11 +22,13 @@ from .profile_serializers import (
     ParentProfileDetailSerializer,
     UserProfileUpdateSerializer,
 )
+from .services import PasswordValidator, EmailValidator, RoleValidator
 
 
 def _validate_role_for_assignment(user_obj, expected_role, role_name):
     """
     Общая валидация для проверки роли и активности пользователя.
+    Delegates to RoleValidator for consistency.
 
     Args:
         user_obj: User object
@@ -38,13 +39,11 @@ def _validate_role_for_assignment(user_obj, expected_role, role_name):
         serializers.ValidationError: если роль не совпадает или пользователь неактивен
     """
     if user_obj:
-        if user_obj.role != expected_role:
+        try:
+            RoleValidator.validate_role_assignment(user_obj, expected_role, role_name)
+        except ValidationError as e:
             raise serializers.ValidationError(
-                f"Указанный пользователь не является {role_name}ом"
-            )
-        if not user_obj.is_active:
-            raise serializers.ValidationError(
-                f"{role_name.capitalize()} должен быть активным"
+                str(e.message) if hasattr(e, "message") else str(e)
             )
 
 
@@ -421,7 +420,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     """
 
     old_password = serializers.CharField()
-    new_password = serializers.CharField(validators=[validate_password])
+    new_password = serializers.CharField()
     new_password_confirm = serializers.CharField()
 
     def validate(self, attrs):
@@ -433,6 +432,13 @@ class ChangePasswordSerializer(serializers.Serializer):
         user = self.context["request"].user
         if not user.check_password(value):
             raise serializers.ValidationError("Неверный текущий пароль")
+        return value
+
+    def validate_new_password(self, value):
+        """Validate new password using PasswordValidator service."""
+        errors = PasswordValidator.validate(value)
+        if errors:
+            raise serializers.ValidationError("; ".join(errors))
         return value
 
 
@@ -931,6 +937,12 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
     - goal: Цель обучения (текст)
     - tutor: ID тьютора (nullable)
     - parent: ID родителя (nullable)
+
+    Валидация:
+    - tutor must have role='tutor' and is_active=True
+    - parent must have role='parent' and is_active=True
+    - student cannot assign themselves as tutor/parent
+    - All constraints enforced at model level via clean()
     """
 
     tutor = serializers.PrimaryKeyRelatedField(
@@ -949,7 +961,15 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
         fields = ("grade", "goal", "tutor", "parent")
 
     def validate(self, data):
-        """Защита protected полей - только админ может менять поля User"""
+        """
+        Comprehensive validation for StudentProfile tutor/parent assignments.
+
+        - Protect admin-only fields (role, email, is_active, etc.)
+        - Enforce tutor role and active status
+        - Enforce parent role and active status
+        - Prevent self-assignment
+        - Call model.clean() for comprehensive validation
+        """
         user = self.context.get("request").user if self.context.get("request") else None
 
         protected_user_fields = [
@@ -972,13 +992,36 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
                         }
                     )
 
+        profile_instance = self.instance or StudentProfile()
+
+        for field, value in data.items():
+            setattr(profile_instance, field, value)
+
+        try:
+            profile_instance.clean()
+        except ValidationError as e:
+            raise serializers.ValidationError(
+                e.message_dict if hasattr(e, "message_dict") else str(e)
+            )
+
         return data
 
     def validate_tutor(self, value):
-        """Валидация что tutor является активным тьютором и не является самим студентом."""
-        _validate_role_for_assignment(value, User.Role.TUTOR, "тьютор")
+        """
+        Hard validation that tutor has TUTOR role and is active.
+        Prevents role/active bypass via queryset filtering alone.
+        """
+        if value is None:
+            return value
 
-        if value and self.instance and value.id == self.instance.user.id:
+        try:
+            RoleValidator.validate_role_assignment(value, User.Role.TUTOR, "тьютор")
+        except ValidationError as e:
+            raise serializers.ValidationError(
+                str(e.message) if hasattr(e, "message") else str(e)
+            )
+
+        if self.instance and value.id == self.instance.user.id:
             raise serializers.ValidationError(
                 "Студент не может быть назначен тьютором самому себе"
             )
@@ -986,8 +1029,23 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def validate_parent(self, value):
-        """Валидация что parent является активным родителем."""
-        _validate_role_for_assignment(value, User.Role.PARENT, "родитель")
+        """
+        Hard validation that parent has PARENT role and is active.
+        Prevents role/active bypass via queryset filtering alone.
+        """
+        if value is None:
+            return value
+
+        try:
+            RoleValidator.validate_role_assignment(value, User.Role.PARENT, "родитель")
+        except ValidationError as e:
+            raise serializers.ValidationError(
+                str(e.message) if hasattr(e, "message") else str(e)
+            )
+
+        if self.instance and value.id == self.instance.user.id:
+            raise serializers.ValidationError("Студент не может быть своим родителем")
+
         return value
 
     def validate_goal(self, value):
@@ -1257,38 +1315,26 @@ class UserCreateSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         """Проверка формата и уникальности email"""
-        if not value:
-            raise serializers.ValidationError("Email обязателен")
-
-        value = value.strip().lower()
-
-        from django.core.validators import EmailValidator
-        from django.core.exceptions import ValidationError as DjangoValidationError
-
-        validator = EmailValidator()
         try:
-            validator(value)
-        except DjangoValidationError:
-            raise serializers.ValidationError("Невалидный формат email")
+            EmailValidator.validate_format(value)
+            EmailValidator.check_uniqueness(value)
+        except ValidationError as e:
+            raise serializers.ValidationError(str(e.message))
 
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError(
-                "Пользователь с таким email уже существует"
-            )
-
-        return value
+        return EmailValidator.normalize(value)
 
     def validate_tutor_id(self, value):
         """Проверка существования и роли тьютора"""
         if value:
             try:
                 tutor = User.objects.get(id=value, is_active=True)
-                if tutor.role != User.Role.TUTOR:
-                    raise serializers.ValidationError(
-                        "Указанный пользователь не является тьютором"
-                    )
+                RoleValidator.validate_role_assignment(tutor, User.Role.TUTOR, "тьютор")
             except User.DoesNotExist:
                 raise serializers.ValidationError("Тьютор не найден")
+            except ValidationError as e:
+                raise serializers.ValidationError(
+                    str(e.message) if hasattr(e, "message") else str(e)
+                )
 
         return value
 
@@ -1297,12 +1343,15 @@ class UserCreateSerializer(serializers.Serializer):
         if value:
             try:
                 parent = User.objects.get(id=value, is_active=True)
-                if parent.role != User.Role.PARENT:
-                    raise serializers.ValidationError(
-                        "Указанный пользователь не является родителем"
-                    )
+                RoleValidator.validate_role_assignment(
+                    parent, User.Role.PARENT, "родитель"
+                )
             except User.DoesNotExist:
                 raise serializers.ValidationError("Родитель не найден")
+            except ValidationError as e:
+                raise serializers.ValidationError(
+                    str(e.message) if hasattr(e, "message") else str(e)
+                )
 
         return value
 
@@ -1640,21 +1689,12 @@ class StudentCreateSerializer(serializers.Serializer):
 
         NOTE: Uniqueness check moved to view inside transaction to prevent race conditions.
         """
-        if not value:
-            raise serializers.ValidationError("Email обязателен")
-
-        value = value.strip().lower()
-
-        from django.core.validators import EmailValidator
-        from django.core.exceptions import ValidationError as DjangoValidationError
-
-        validator = EmailValidator()
         try:
-            validator(value)
-        except DjangoValidationError:
-            raise serializers.ValidationError("Невалидный формат email")
+            EmailValidator.validate_format(value)
+        except ValidationError as e:
+            raise serializers.ValidationError(str(e.message))
 
-        return value
+        return EmailValidator.normalize(value)
 
     def validate_phone(self, value):
         """Проверка формата телефона согласно User model"""
@@ -1667,16 +1707,12 @@ class StudentCreateSerializer(serializers.Serializer):
 
     def validate_password(self, value):
         """
-        FIX #2: Проверка требований к паролю Django с понятным error message.
-        Вызывает validate_password() для enforcing security requirements.
+        FIX #2: Validate password using centralized PasswordValidator service.
         """
         if value:
-            try:
-                validate_password(value)
-            except Exception as e:
-                raise serializers.ValidationError(
-                    f"Пароль не соответствует требованиям безопасности: {str(e)}"
-                )
+            errors = PasswordValidator.validate(value)
+            if errors:
+                raise serializers.ValidationError("; ".join(errors))
         return value
 
     def validate_tutor_id(self, value):
@@ -1803,21 +1839,12 @@ class ParentCreateSerializer(serializers.Serializer):
 
         NOTE: Uniqueness check moved to view inside transaction to prevent race conditions.
         """
-        if not value:
-            raise serializers.ValidationError("Email обязателен")
-
-        value = value.strip().lower()
-
-        from django.core.validators import EmailValidator
-        from django.core.exceptions import ValidationError as DjangoValidationError
-
-        validator = EmailValidator()
         try:
-            validator(value)
-        except DjangoValidationError:
-            raise serializers.ValidationError("Невалидный формат email")
+            EmailValidator.validate_format(value)
+        except ValidationError as e:
+            raise serializers.ValidationError(str(e.message))
 
-        return value
+        return EmailValidator.normalize(value)
 
     def validate_phone(self, value):
         r"""
@@ -1833,11 +1860,12 @@ class ParentCreateSerializer(serializers.Serializer):
 
     def validate_password(self, value):
         """
-        Проверка требований к паролю Django.
-        Использует встроенные валидаторы из AUTH_PASSWORD_VALIDATORS.
+        Validate password using centralized PasswordValidator service.
         """
         if value:
-            validate_password(value)
+            errors = PasswordValidator.validate(value)
+            if errors:
+                raise serializers.ValidationError("; ".join(errors))
         return value
 
     def validate(self, data):

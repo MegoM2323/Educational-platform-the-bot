@@ -1,0 +1,84 @@
+import asyncio
+import logging
+
+from django.utils import timezone
+
+logger = logging.getLogger("chat.websocket")
+
+
+class HeartbeatManager:
+    """Manage periodic heartbeat for WebSocket connection
+
+    Sends periodic ping to detect stale connections and trigger client keepalive.
+    """
+
+    def __init__(self, consumer, interval=30, max_failures=3):
+        """Initialize heartbeat manager
+
+        Args:
+            consumer: ChatConsumer instance
+            interval: Seconds between heartbeats (default 30)
+            max_failures: Max failures before closing connection (default 3)
+        """
+        self.consumer = consumer
+        self.interval = interval
+        self.max_failures = max_failures
+        self._task = None
+        self._failures = 0
+
+    async def start(self):
+        """Start heartbeat task"""
+        self._task = asyncio.create_task(self._send_heartbeat())
+
+    async def stop(self):
+        """Stop heartbeat task gracefully"""
+        if self._task and not self._task.done():
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+            except Exception as e:
+                logger.warning(f"Error cancelling heartbeat task: {e}")
+
+    async def _send_heartbeat(self):
+        """Periodic ping for detection of stale connections"""
+        while not self.consumer._disconnected:
+            try:
+                await asyncio.sleep(self.interval)
+                if self.consumer._disconnected:
+                    break
+                await self.consumer.send_json(
+                    {
+                        "type": "heartbeat",
+                        "timestamp": timezone.now().isoformat(),
+                    }
+                )
+                self._failures = 0
+            except asyncio.CancelledError:
+                user_id = self._get_user_id()
+                logger.debug(f"Heartbeat task cancelled for user {user_id}")
+                break
+            except Exception as e:
+                self._failures += 1
+                user_id = self._get_user_id()
+                if self._failures >= self.max_failures:
+                    logger.warning(
+                        f"Heartbeat failed {self._failures} times for user {user_id}, "
+                        f"closing connection"
+                    )
+                    try:
+                        await self.consumer.close()
+                    except Exception as close_error:
+                        logger.warning(
+                            f"Error closing connection after heartbeat failure: {close_error} (user={user_id})"
+                        )
+                    break
+                logger.warning(
+                    f"Heartbeat failed (attempt {self._failures}/{self.max_failures}) for user {user_id}: {e}"
+                )
+
+    def _get_user_id(self):
+        """Safe user_id extraction for logging"""
+        user = getattr(self.consumer, "user", None)
+        return user.id if user else "unknown"

@@ -26,27 +26,40 @@ def unregister_consumer(consumer):
 
 async def shutdown_all_connections(timeout_seconds=5):
     """Shutdown all active WebSocket connections gracefully"""
-    logger.info(f"Shutting down {len(active_consumers)} active WebSocket connections")
+    consumers_snapshot = list(active_consumers)
+    logger.info(
+        f"[shutdown] Graceful shutdown for {len(consumers_snapshot)} connections"
+    )
 
-    if not active_consumers:
-        logger.info("No active consumers to shutdown")
+    if not consumers_snapshot:
+        logger.info("[shutdown] No active consumers to shutdown")
         return
 
-    # Create snapshot of consumers to avoid issues if WeakSet changes during iteration
-    tasks = [consumer.graceful_shutdown() for consumer in list(active_consumers)]
+    tasks = []
+    for consumer in consumers_snapshot:
+        try:
+            if consumer and hasattr(consumer, "graceful_shutdown"):
+                tasks.append(consumer.graceful_shutdown())
+            else:
+                logger.warning(
+                    "[shutdown] Consumer is None or has no graceful_shutdown method"
+                )
+        except Exception as e:
+            logger.error(f"[shutdown_error] Failed to get task from consumer: {e}")
+
+    if not tasks:
+        logger.warning("[shutdown] No valid tasks to wait for")
+        return
 
     try:
         results = await asyncio.wait_for(
             asyncio.gather(*tasks, return_exceptions=True), timeout=timeout_seconds
         )
         failed = sum(1 for r in results if isinstance(r, Exception))
-        logger.info(
-            f"Graceful shutdown completed: total={len(active_consumers)}, " f"failed={failed}"
-        )
+        logger.info(f"[shutdown_complete] total={len(results)}, failed={failed}")
     except asyncio.TimeoutError:
         logger.warning(
-            f"Graceful shutdown timeout after {timeout_seconds}s: "
-            f"{len(active_consumers)} connections may not be properly closed"
+            f"[shutdown_timeout] Exceeded {timeout_seconds}s for {len(tasks)} connections"
         )
 
 
@@ -159,8 +172,8 @@ def on_user_deactivation(sender, instance, created, **kwargs):
 
     Effect: Deactivated user loses all chat access immediately.
 
-    OPTIMIZED: O(N) instead of O(N*M) by collecting cache pairs first,
-    then invalidating with error handling (no nested loops over cache ops).
+    OPTIMIZED: O(K) where K = related chat participants (not O(5000+)).
+    Only iterates users who share chats with deactivated user, not ALL users.
     """
     if created:
         return
@@ -168,48 +181,37 @@ def on_user_deactivation(sender, instance, created, **kwargs):
     from accounts.models import User
 
     try:
-        # Refresh from DB to get actual state (instance may have stale data due to transactions)
         current_state = User.objects.get(pk=instance.pk)
         if not current_state.is_active:
             from chat.models import ChatParticipant
             from chat.permissions import invalidate_permission_cache
-            from django.db.models import Q
             from django.core.cache import cache
-            # Get all users that deactivated user participated with in chats
-            participant_rooms = ChatParticipant.objects.filter(user=current_state).prefetch_related(
-                Prefetch(
-                    "room__participants",
-                    queryset=ChatParticipant.objects.filter(~Q(user=current_state)).select_related(
-                        "user"
-                    ),
+
+            related_user_ids = (
+                ChatParticipant.objects.filter(
+                    room__participants__user_id=current_state.id
                 )
+                .values_list("user_id", flat=True)
+                .distinct()
             )
 
-            cache_pairs_to_invalidate = []
-            for participant in participant_rooms:
-                for other in participant.room.participants.all():
-                    cache_pairs_to_invalidate.append((current_state.id, other.user.id))
-
-            # Also get all OTHER users from database to invalidate even if no common chats
-            all_other_users = User.objects.filter(~Q(id=current_state.id)).values_list("id", flat=True)
-
-            for other_id in all_other_users:
-                cache_pairs_to_invalidate.append((current_state.id, other_id))
-
-            # Invalidate all cache pairs
-            for user_id, other_id in cache_pairs_to_invalidate:
-                try:
-                    invalidate_permission_cache(user_id, other_id)
-                except Exception as cache_error:
-                    logger.warning(
-                        f"[T007_cache_invalidation] Failed to invalidate cache for "
-                        f"{user_id}-{other_id}: {cache_error}",
-                        exc_info=True,
-                    )
+            invalidated_count = 0
+            for other_user_id in related_user_ids:
+                if other_user_id != current_state.id:
+                    try:
+                        invalidate_permission_cache(current_state.id, other_user_id)
+                        cache.delete(f"user_chats:{other_user_id}")
+                        invalidated_count += 1
+                    except Exception as cache_error:
+                        logger.warning(
+                            f"[T007_cache_invalidation] Failed to invalidate cache for "
+                            f"{current_state.id}-{other_user_id}: {cache_error}",
+                            exc_info=True,
+                        )
 
             logger.info(
                 f"[T007_cache_invalidation] User {current_state.id} deactivated, "
-                f"permission cache cleared for {len(cache_pairs_to_invalidate)} participant pairs"
+                f"permission cache cleared for {invalidated_count} related participants"
             )
     except Exception as e:
         logger.error(

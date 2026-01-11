@@ -9,3 +9,5 @@ export { MessageItem } from './ChatRoom/MessageItem';
 export { MessageInput } from './ChatRoom/MessageInput';
 
 export { ContactsList } from './ContactsList';
+
+export { ErrorBoundary } from './ErrorBoundary';

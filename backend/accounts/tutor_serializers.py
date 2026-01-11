@@ -1,8 +1,10 @@
 import logging
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 
 from .models import StudentProfile
+from .services import RoleValidator
 
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,88 @@ class TutorStudentCreateSerializer(serializers.Serializer):
         if value and not value.strip():
             raise serializers.ValidationError("Ошибка валидации данных")
         return value
+
+    def validate(self, data):
+        """
+        Валидация на уровне объекта.
+        FIX #5: Защита от override protected fields (role, email, is_active).
+        """
+        # FIX #5: Check for protected fields in request data
+        protected_fields = ["role", "is_active", "is_staff", "is_superuser", "email"]
+        for field in protected_fields:
+            if field in self.initial_data:
+                raise serializers.ValidationError(
+                    {field: f"Поле '{field}' защищено и не может быть установлено"}
+                )
+
+        return data
+
+    def create(self, validated_data):
+        """
+        Создание студента и родителя через TutorStudentCreation
+        с вызовом full_clean() для валидации всех constraints.
+        """
+        from .models import StudentProfile, ParentProfile, TutorStudentCreation
+        from django.contrib.auth import get_user_model
+        from django.db import transaction
+
+        User = get_user_model()
+
+        with transaction.atomic():
+            tutor = self.context["request"].user
+
+            try:
+                RoleValidator.validate_role_assignment(tutor, User.Role.TUTOR, "тьютор")
+            except ValidationError as e:
+                raise serializers.ValidationError(
+                    {"tutor": str(e.message) if hasattr(e, "message") else str(e)}
+                )
+
+            student = User.objects.create_user(
+                username=f"{validated_data['first_name'].lower()}.{validated_data['last_name'].lower()}.student",
+                email=f"{validated_data['first_name'].lower()}.{validated_data['last_name'].lower()}@thebot.local",
+                first_name=validated_data["first_name"],
+                last_name=validated_data["last_name"],
+                role=User.Role.STUDENT,
+            )
+
+            StudentProfile.objects.create(
+                user=student,
+                grade=validated_data["grade"],
+                goal=validated_data.get("goal", ""),
+                tutor=tutor,
+            )
+
+            parent = User.objects.create_user(
+                username=f"{validated_data['parent_first_name'].lower()}.{validated_data['parent_last_name'].lower()}.parent",
+                email=validated_data.get("parent_email")
+                or f"{validated_data['parent_first_name'].lower()}.{validated_data['parent_last_name'].lower()}@thebot.local",
+                first_name=validated_data["parent_first_name"],
+                last_name=validated_data["parent_last_name"],
+                role=User.Role.PARENT,
+            )
+
+            if validated_data.get("parent_phone"):
+                ParentProfile.objects.create(user=parent)
+                parent.parent_profile.telegram = validated_data.get("parent_phone", "")
+                parent.parent_profile.save()
+            else:
+                ParentProfile.objects.create(user=parent)
+
+            StudentProfile.objects.filter(user=student).update(parent=parent)
+
+            creation_record = TutorStudentCreation(
+                tutor=tutor,
+                student=student,
+                parent=parent,
+                student_username=student.username,
+                parent_username=parent.username,
+            )
+
+            creation_record.full_clean()
+            creation_record.save()
+
+            return creation_record
 
 
 class TutorStudentSerializer(serializers.ModelSerializer):

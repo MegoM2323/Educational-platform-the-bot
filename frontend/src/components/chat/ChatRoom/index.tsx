@@ -51,8 +51,9 @@ export const ChatRoom = ({
   isFetchingNextPage = false,
   onTyping,
 }: ChatRoomProps) => {
-  const isReadOnly = currentUserRole === 'admin';
+  const isParticipant = chat ? chat.participants.some(p => p.user_id === currentUserId) : false;
   const isChatInactive = chat && !chat.is_active;
+  const isReadOnly = !isParticipant || isChatInactive;
 
   if (!chat) {
     return (

@@ -182,27 +182,31 @@ def list_staff(request):
         logger.debug(f"[list_staff] Returning {len(results)} teachers")
         return Response({"results": results})
     else:
-        # Для тьюторов аналогично
         users = User.objects.filter(role=User.Role.TUTOR, is_active=True).order_by(
             "-date_joined", "-id"
         )
 
         logger.debug(f"[list_staff] Found {users.count()} tutors with role={role}")
 
+        user_ids = [u.id for u in users]
+        profiles_qs = TutorProfile.objects.filter(user_id__in=user_ids).select_related(
+            "user"
+        )
+        profiles_map = {p.user_id: p for p in profiles_qs}
+
         results = []
         for user in users:
-            try:
-                # Пытаемся получить профиль - используем get() для явной проверки
-                profile = TutorProfile.objects.select_related("user").get(user=user)
+            profile = profiles_map.get(user.id)
+            if profile:
                 profile_data = TutorProfileSerializer(profile).data
                 results.append(profile_data)
                 logger.debug(
                     f"[list_staff] Added tutor with profile: {user.username} (id={user.id}, profile_id={profile.id})"
                 )
-            except TutorProfile.DoesNotExist:
+            else:
                 results.append(
                     {
-                        "id": user.id,  # Используем ID пользователя
+                        "id": user.id,
                         "user": UserSerializer(user).data,
                         "specialization": "",
                         "experience_years": 0,
@@ -1824,13 +1828,17 @@ def create_student(request):
 
             # Создание только в Django
             username = email
-            existing_username = User.objects.select_for_update().filter(username=username).first()
+            existing_username = (
+                User.objects.select_for_update().filter(username=username).first()
+            )
             if existing_username:
                 base = email.split("@")[0]
                 i = 1
                 username = f"{base}{i}@local"
                 attempts = 1
-                while User.objects.select_for_update().filter(username=username).exists():
+                while (
+                    User.objects.select_for_update().filter(username=username).exists()
+                ):
                     if attempts >= MAX_USERNAME_ATTEMPTS:
                         return Response(
                             {
@@ -2247,8 +2255,10 @@ def list_parents(request):
     if is_active_bool is not None:
         queryset = queryset.filter(is_active=is_active_bool)
 
-    queryset = queryset.annotate(children_count=Count("children_students")).order_by(
-        "-date_joined", "-id"
+    queryset = (
+        queryset.select_related("parent_profile")
+        .annotate(children_count=Count("children_students"))
+        .order_by("-date_joined", "-id")
     )
 
     paginator = StudentPagination()
@@ -2922,12 +2932,12 @@ class UserDetailView(APIView):
                         student_profile = StudentProfile.objects.get(user=user)
                         invoices = Invoice.objects.filter(
                             student=user,
-                            status__in=['pending', 'issued', 'partially_paid']
+                            status__in=["pending", "issued", "partially_paid"],
                         )
 
                         if invoices.exists():
-                            updated_count = invoices.update(status='cancelled')
-                            invoice_ids = list(invoices.values_list('id', flat=True))
+                            updated_count = invoices.update(status="cancelled")
+                            invoice_ids = list(invoices.values_list("id", flat=True))
 
                             logger.info(
                                 f"[delete_user] Cancelled {updated_count} invoices for deactivated student {user.id}: "

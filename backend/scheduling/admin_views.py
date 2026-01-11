@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from datetime import datetime
+from scheduling.views import QueryParamValidator
 
 from django.contrib.auth import get_user_model
 from accounts.permissions import IsAdminUser
@@ -15,6 +16,7 @@ from scheduling.serializers import (
     AdminLessonSerializer,
     LessonCreateSerializer,
     LessonSerializer,
+    validate_date_field,
 )
 from scheduling.views import LessonPagination
 from scheduling.services.lesson_service import LessonService
@@ -62,24 +64,24 @@ def admin_schedule_view(request):
 
         if date_from_str:
             try:
-                date_from = datetime.strptime(date_from_str, "%Y-%m-%d").date()
-            except ValueError:
+                date_from = validate_date_field(date_from_str)
+            except Exception as e:
                 return Response(
                     {
                         "success": False,
-                        "error": "Invalid date_from format. Use YYYY-MM-DD",
+                        "error": "Invalid date_from format. Expected YYYY-MM-DD format (e.g., 2024-01-15)",
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
         if date_to_str:
             try:
-                date_to = datetime.strptime(date_to_str, "%Y-%m-%d").date()
-            except ValueError:
+                date_to = validate_date_field(date_to_str)
+            except Exception as e:
                 return Response(
                     {
                         "success": False,
-                        "error": "Invalid date_to format. Use YYYY-MM-DD",
+                        "error": "Invalid date_to format. Expected YYYY-MM-DD format (e.g., 2024-01-15)",
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -128,7 +130,9 @@ def admin_schedule_view(request):
 
         # Fallback если пагинация отключена (например, для совместимости)
         serializer = AdminLessonSerializer(lessons, many=True)
-        return Response({"success": True, "count": total_count, "results": serializer.data})
+        return Response(
+            {"success": True, "count": total_count, "results": serializer.data}
+        )
 
     except Exception as e:
         return Response(
@@ -271,34 +275,29 @@ def admin_create_lesson_view(request):
 
         # Parse date
         try:
-            lesson_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-        except ValueError:
+            lesson_date = validate_date_field(date_str)
+        except Exception as e:
             return Response(
-                {"success": False, "error": "Invalid date format. Use YYYY-MM-DD"},
+                {
+                    "success": False,
+                    "error": "Invalid date format. Expected YYYY-MM-DD format (e.g., 2024-01-15)",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Parse times
         try:
-            from datetime import time as dt_time
-
-            start_parts = start_time.split(":")
-            end_parts = end_time.split(":")
-            start_time_obj = dt_time(
-                int(start_parts[0]),
-                int(start_parts[1]),
-                int(start_parts[2]) if len(start_parts) > 2 else 0,
+            start_time_obj = QueryParamValidator.validate_time_format(
+                start_time, "start_time"
             )
-            end_time_obj = dt_time(
-                int(end_parts[0]),
-                int(end_parts[1]),
-                int(end_parts[2]) if len(end_parts) > 2 else 0,
+            end_time_obj = QueryParamValidator.validate_time_format(
+                end_time, "end_time"
             )
-        except (ValueError, IndexError):
+        except Exception as e:
             return Response(
                 {
                     "success": False,
-                    "error": "Invalid time format. Use HH:MM or HH:MM:SS",
+                    "error": "Invalid time format. Expected HH:MM or HH:MM:SS format (e.g., 14:30 or 14:30:45)",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

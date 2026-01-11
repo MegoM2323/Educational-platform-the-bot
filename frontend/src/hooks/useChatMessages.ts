@@ -33,10 +33,16 @@ export const useChatMessages = (chatId: number | null) => {
       }
     },
     getNextPageParam: (lastPage, allPages) => {
-      const currentPage = allPages.length;
-      const hasMore = lastPage.length === MESSAGES_PER_PAGE;
+      if (!lastPage || lastPage.length === 0) {
+        return null;
+      }
 
-      return hasMore ? currentPage + 1 : undefined;
+      const hasMore = lastPage.length === MESSAGES_PER_PAGE;
+      if (!hasMore) {
+        return null;
+      }
+
+      return allPages.length + 1;
     },
     initialPageParam: 1,
     enabled: !!chatId && chatId > 0,

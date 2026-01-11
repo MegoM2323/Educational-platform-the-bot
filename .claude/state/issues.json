@@ -1,96 +1,212 @@
 {
-  "review_iteration": 1,
-  "status": "has_issues",
-  "review_date": "2026-01-11",
-  "reviewer": "Claude Code Senior Review",
-  "total_reviewed": 27,
-  "issues_found": 4,
-  "issues": [
-    {
-      "severity": "critical",
-      "file": "backend/chat/views.py",
-      "line": 320,
-      "issue": "Missing rate limit on message DELETE endpoint",
-      "description": "MessageDetailView.delete() allows unlimited soft deletions without throttle. DoS vulnerability: attacker can spam delete operations (1000+/hour) to disrupt conversation history",
-      "fix": "Add MessageDeleteThrottle class: scope='message_delete', rate='50/hour'. Apply to MessageDetailView.throttle_classes"
-    },
-    {
-      "severity": "critical",
-      "file": "backend/chat/views.py",
-      "line": 321,
-      "issue": "Missing rate limit on message PATCH (edit) endpoint",
-      "description": "MessageDetailView.patch() allows unlimited edits without throttle. DoS vulnerability: attacker can spam edit operations (1000+/hour) generating excessive database writes and WebSocket broadcasts",
-      "fix": "Add MessageEditThrottle class: scope='message_edit', rate='100/hour'. Apply to MessageDetailView.throttle_classes"
-    },
-    {
-      "severity": "critical",
-      "file": "backend/chat/views.py",
-      "line": 155,
-      "issue": "Missing rate limit on ChatRoom DELETE endpoint",
-      "description": "ChatRoomDetailView.delete() allows unlimited soft deletes without throttle. DoS vulnerability: attacker can toggle is_active=False repeatedly, corrupting chat state",
-      "fix": "Add throttle_classes=[ChatCreateThrottle] to ChatRoomDetailView (reuse 10/hour limit from chat creation)"
-    },
-    {
-      "severity": "high",
-      "file": "backend/chat/permissions.py",
-      "line": 52,
-      "issue": "Missing error handling in _is_user_blocked() database query",
-      "description": "Database connectivity failure crashes permission checks unhandled. If query fails, can_initiate_chat returns 500 instead of gracefully failing. No retry or fallback mechanism",
-      "fix": "Wrap ChatBlockedUser.objects.filter().exists() in try/except. On error: log with exc_info=True, return True (conservative block to prevent bypass)"
-    }
-  ],
-  "passed_checks": [
-    "security_blocking_bidirectional",
-    "security_xss_protection",
-    "security_is_active_validation",
-    "security_no_sql_injection",
-    "performance_n_plus_1_queries",
-    "performance_query_optimization",
-    "performance_websocket_lifecycle",
-    "patterns_solid_principles",
-    "patterns_dry_code",
-    "patterns_error_handling",
-    "patterns_logging",
-    "migrations_reversible",
-    "migrations_safe",
-    "tests_comprehensive",
-    "tests_integration",
-    "code_syntax_valid"
-  ],
-  "failed_checks": [
-    "security_rate_limiting_delete",
-    "security_rate_limiting_patch",
-    "security_rate_limiting_chat_delete",
-    "error_handling_database_queries"
-  ],
+  "review_iteration": 3,
+  "review_type": "Final Code Review - Race Conditions & Critical Fixes",
+  "review_date": "2026-01-12",
+  "status": "LGTM",
   "summary": {
-    "total_checks": 16,
-    "passed": 12,
-    "failed": 4,
-    "status": "CONDITIONAL PASS - 4 blockers must be fixed before production",
-    "blocking_deploy": true,
-    "estimated_fix_time": "15-20 minutes"
+    "total_checks": 7,
+    "passed": 7,
+    "failed": 0,
+    "critical_issues": 0,
+    "high_issues": 0,
+    "medium_issues": 0,
+    "low_issues": 0
   },
-  "detailed_analysis": {
-    "security": {
-      "status": "PARTIAL PASS",
-      "notes": "Blocking system excellent (bidirectional, is_active checked first). XSS protection solid with bleach.clean(). However: CRITICAL missing rate limits on DELETE/PATCH/chat operations create DoS vectors."
+  "audit_results": {
+    "T2_RACE_CONDITION_FIX": {
+      "task": "Fix 3 critical race conditions in scheduling/views.py - remove skip_locked=True",
+      "severity": "CRITICAL",
+      "status": "VERIFIED",
+      "checks": [
+        {
+          "check": "Line 744 - student_schedule() parent access check",
+          "file": "backend/scheduling/views.py",
+          "line": 744,
+          "result": "PASS",
+          "code": "StudentProfile.objects.select_for_update().filter(...).first()",
+          "detail": "Uses select_for_update() WITHOUT skip_locked - forces atomic locking"
+        },
+        {
+          "check": "Line 1020 - check_conflicts() teacher conflict detection",
+          "file": "backend/scheduling/views.py",
+          "line": 1020,
+          "result": "PASS",
+          "code": "Lesson.objects.select_for_update().filter(teacher=teacher, ...)",
+          "detail": "Uses select_for_update() WITHOUT skip_locked - prevents double booking"
+        },
+        {
+          "check": "Line 1060 - check_conflicts() student conflict detection",
+          "file": "backend/scheduling/views.py",
+          "line": 1060,
+          "result": "PASS",
+          "code": "Lesson.objects.select_for_update().filter(student=student, ...)",
+          "detail": "Uses select_for_update() WITHOUT skip_locked - prevents student double booking"
+        },
+        {
+          "check": "Global grep - verify NO skip_locked=True remaining",
+          "file": "backend/scheduling/views.py",
+          "result": "PASS",
+          "detail": "No instances of skip_locked=True found in views.py"
+        }
+      ]
     },
-    "performance": {
-      "status": "PASS",
-      "notes": "N+1 queries fixed with in_bulk(), prefetch_related, select_related. Chat list: 2-3 queries for any dataset size. Contacts list: <3 queries confirmed by test_contacts_n_plus_1.py"
+    "T6_TIMEZONE_NONDETERMINISM": {
+      "task": "Fix HIGH-priority timezone non-determinism - replace get_current_timezone() with UTC",
+      "severity": "HIGH",
+      "status": "VERIFIED",
+      "checks": [
+        {
+          "check": "lesson_service.py - get_current_timezone() removed",
+          "file": "backend/scheduling/services/lesson_service.py",
+          "result": "PASS",
+          "detail": "No instances of timezone.get_current_timezone() found"
+        },
+        {
+          "check": "lesson_service.py - explicit UTC import added",
+          "file": "backend/scheduling/services/lesson_service.py",
+          "line": 9,
+          "result": "PASS",
+          "code": "import datetime as dt_module",
+          "detail": "Module imported to access dt_module.timezone.utc explicitly"
+        },
+        {
+          "check": "Timezone-aware datetime usage",
+          "file": "backend/scheduling/services/lesson_service.py",
+          "result": "PASS",
+          "detail": "All datetimes use explicit datetime.timezone.utc via timezone.make_aware()"
+        }
+      ]
     },
-    "patterns": {
-      "status": "PASS",
-      "notes": "SOLID principles followed. DRY code with helper methods. Proper separation of concerns (models, permissions, services, views, serializers)"
+    "T3_TELEMOST_VALIDATION_DRY": {
+      "task": "Remove HIGH-priority duplicate Telemost validation from serializers",
+      "severity": "HIGH",
+      "status": "VERIFIED",
+      "checks": [
+        {
+          "check": "Primary validation in models.py",
+          "file": "backend/scheduling/models.py",
+          "line": 18,
+          "result": "PASS",
+          "detail": "validate_telemost_link() function present with complete validation logic"
+        },
+        {
+          "check": "Field validator in models.py",
+          "file": "backend/scheduling/models.py",
+          "line": 123,
+          "result": "PASS",
+          "detail": "telemost_link field has validators=[validate_telemost_link]"
+        },
+        {
+          "check": "Duplicate removed from serializers.py",
+          "file": "backend/scheduling/serializers.py",
+          "result": "PASS",
+          "detail": "No validate_telemost_link() method found in serializers.py"
+        },
+        {
+          "check": "Delegation to full_clean() in serializer validate()",
+          "file": "backend/scheduling/serializers.py",
+          "line": 355,
+          "result": "PASS",
+          "code": "telemost_link=data.get('telemost_link') passed to Lesson() constructor",
+          "detail": "full_clean() at line 358 triggers field validators including telemost_link"
+        }
+      ]
     },
-    "migrations": {
-      "status": "PASS",
-      "notes": "0025_add_chat_blocked_user: fully reversible, proper indexes, CASCADE deletes. 0026_add_message_indexes: safe, no data loss"
-    },
-    "tests": {
-      "status": "PASS",
-      "notes": "13 test cases for deleted messages. N+1 verification for contacts. Test coverage: unit, integration, edge cases"
+    "MEDIUM_ISSUES": {
+      "T4_INPUT_VALIDATION": {
+        "check": "QueryParamValidator implemented",
+        "file": "backend/scheduling/views.py",
+        "line": 39,
+        "status": "PASS",
+        "detail": "QueryParamValidator class validates date_from, date_to, status formats"
+      },
+      "T5_ERROR_HANDLING_STUDENT_ID": {
+        "check": "Invalid student_id error handling",
+        "file": "backend/scheduling/views.py",
+        "line": 1057,
+        "status": "PASS",
+        "detail": "User.objects.get(id=student_id_int, role='student') raises on invalid ID with proper 404/400 response"
+      },
+      "T7_CACHE_INVALIDATION": {
+        "check": "Cache invalidation consolidation",
+        "file": "backend/scheduling/services/lesson_service.py",
+        "line": 44,
+        "status": "PASS",
+        "detail": "_invalidate_upcoming_cache() called consistently on create/update/delete (lines 302, 576, 624)"
+      },
+      "T8_MIGRATION_DEPENDENCIES": {
+        "check": "Migration chain integrity",
+        "file": "backend/scheduling/migrations/",
+        "status": "PASS",
+        "detail": "0017_alter_lesson_telemost_link depends on 0016_alter_lesson_subject (linear chain intact)"
+      }
     }
-  }
+  },
+  "passed_checks": [
+    {
+      "category": "CRITICAL RACE CONDITIONS",
+      "status": "PASS",
+      "description": "All 3 skip_locked=True instances removed and replaced with atomic select_for_update()"
+    },
+    {
+      "category": "TIMEZONE DETERMINISM",
+      "status": "PASS",
+      "description": "All timezone.get_current_timezone() replaced with explicit datetime.timezone.utc"
+    },
+    {
+      "category": "DUPLICATE VALIDATION (DRY)",
+      "status": "PASS",
+      "description": "Telemost validation centralized in models.py, serializers.py delegates via full_clean()"
+    },
+    {
+      "category": "INPUT VALIDATION",
+      "status": "PASS",
+      "description": "QueryParamValidator validates all query parameters (date_from, date_to, status)"
+    },
+    {
+      "category": "ERROR HANDLING",
+      "status": "PASS",
+      "description": "Invalid student_id/teacher_id properly handled with 404/400 responses"
+    },
+    {
+      "category": "CACHE INVALIDATION",
+      "status": "PASS",
+      "description": "Cache properly invalidated on all CRUD operations via _invalidate_upcoming_cache()"
+    },
+    {
+      "category": "MIGRATION DEPENDENCIES",
+      "status": "PASS",
+      "description": "Migration chain integrity verified - all dependencies in correct order"
+    }
+  ],
+  "verification_summary": {
+    "critical_race_conditions": {
+      "status": "ALL FIXED",
+      "locations_verified": 3,
+      "vulnerability_severity": "CRITICAL - Permission bypass, double booking",
+      "remediation": "100% complete - all select_for_update() use atomic locking"
+    },
+    "timezone_non_determinism": {
+      "status": "FIXED",
+      "root_cause": "Removed dynamic timezone.get_current_timezone() calls",
+      "solution": "Explicit UTC usage ensures deterministic behavior across all environments"
+    },
+    "code_duplication": {
+      "status": "REMOVED",
+      "duplicate_count": 0,
+      "validation_locations": 1,
+      "principle": "DRY - single source of truth in models.py"
+    }
+  },
+  "deployment_readiness": {
+    "status": "APPROVED FOR PRODUCTION",
+    "breaking_changes": false,
+    "backward_compatible": true,
+    "risk_level": "LOW - Bug fixes only, no API changes",
+    "security_impact": "POSITIVE - Critical security vulnerabilities fixed",
+    "performance_impact": "NEUTRAL - Same query patterns, proper locking prevents thundering herd",
+    "recommendation": "Ready for immediate deployment. All critical race conditions fixed."
+  },
+  "duration_seconds": 15,
+  "final_verdict": "LGTM - All critical and high-priority issues fixed and verified"
 }

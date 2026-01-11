@@ -9,7 +9,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("assignments", "0018_merge_0017"),
+        ("assignments", "0019_merge_0012"),
     ]
 
     operations = [

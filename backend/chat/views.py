@@ -2,6 +2,7 @@ import logging
 import time
 
 from chat.models import ChatRoom, Message
+from chat.permissions import can_initiate_chat
 from chat.serializers import (
     ChatRoomDetailSerializer,
     ChatRoomListSerializer,
@@ -90,7 +91,7 @@ class ChatListCreateView(APIView):
 
         Query params:
         - page: номер страницы (default: 1)
-        - page_size: размер страницы (default: 20)
+        - page_size: размер страницы (default: 20, max: 100)
 
         Returns: список чатов с аннотациями (last_message, unread_count)
         """
@@ -99,9 +100,18 @@ class ChatListCreateView(APIView):
         # Получить чаты используя ChatService
         chats = ChatService.get_user_chats(user)
 
-        # Пагинация
+        # Пагинация с DoS protection для page_size
         paginator = PageNumberPagination()
-        paginator.page_size = request.query_params.get("page_size", 20)
+        try:
+            page_size = int(request.query_params.get("page_size", 20))
+        except (ValueError, TypeError):
+            logger.debug(
+                f"Invalid page_size from user {user.id}: {request.query_params.get('page_size')}"
+            )
+            page_size = 20
+
+        page_size = max(1, min(page_size, 100))
+        paginator.page_size = page_size
         page = paginator.paginate_queryset(chats, request)
 
         if page is not None:
@@ -124,18 +134,30 @@ class ChatListCreateView(APIView):
 
         Permission model:
         - View: Checks IsAuthenticated
+        - View: Explicit can_initiate_chat() check (defense-in-depth)
         - Service: Checks chat creation business logic via can_initiate_chat()
         """
         user = request.user
         recipient_id = request.data.get("recipient_id")
 
-        if not recipient_id:
+        if recipient_id is None:
             raise ValidationError({"recipient_id": "This field is required"})
+
+        try:
+            recipient_id = int(recipient_id)
+        except (ValueError, TypeError):
+            raise ValidationError({"recipient_id": "Must be a valid integer"})
 
         try:
             recipient = User.objects.get(id=recipient_id)
         except User.DoesNotExist:
             raise ValidationError({"recipient_id": "User not found"})
+
+        if not can_initiate_chat(user, recipient):
+            logger.warning(
+                f"[permission_denied] User {user.id} attempted to create chat with {recipient.id} but permission denied"
+            )
+            raise PermissionDenied("Cannot create chat with this user")
 
         try:
             chat_room = ChatService.get_or_create_direct_chat(user, recipient)

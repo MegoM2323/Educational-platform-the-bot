@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('reports', '0008_add_optimization_indexes'),
+        ('reports', '0009_add_template_system_enhancements'),
     ]
 
     operations = [

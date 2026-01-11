@@ -142,14 +142,10 @@ class Lesson(models.Model):
         verbose_name_plural = "Lessons"
         ordering = ["date", "start_time"]
         indexes = [
-            models.Index(fields=["date"]),
+            models.Index(fields=["status", "date"]),
             models.Index(fields=["teacher", "date"]),
             models.Index(fields=["student", "date"]),
-            models.Index(fields=["subject", "date"]),
-            models.Index(fields=["status"]),
-            models.Index(fields=["teacher", "student", "status"]),
-            models.Index(fields=["teacher", "date", "status"]),
-            models.Index(fields=["student", "date", "status"]),
+            models.Index(fields=["teacher", "student", "date"]),
         ]
 
     def __str__(self):
@@ -163,32 +159,25 @@ class Lesson(models.Model):
     def datetime_start(self):
         """Full datetime of lesson start (always timezone-aware)."""
         dt = datetime.datetime.combine(self.date, self.start_time)
-        if timezone.is_aware(dt):
-            return dt
-        # Гарантировать timezone-aware datetime
-        try:
-            return timezone.make_aware(dt, timezone=timezone.get_current_timezone())
-        except (ValueError, AttributeError):
-            # Fallback на UTC если текущая timezone недоступна
-            return timezone.make_aware(dt, timezone=datetime.timezone.utc)
+        if not timezone.is_aware(dt):
+            dt = timezone.make_aware(dt, timezone=datetime.timezone.utc)
+        return dt
 
     @property
     def datetime_end(self):
         """Full datetime of lesson end (always timezone-aware, handles midnight crossing)."""
         dt = datetime.datetime.combine(self.date, self.end_time)
 
-        # Если конец раньше начала, урок пересекает полночь
+        # Если end_time < start_time → урок переходит в следующий день
+        # Пример: start=23:00, end=01:00 → end должен быть в СЛЕДУЮЩИЙ день
         if self.end_time < self.start_time:
-            dt += timedelta(days=1)
+            dt += datetime.timedelta(days=1)
 
-        if timezone.is_aware(dt):
-            return dt
-        # Гарантировать timezone-aware datetime
-        try:
-            return timezone.make_aware(dt, timezone=timezone.get_current_timezone())
-        except (ValueError, AttributeError):
-            # Fallback на UTC если текущая timezone недоступна
-            return timezone.make_aware(dt, timezone=datetime.timezone.utc)
+        # ВСЕГДА делай timezone-aware (используй UTC)
+        if not timezone.is_aware(dt):
+            dt = timezone.make_aware(dt, timezone=datetime.timezone.utc)
+
+        return dt
 
     @property
     def is_upcoming(self):
@@ -197,56 +186,101 @@ class Lesson(models.Model):
 
     @property
     def can_cancel(self):
-        """Check if lesson can be cancelled (at least 2 hours before start)."""
+        """
+        Check if lesson can be cancelled.
+
+        Rules:
+        - Cannot cancel if already cancelled or completed
+        - Can only cancel if at least 2 hours before lesson start
+        - Returns False if lesson is in the past
+        """
         if self.status in [self.Status.CANCELLED, self.Status.COMPLETED]:
             return False
-        time_until_lesson = self.datetime_start - timezone.now()
-        return time_until_lesson > timedelta(hours=2)
+
+        try:
+            time_until_lesson = self.datetime_start - timezone.now()
+
+            if time_until_lesson.total_seconds() < 0:
+                return False
+
+            return time_until_lesson > timedelta(hours=2)
+        except (AttributeError, TypeError):
+            return False
 
     def clean(self):
-        """Validate lesson data."""
-        # Validate teacher role
-        if self.teacher and self.teacher.role not in ["teacher", "tutor"]:
-            raise ValidationError(
-                f"Teacher must have role 'teacher' or 'tutor', got '{self.teacher.role}'"
-            )
+        """
+        Validate lesson data.
 
-        # Validate time range - allow midnight crossing
+        SINGLE SOURCE OF TRUTH for time validation:
+        - start_time != end_time
+        - duration 30min-4h (with midnight crossing support)
+        - date not in past
+        - start_time not in past (for today's lessons)
+        - teacher teaches subject to student
+        """
+        errors = {}
+
+        # Validate teacher role (only if teacher is assigned and saved)
+        if self.pk and self.teacher_id:
+            try:
+                if self.teacher.role not in ["teacher", "tutor"]:
+                    errors[
+                        "teacher"
+                    ] = f"Teacher must have role 'teacher' or 'tutor', got '{self.teacher.role}'"
+            except self.teacher.RelatedObjectDoesNotExist:
+                pass  # Teacher not yet loaded, will be validated when saved
+
+        # TIME VALIDATION: 1. start_time != end_time (allow midnight crossing)
         if self.start_time and self.end_time:
-            # Разрешить: 23:00 -> 01:00 (через полночь)
-            # Запретить: start_time равен end_time
             if self.start_time == self.end_time:
-                raise ValidationError("Start time and end time cannot be the same")
+                errors["end_time"] = "Start time and end time cannot be the same"
 
+            # TIME VALIDATION: 2. Duration must be 30min - 4h
             duration = datetime.datetime.combine(
                 datetime.date.today(), self.end_time
             ) - datetime.datetime.combine(datetime.date.today(), self.start_time)
 
-            # Если duration отрицательная (midnight crossing), добавить 1 день
+            # Handle midnight crossing (23:00 -> 01:00 = 2 hours, not -22 hours)
             if duration.total_seconds() < 0:
                 duration += datetime.timedelta(days=1)
 
             min_duration = timedelta(minutes=30)
             max_duration = timedelta(hours=4)
-            if duration < min_duration:
-                raise ValidationError("Lesson duration must be at least 30 minutes")
-            if duration > max_duration:
-                raise ValidationError("Lesson duration must not exceed 4 hours")
 
-        # Validate date not in past
+            if duration < min_duration:
+                errors["end_time"] = "Lesson duration must be at least 30 minutes"
+            elif duration > max_duration:
+                errors["end_time"] = "Lesson duration must not exceed 4 hours"
+
+        # TIME VALIDATION: 3. Date not in past
         now = timezone.now()
         if self.date:
             if self.date < now.date():
-                raise ValidationError("Cannot create lesson in the past")
-            # Validate start_time for today's date
-            if self.date == now.date() and self.start_time and self.start_time < now.time():
-                raise ValidationError("Cannot create lesson with start time in the past for today")
+                errors["date"] = "Cannot create lesson in the past"
 
-        # Validate teacher teaches subject to student (via SubjectEnrollment)
-        if self.teacher and self.student and self.subject:
-            from materials.models import SubjectEnrollment
+            # TIME VALIDATION: 4. start_time not in past (for today's lessons)
+            # Use full timezone-aware datetime comparison with buffer
+            if self.date == now.date() and self.start_time:
+                lesson_start = datetime.datetime.combine(self.date, self.start_time)
+                # Make timezone-aware using current timezone
+                try:
+                    lesson_start = timezone.make_aware(
+                        lesson_start, timezone=timezone.get_current_timezone()
+                    )
+                except (ValueError, AttributeError):
+                    # Fallback to UTC if current timezone unavailable
+                    lesson_start = timezone.make_aware(lesson_start, timezone=datetime.timezone.utc)
 
+                # Check if lesson is less than 2 minutes from now
+                if lesson_start < now + datetime.timedelta(minutes=2):
+                    errors["start_time"] = "Cannot create lesson less than 2 minutes from now"
+
+        # ENROLLMENT VALIDATION: teacher teaches subject to student
+        # Only validate if all three are assigned and saved
+        if self.pk and self.teacher_id and self.student_id and self.subject_id:
             try:
+                from materials.models import SubjectEnrollment
+
                 enrollment = SubjectEnrollment.objects.select_related(
                     "teacher", "student", "subject"
                 ).get(
@@ -255,11 +289,22 @@ class Lesson(models.Model):
                     subject=self.subject,
                     is_active=True,
                 )
-            except SubjectEnrollment.DoesNotExist:
-                raise ValidationError(
-                    f"Teacher {self.teacher.get_full_name()} does not teach "
-                    f"{self.subject.name} to student {self.student.get_full_name()}"
-                )
+            except (
+                SubjectEnrollment.DoesNotExist,
+                self.teacher.RelatedObjectDoesNotExist,
+                self.student.RelatedObjectDoesNotExist,
+                self.subject.RelatedObjectDoesNotExist,
+            ):
+                try:
+                    errors["student"] = (
+                        f"Teacher {self.teacher.get_full_name()} does not teach "
+                        f"{self.subject.name} to student {self.student.get_full_name()}"
+                    )
+                except:
+                    pass  # FK not yet resolved
+
+        if errors:
+            raise ValidationError(errors)
 
     def save(self, *args, skip_validation=False, **kwargs):
         """

@@ -224,43 +224,7 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
 
     def get_unread_count(self, obj):
         """Использует аннотацию unread_count из ChatService.get_user_chats()"""
-        if hasattr(obj, "unread_count"):
-            return obj.unread_count or 0
-
-        request = self.context.get("request")
-        if not request:
-            return 0
-
-        try:
-            participants = getattr(obj, "_prefetched_participants", [])
-            participant = None
-            for p in participants:
-                if p.user_id == request.user.id:
-                    participant = p
-                    break
-
-            if not participant:
-                participant = obj.participants.get(user=request.user)
-
-            last_read = participant.last_read_at
-
-            if not last_read:
-                return (
-                    obj.messages.filter(is_deleted=False)
-                    .exclude(sender=request.user)
-                    .count()
-                )
-
-            return (
-                obj.messages.filter(
-                    is_deleted=False,
-                    created_at__gt=last_read,
-                )
-                .exclude(sender=request.user)
-                .count()
-            )
-        except ChatParticipant.DoesNotExist:
-            return 0
+        return getattr(obj, "unread_count", 0) or 0
 
     def get_is_group(self, obj):
         """Определить, является ли чат групповым (более 2 участников).

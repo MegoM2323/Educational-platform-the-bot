@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('chat', '0025_add_chat_blocked_user'),
+        ('chat', '0014_add_chat_blocked_user'),
     ]
 
     operations = [

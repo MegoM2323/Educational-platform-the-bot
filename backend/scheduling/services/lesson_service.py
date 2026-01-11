@@ -6,6 +6,8 @@ Handles lesson creation, retrieval, updates, and deletion with validation.
 
 from typing import List, Optional, Dict, Any
 from datetime import timedelta, datetime, date, time
+import datetime as dt_module
+import logging
 from django.utils import timezone
 from django.db import transaction
 from django.core.exceptions import ValidationError
@@ -14,6 +16,8 @@ from django.core.cache import cache
 from uuid import UUID
 
 from scheduling.models import Lesson, LessonHistory
+
+logger = logging.getLogger(__name__)
 
 try:
     from materials.models import SubjectEnrollment
@@ -74,13 +78,19 @@ class LessonService:
         """
         # Combine datetime для точной проверки пересечений
         # Используем timezone-aware datetime для корректного сравнения
-        current_tz = timezone.get_current_timezone()
-        dt_start = timezone.make_aware(datetime.combine(date, start_time), timezone=current_tz)
-        dt_end = timezone.make_aware(datetime.combine(date, end_time), timezone=current_tz)
+        dt_start = datetime.combine(date, start_time)
+        if not timezone.is_aware(dt_start):
+            dt_start = timezone.make_aware(dt_start, timezone=dt_module.timezone.utc)
+
+        dt_end = datetime.combine(date, end_time)
+        if not timezone.is_aware(dt_end):
+            dt_end = timezone.make_aware(dt_end, timezone=dt_module.timezone.utc)
 
         # Base queryset - уроки в тот же день, не отменённые
-        # select_for_update(skip_locked=True) блокирует строки для предотвращения race condition
-        base_qs = Lesson.objects.select_for_update(skip_locked=True).filter(
+        # select_for_update() БЕЗ skip_locked - ждет разблокировки чтобы обнаружить конфликты
+        # skip_locked=True пропускает заблокированные строки, приводя к потенциальному двойному резервированию
+        # Правильный паттерн: ждем других транзакций, чтобы увидеть все конфликты
+        base_qs = Lesson.objects.select_for_update().filter(
             date=date, status__in=[Lesson.Status.PENDING, Lesson.Status.CONFIRMED]
         )
         if exclude_lesson_id:
@@ -91,14 +101,17 @@ class LessonService:
             teacher_conflicts = base_qs.filter(teacher=teacher)
             for existing in teacher_conflicts:
                 # Timezone-aware datetime для существующих уроков
-                dt_existing_start = timezone.make_aware(
-                    datetime.combine(existing.date, existing.start_time),
-                    timezone=current_tz,
-                )
-                dt_existing_end = timezone.make_aware(
-                    datetime.combine(existing.date, existing.end_time),
-                    timezone=current_tz,
-                )
+                dt_existing_start = datetime.combine(existing.date, existing.start_time)
+                if not timezone.is_aware(dt_existing_start):
+                    dt_existing_start = timezone.make_aware(
+                        dt_existing_start, timezone=dt_module.timezone.utc
+                    )
+
+                dt_existing_end = datetime.combine(existing.date, existing.end_time)
+                if not timezone.is_aware(dt_existing_end):
+                    dt_existing_end = timezone.make_aware(
+                        dt_existing_end, timezone=dt_module.timezone.utc
+                    )
 
                 # Проверка пересечения: new.start < existing.end AND new.end > existing.start
                 if dt_start < dt_existing_end and dt_end > dt_existing_start:
@@ -113,14 +126,17 @@ class LessonService:
             student_conflicts = base_qs.filter(student=student)
             for existing in student_conflicts:
                 # Timezone-aware datetime для существующих уроков
-                dt_existing_start = timezone.make_aware(
-                    datetime.combine(existing.date, existing.start_time),
-                    timezone=current_tz,
-                )
-                dt_existing_end = timezone.make_aware(
-                    datetime.combine(existing.date, existing.end_time),
-                    timezone=current_tz,
-                )
+                dt_existing_start = datetime.combine(existing.date, existing.start_time)
+                if not timezone.is_aware(dt_existing_start):
+                    dt_existing_start = timezone.make_aware(
+                        dt_existing_start, timezone=dt_module.timezone.utc
+                    )
+
+                dt_existing_end = datetime.combine(existing.date, existing.end_time)
+                if not timezone.is_aware(dt_existing_end):
+                    dt_existing_end = timezone.make_aware(
+                        dt_existing_end, timezone=dt_module.timezone.utc
+                    )
 
                 if dt_start < dt_existing_end and dt_end > dt_existing_start:
                     raise ValidationError(
@@ -147,8 +163,12 @@ class LessonService:
         """
         Create a new lesson with validation.
 
+        Enrollment Requirements:
+        - Teachers/Tutors: MUST have active SubjectEnrollment (raises ValidationError if missing)
+        - Admins: CAN bypass enrollment check (audited in LessonHistory with warning log)
+
         Args:
-            teacher: Teacher or Admin user instance
+            teacher: Teacher, Tutor, or Admin user instance
             student: Student user instance
             subject: Subject instance
             date: Lesson date (DateField)
@@ -162,34 +182,40 @@ class LessonService:
             Created Lesson instance
 
         Raises:
-            ValidationError: If validation fails
+            ValidationError: If validation fails (enrollment check, time conflicts, etc.)
+
+        Audit Trail:
+            All lessons are recorded in LessonHistory. If admin creates a lesson without
+            SubjectEnrollment, it's flagged in new_values["bypass_enrollment_check"] and
+            a warning is logged to ensure compliance auditing.
         """
         # Validate teacher/tutor/admin role
         if teacher.role not in ("teacher", "tutor", "admin"):
-            raise ValidationError("Only teachers, tutors, and admins can create lessons")
+            raise ValidationError(
+                "Only teachers, tutors, and admins can create lessons"
+            )
 
         # Validate student role
         if student is not None and student.role != "student":
-            raise ValidationError("Only users with student role can be enrolled in lessons")
+            raise ValidationError(
+                "Only users with student role can be enrolled in lessons"
+            )
 
-        # Validate time range - allow midnight crossing (e.g., 23:00-01:00)
-        if start_time == end_time:
-            raise ValidationError("Start time must be different from end time")
-
-        # Validate date not in past
-        if date < timezone.now().date():
-            raise ValidationError("Cannot create lesson in the past")
-
-        # Validate start_time with advance booking buffer
+        # SERVICE-SPECIFIC: Advance booking buffer (15 minutes minimum)
+        # Time validation (start!=end, date not in past, duration 30min-4h) is delegated to Lesson.clean()
         now = timezone.now()
         if date == now.date():
-            lesson_datetime = timezone.make_aware(datetime.combine(date, start_time))
+            lesson_datetime = datetime.combine(date, start_time)
+            if not timezone.is_aware(lesson_datetime):
+                lesson_datetime = timezone.make_aware(
+                    lesson_datetime, timezone=dt_module.timezone.utc
+                )
             if lesson_datetime < now + MIN_ADVANCE_BOOKING:
                 raise ValidationError(
                     f"Cannot create lesson less than {MIN_ADVANCE_BOOKING.total_seconds() / 60:.0f} minutes in advance"
                 )
 
-        # Validate enrollment: Teacher/Tutor must have SubjectEnrollment (admins can bypass)
+        # Validate enrollment: Teacher/Tutor must have SubjectEnrollment (admins can bypass with audit)
         # Only check enrollment if student is assigned
         bypass_enrollment_check = False
 
@@ -204,7 +230,9 @@ class LessonService:
                     f"{subject.name} to student {student.get_full_name()}"
                 )
         elif student is not None and teacher.role == "admin":
-            # Admin может создавать без enrollment, но это логируется
+            # Admin can bypass enrollment check, but it MUST be audited.
+            # This allows admins to create lessons for any student, with explicit logging.
+            # Compliance auditors should monitor LessonHistory for bypass_enrollment_check=True.
             enrollment = SubjectEnrollment.objects.filter(
                 teacher=teacher,
                 subject=subject,
@@ -214,6 +242,18 @@ class LessonService:
 
             if not enrollment:
                 bypass_enrollment_check = True
+                # Explicit audit warning: admin creating lesson without enrollment
+                logger.warning(
+                    f"Admin {teacher.id} ({teacher.get_full_name()}) creating lesson for "
+                    f"student {student.id} ({student.get_full_name()}) in {subject.name} "
+                    f"without SubjectEnrollment. Audited in LessonHistory.",
+                    extra={
+                        "admin_id": teacher.id,
+                        "student_id": student.id,
+                        "subject_id": subject.id,
+                        "action": "admin_bypass_enrollment",
+                    },
+                )
 
         # Check for time conflicts
         LessonService._check_time_conflicts(
@@ -238,7 +278,8 @@ class LessonService:
             status=Lesson.Status.PENDING,
         )
 
-        # Record in history
+        # Record in history - audit trail for lesson creation
+        # bypass_enrollment_check flag indicates admin bypassed SubjectEnrollment validation
         student_name = student.get_full_name() if student else "(No student assigned)"
         LessonHistory.objects.create(
             lesson=lesson,
@@ -255,11 +296,10 @@ class LessonService:
         )
 
         # Invalidate cache for affected users
-        cache.delete(f"upcoming_lessons_{teacher.id}_3")
-        cache.delete(f"upcoming_lessons_{teacher.id}_10")
+        user_ids = [teacher.id]
         if student:
-            cache.delete(f"upcoming_lessons_{student.id}_3")
-            cache.delete(f"upcoming_lessons_{student.id}_10")
+            user_ids.append(student.id)
+        LessonService._invalidate_upcoming_cache(user_ids)
 
         return lesson
 
@@ -423,11 +463,15 @@ class LessonService:
             ValidationError: If update is not allowed
         """
         # Lock row for concurrent update protection
-        lesson = Lesson.objects.select_for_update(skip_locked=True).get(pk=lesson.pk)
+        # select_for_update() БЕЗ skip_locked - ждет разблокировки для атомарного обновления
+        # skip_locked=True позволит пропустить заблокированный урок и создать конфликт
+        lesson = Lesson.objects.select_for_update().get(pk=lesson.pk)
 
         # Verify user is the teacher who created the lesson
         if lesson.teacher != user:
-            raise ValidationError("Only the teacher who created the lesson can update it")
+            raise ValidationError(
+                "Only the teacher who created the lesson can update it"
+            )
 
         # Can't edit past or current lessons (before start time + some buffer)
         if lesson.date < timezone.now().date():
@@ -486,7 +530,9 @@ class LessonService:
                 )
 
         # Check if date/time changed for conflict detection
-        date_time_changed = any(field in updates for field in ["date", "start_time", "end_time"])
+        date_time_changed = any(
+            field in updates for field in ["date", "start_time", "end_time"]
+        )
 
         for field, value in updates.items():
             if field not in allowed_fields:
@@ -524,11 +570,10 @@ class LessonService:
             )
 
         # Invalidate cache for affected users
-        cache.delete(f"upcoming_lessons_{lesson.teacher.id}_3")
-        cache.delete(f"upcoming_lessons_{lesson.teacher.id}_10")
+        user_ids = [lesson.teacher.id]
         if lesson.student:
-            cache.delete(f"upcoming_lessons_{lesson.student.id}_3")
-            cache.delete(f"upcoming_lessons_{lesson.student.id}_10")
+            user_ids.append(lesson.student.id)
+        LessonService._invalidate_upcoming_cache(user_ids)
 
         return lesson
 
@@ -549,11 +594,15 @@ class LessonService:
         """
         # Verify user is the teacher who created the lesson
         if lesson.teacher != user:
-            raise ValidationError("Only the teacher who created the lesson can cancel it")
+            raise ValidationError(
+                "Only the teacher who created the lesson can cancel it"
+            )
 
         # Check 2-hour rule
         if not lesson.can_cancel:
-            raise ValidationError("Lessons cannot be cancelled less than 2 hours before start time")
+            raise ValidationError(
+                "Lessons cannot be cancelled less than 2 hours before start time"
+            )
 
         # Mark as cancelled and record history
         old_status = lesson.status
@@ -569,11 +618,10 @@ class LessonService:
         )
 
         # Invalidate cache for affected users
-        cache.delete(f"upcoming_lessons_{lesson.teacher.id}_3")
-        cache.delete(f"upcoming_lessons_{lesson.teacher.id}_10")
+        user_ids = [lesson.teacher.id]
         if lesson.student:
-            cache.delete(f"upcoming_lessons_{lesson.student.id}_3")
-            cache.delete(f"upcoming_lessons_{lesson.student.id}_10")
+            user_ids.append(lesson.student.id)
+        LessonService._invalidate_upcoming_cache(user_ids)
 
     @staticmethod
     def get_upcoming_lessons(user: User, limit: int = 3) -> "QuerySet[Lesson]":

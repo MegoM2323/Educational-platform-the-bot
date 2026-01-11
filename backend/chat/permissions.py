@@ -32,6 +32,11 @@ def _get_permission_cache_key(user1_id: int, user2_id: int) -> str:
     return f"chat_permission:{sorted_ids[0]}:{sorted_ids[1]}"
 
 
+def _get_user_active_cache_key(user_id: int) -> str:
+    """Cache key for user is_active status (separate from permission cache)."""
+    return f"user_active:{user_id}"
+
+
 def _is_user_blocked(user1: "User", user2: "User") -> bool:
     """
     Check if either user has blocked the other (bidirectional).
@@ -55,13 +60,21 @@ def _is_user_blocked(user1: "User", user2: "User") -> bool:
 def invalidate_permission_cache(user1_id: int, user2_id: int) -> None:
     """
     Invalidate cached permissions for a user pair.
-    Called when enrollment or tutor assignment changes.
+    Called when enrollment, tutor assignment, or user activation status changes.
+
+    Note: is_active status is checked fresh every time in can_initiate_chat(),
+    so deactivation takes effect immediately without requiring cache invalidation.
+    Cache invalidation here is for role/enrollment changes only.
+
     TTL: 60 seconds (vs old 300 seconds) = faster permission updates.
     """
     cache_key = _get_permission_cache_key(user1_id, user2_id)
     try:
         cache.delete(cache_key)
-        logger.debug(f"[cache_invalidation] Deleted permission cache: {cache_key}")
+        logger.debug(
+            f"[cache_invalidation] Invalidated permission cache for pair "
+            f"({min(user1_id, user2_id)}, {max(user1_id, user2_id)})"
+        )
     except Exception as e:
         logger.warning(
             f"[cache_invalidation] Failed to invalidate cache for {cache_key}: {e}",
@@ -73,12 +86,15 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     """
     Check if user1 can initiate a chat with user2.
 
-    CACHING: This function uses cache to avoid repeated DB queries for the same user pair.
+    CACHING ARCHITECTURE:
+    - is_active: NEVER cached (checked fresh every time to catch deactivations)
+    - Blocking: NEVER cached (checked fresh for security)
+    - Permission matrix: Cached 60s (role-based rules are stable across deactivations)
+
     Cache Key: chat_permission:min(id1):max(id2) (symmetric, order-independent)
     Cache TTL: 60 seconds (vs old 300s) = faster permission updates
 
-    Performance: With cache hit rate >80%, reduces query count by 90% for repeated checks.
-    Monitor cache effectiveness: log messages track cache hits/misses in debug mode.
+    Performance: Separate is_active check avoids redundant DB queries on cache hit.
 
     Unified permission matrix for all role combinations:
 
@@ -101,7 +117,7 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     - Teacher ↔ Teacher (mutual)
     - Parent ↔ Parent (mutual)
     - Tutor ↔ Tutor (mutual)
-    - Deactivated users (regardless of role)
+    - Deactivated users (regardless of role) ← CRITICAL: Checked fresh, never cached
 
     Args:
         user1: User initiating the chat
@@ -110,57 +126,68 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     Returns:
         bool: True if chat can be initiated, False otherwise
     """
-    cache_key = _get_permission_cache_key(user1.id, user2.id)
-
-    # SECURITY: is_active checked FIRST before cache (fail-safe for deactivation)
-    # Refresh from DB to ensure we have current state (handles Django TestCase transactional issues)
     from accounts.models import User
 
-    user1_fresh = User.objects.get(pk=user1.id)
-    user2_fresh = User.objects.get(pk=user2.id)
+    # CRITICAL SECURITY: is_active NEVER cached - always check fresh from DB
+    # This prevents race condition where deactivated user has cached permission=True
+    user1_id = user1.id
+    user2_id = user2.id
 
-    # Even if cached result is True, deactivated users must be denied immediately
+    try:
+        user1_fresh = User.objects.get(pk=user1_id)
+        user2_fresh = User.objects.get(pk=user2_id)
+    except User.DoesNotExist:
+        logger.warning(f"[can_initiate_chat] User not found: u1={user1_id}, u2={user2_id}")
+        return False
+
+    # FAIL-SAFE: Deny if either user is deactivated (checked fresh every time)
     if not user1_fresh.is_active or not user2_fresh.is_active:
         logger.debug(
-            f"[can_initiate_chat] Denied: user not active (u1={user1_fresh.is_active}, u2={user2_fresh.is_active})"
+            f"[can_initiate_chat] Access denied: user deactivated "
+            f"(u1={user1_id} active={user1_fresh.is_active}, "
+            f"u2={user2_id} active={user2_fresh.is_active})"
         )
         return False
 
+    cache_key = _get_permission_cache_key(user1_id, user2_id)
+
     try:
-        result = cache.get(cache_key)
-        if result is not None:
-            return result
+        cached_result = cache.get(cache_key)
+        if cached_result is not None:
+            return cached_result
     except Exception as e:
         logger.warning(
-            f"[can_initiate_chat] Failed to retrieve cache for {cache_key}: {e}",
+            f"[can_initiate_chat] Cache retrieval failed for {cache_key}: {e}",
             exc_info=True,
         )
 
     try:
-        # Both users are active - proceed with role checks
-        # SECURITY: Check blocking BEFORE role checks to prevent blocked user communication
-        if _is_user_blocked(user1, user2):
+        # Both users are confirmed active and not deactivated
+        # SECURITY: Check blocking BEFORE role checks (prevent blocked user communication)
+        if _is_user_blocked(user1_fresh, user2_fresh):
             result = False
-        # Both users are active and not blocked - safe to proceed with role checks
-        elif user1.role == "admin" or user2.role == "admin":
+        elif user1_fresh.role == "admin" or user2_fresh.role == "admin":
             result = True
         else:
-            user1_role = user1.role
-            user2_role = user2.role
+            user1_role = user1_fresh.role
+            user2_role = user2_fresh.role
 
             if user1_role == "student":
-                result = _check_student_can_chat_with(user1, user2, user2_role)
+                result = _check_student_can_chat_with(user1_fresh, user2_fresh, user2_role)
             elif user1_role == "teacher":
-                result = _check_teacher_can_chat_with(user1, user2, user2_role)
+                result = _check_teacher_can_chat_with(user1_fresh, user2_fresh, user2_role)
             elif user1_role == "tutor":
-                result = _check_tutor_can_chat_with(user1, user2, user2_role)
+                result = _check_tutor_can_chat_with(user1_fresh, user2_fresh, user2_role)
             elif user1_role == "parent":
-                result = _check_parent_can_chat_with(user1, user2, user2_role)
+                result = _check_parent_can_chat_with(user1_fresh, user2_fresh, user2_role)
             else:
                 result = False
 
     except Exception as e:
-        logger.debug(f"[can_initiate_chat] Error checking chat initiation: {e}")
+        logger.error(
+            f"[can_initiate_chat] Permission check failed: u1={user1_id}, u2={user2_id}, error={e}",
+            exc_info=True,
+        )
         result = False
 
     try:
@@ -170,6 +197,7 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
             f"[can_initiate_chat] Failed to cache result for {cache_key}: {e}",
             exc_info=True,
         )
+
     return result
 
 

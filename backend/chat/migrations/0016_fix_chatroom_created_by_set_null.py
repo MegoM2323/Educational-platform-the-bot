@@ -8,7 +8,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("chat", "0026_add_message_indexes"),
+        ("chat", "0015_add_message_indexes"),
     ]
 
     operations = [

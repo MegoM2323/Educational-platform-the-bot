@@ -74,7 +74,7 @@ def ensure_profile_exists(user):
     Гарантирует что профиль для пользователя существует.
 
     FIX #1: ОПТИМИЗИРОВАНА для быстрого логина - убрана блокирующая select_for_update().
-    Используется простой get_or_create без блокировок для минимальной задержки.
+    Используется ProfileCreationService.ensure_profile_exists() без блокировок для минимальной задержки.
 
     Args:
         user: User instance
@@ -83,26 +83,9 @@ def ensure_profile_exists(user):
         bool: True if profile exists or was created, False on error
     """
     try:
-        if user.role == User.Role.STUDENT:
-            profile, created = StudentProfile.objects.get_or_create(user=user)
-            if created:
-                profile.full_clean()
-                profile.save()
-        elif user.role == User.Role.TEACHER:
-            profile, created = TeacherProfile.objects.get_or_create(user=user)
-            if created:
-                profile.full_clean()
-                profile.save()
-        elif user.role == User.Role.TUTOR:
-            profile, created = TutorProfile.objects.get_or_create(user=user)
-            if created:
-                profile.full_clean()
-                profile.save()
-        elif user.role == User.Role.PARENT:
-            profile, created = ParentProfile.objects.get_or_create(user=user)
-            if created:
-                profile.full_clean()
-                profile.save()
+        from .services import ProfileCreationService
+
+        ProfileCreationService.ensure_profile_exists(user)
         return True
     except IntegrityError as e:
         logger.debug(f"Race condition during profile creation for user {user.id}: {e}")
@@ -683,6 +666,35 @@ def change_password(request):
     )
 
 
+def optimize_user_queryset(queryset, role=None):
+    """
+    Оптимизирует queryset пользователей для избежания N+1 queries.
+
+    Использует условный select_related для связанных профилей на основе role:
+    - Если role указан → загружает только соответствующий профиль
+    - Если role не указан → загружает все профили (меньше overhead чем без оптимизации)
+
+    Args:
+        queryset: User queryset
+        role: Optional роль для фильтрации (student, teacher, tutor, parent)
+
+    Returns:
+        Оптимизированный queryset
+    """
+    if role == User.Role.STUDENT:
+        return queryset.select_related("student_profile")
+    elif role == User.Role.TEACHER:
+        return queryset.select_related("teacher_profile")
+    elif role == User.Role.TUTOR:
+        return queryset.select_related("tutor_profile")
+    elif role == User.Role.PARENT:
+        return queryset.select_related("parent_profile")
+    else:
+        return queryset.select_related(
+            "student_profile", "teacher_profile", "tutor_profile", "parent_profile"
+        )
+
+
 @api_view(["GET"])
 @authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
@@ -718,18 +730,12 @@ def list_users(request):
     except (ValueError, TypeError):
         limit = 50
 
-    # Фильтруем по роли, если указана
-    # FIX #1: Оптимизация N+1 запросов - используем select_related для профилей
     queryset = User.objects.filter(is_active=True)
-
-    # Оптимизируем queryset: добавляем select_related для связанных профилей
-    # Это предотвращает N+1 queries при доступе к profile данным в serializer
-    queryset = queryset.select_related(
-        "student_profile", "teacher_profile", "tutor_profile", "parent_profile"
-    )
 
     if role:
         queryset = queryset.filter(role=role)
+
+    queryset = optimize_user_queryset(queryset, role)
 
     # Подсчитываем количество до применения лимита
     total_count = queryset.count()

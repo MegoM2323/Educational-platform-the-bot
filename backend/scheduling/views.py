@@ -4,7 +4,7 @@ API views for lesson management.
 Endpoints for creating, retrieving, updating, and deleting lessons.
 """
 
-from datetime import timedelta
+from datetime import timedelta, datetime
 from uuid import UUID
 from django.utils import timezone
 from django.db.models import Q
@@ -24,6 +24,8 @@ from scheduling.serializers import (
     LessonCreateSerializer,
     LessonUpdateSerializer,
     LessonHistorySerializer,
+    validate_date_field,
+    validate_time_field,
 )
 from scheduling.services.lesson_service import LessonService
 from scheduling.permissions import IsTeacher, IsStudent
@@ -32,6 +34,141 @@ try:
     from materials.models import Subject
 except ImportError:
     Subject = None
+
+
+class QueryParamValidator:
+    """Helper class for validating query parameters."""
+
+    ALLOWED_FILTERS = {
+        "my_schedule": {
+            "date_from",
+            "date_to",
+            "status",
+            "subject_id",
+            "page",
+            "page_size",
+        },
+        "student_schedule": {
+            "student_id",
+            "date_from",
+            "date_to",
+            "status",
+            "subject_id",
+            "page",
+            "page_size",
+        },
+        "upcoming": {"limit", "page", "page_size"},
+        "check_conflicts": {
+            "teacher_id",
+            "date",
+            "start_time",
+            "end_time",
+            "duration_minutes",
+            "student_id",
+        },
+    }
+
+    VALID_STATUSES = set(dict(Lesson.Status.choices).keys())
+
+    @staticmethod
+    def validate_date_format(date_str, param_name="date"):
+        """
+        Validate date string in YYYY-MM-DD format.
+
+        Uses improved error handling from serializers.validate_date_field.
+
+        Args:
+            date_str: Date string in YYYY-MM-DD format
+            param_name: Parameter name for error message
+
+        Returns:
+            date object
+
+        Raises:
+            ValidationError: If date format is invalid
+        """
+        try:
+            return validate_date_field(date_str)
+        except Exception as e:
+            raise ValidationError(
+                f"Invalid {param_name} format. Use YYYY-MM-DD format (e.g., 2024-01-15)"
+            )
+
+    @staticmethod
+    def validate_time_format(time_str, param_name="time"):
+        """
+        Validate time string in HH:MM or HH:MM:SS format.
+
+        Uses improved error handling from serializers.validate_time_field.
+
+        Args:
+            time_str: Time string in HH:MM or HH:MM:SS format
+            param_name: Parameter name for error message
+
+        Returns:
+            time object
+
+        Raises:
+            ValidationError: If time format is invalid
+        """
+        try:
+            return validate_time_field(time_str)
+        except Exception as e:
+            raise ValidationError(
+                f"Invalid {param_name} format. Use HH:MM or HH:MM:SS format (e.g., 14:30 or 14:30:45)"
+            )
+
+    @staticmethod
+    def validate_uuid(uuid_str):
+        """Validate UUID format."""
+        try:
+            return UUID(str(uuid_str))
+        except ValueError:
+            raise ValidationError(f"Invalid UUID format: {uuid_str}")
+
+    @staticmethod
+    def validate_integer(value_str, param_name="value", min_val=None):
+        """Validate integer value."""
+        try:
+            value = int(value_str)
+            if min_val is not None and value < min_val:
+                raise ValueError(f"Value must be >= {min_val}")
+            return value
+        except ValueError:
+            raise ValidationError(
+                f"Invalid {param_name} format. Expected integer, got: {value_str}"
+            )
+
+    @staticmethod
+    def validate_status(status_value):
+        """Validate lesson status against valid choices."""
+        if status_value not in QueryParamValidator.VALID_STATUSES:
+            raise ValidationError(
+                f"Invalid status: {status_value}. "
+                f"Allowed values: {', '.join(QueryParamValidator.VALID_STATUSES)}"
+            )
+
+    @classmethod
+    def validate_query_params(cls, query_params, endpoint):
+        """
+        Validate query parameters for specific endpoint.
+
+        Args:
+            query_params: Request query parameters
+            endpoint: API endpoint name (my_schedule, student_schedule, etc)
+
+        Raises:
+            ValidationError if invalid parameters found
+        """
+        allowed = cls.ALLOWED_FILTERS.get(endpoint, set())
+        provided = set(query_params.keys())
+        invalid_filters = provided - allowed
+
+        if invalid_filters:
+            raise ValidationError(
+                f"Invalid query parameters: {invalid_filters}. "
+                f"Allowed parameters: {allowed}"
+            )
 
 
 class LessonCreateThrottle(UserRateThrottle):
@@ -79,15 +216,17 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         if user.is_staff or user.is_superuser or user.role == UserModel.Role.ADMIN:
             # Admins see all lessons
-            queryset = Lesson.objects.all()
+            queryset = Lesson.objects.select_related("teacher", "student", "subject")
         elif user.role == UserModel.Role.TEACHER:
-            queryset = Lesson.objects.filter(teacher=user)
+            queryset = Lesson.objects.filter(teacher=user).select_related(
+                "teacher", "student", "subject"
+            )
         elif user.role == UserModel.Role.STUDENT:
             six_months_ago = timezone.now().date() - timedelta(days=180)
             queryset = Lesson.objects.filter(
                 student=user,
                 date__gte=six_months_ago,
-            )
+            ).select_related("teacher", "student", "subject")
         elif user.role == UserModel.Role.TUTOR:
             from accounts.models import StudentProfile
 
@@ -176,12 +315,16 @@ class LessonViewSet(viewsets.ModelViewSet):
         elif user.role == "tutor":
             from accounts.models import StudentProfile
 
-            has_access = StudentProfile.objects.filter(user=lesson.student, tutor=user).exists()
+            has_access = StudentProfile.objects.filter(
+                user=lesson.student, tutor=user
+            ).exists()
         # Parent доступ к детям
         elif user.role == "parent":
             from accounts.models import StudentProfile
 
-            has_access = StudentProfile.objects.filter(user=lesson.student, parent=user).exists()
+            has_access = StudentProfile.objects.filter(
+                user=lesson.student, parent=user
+            ).exists()
 
         if not has_access:
             raise PermissionDenied("You cannot view this lesson")
@@ -223,7 +366,9 @@ class LessonViewSet(viewsets.ModelViewSet):
             )
 
         # Validate input
-        serializer = LessonCreateSerializer(data=request.data, context={"request": request})
+        serializer = LessonCreateSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
 
         try:
@@ -311,7 +456,9 @@ class LessonViewSet(viewsets.ModelViewSet):
             )
 
         # Validate input
-        serializer = LessonUpdateSerializer(data=request.data, context={"lesson": lesson})
+        serializer = LessonUpdateSerializer(
+            data=request.data, context={"lesson": lesson}
+        )
         serializer.is_valid(raise_exception=True)
 
         try:
@@ -488,30 +635,51 @@ class LessonViewSet(viewsets.ModelViewSet):
         - Student: their lessons
         - Tutor: lessons for managed students
         """
+        try:
+            QueryParamValidator.validate_query_params(
+                request.query_params, "my_schedule"
+            )
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         queryset = self.get_queryset()
 
-        # Apply date filters if provided
         date_from = request.query_params.get("date_from")
         date_to = request.query_params.get("date_to")
         status_filter = request.query_params.get("status")
         subject_id = request.query_params.get("subject_id")
 
-        if date_from:
-            queryset = queryset.filter(date__gte=date_from)
-        if date_to:
-            queryset = queryset.filter(date__lte=date_to)
-        if status_filter:
-            queryset = queryset.filter(status=status_filter)
-        if subject_id:
-            queryset = queryset.filter(subject_id=subject_id)
+        try:
+            if date_from:
+                date_from_obj = QueryParamValidator.validate_date_format(
+                    date_from, "date_from"
+                )
+                queryset = queryset.filter(date__gte=date_from_obj)
 
-        # Применяем пагинацию
+            if date_to:
+                date_to_obj = QueryParamValidator.validate_date_format(
+                    date_to, "date_to"
+                )
+                queryset = queryset.filter(date__lte=date_to_obj)
+
+            if status_filter:
+                QueryParamValidator.validate_status(status_filter)
+                queryset = queryset.filter(status=status_filter)
+
+            if subject_id:
+                QueryParamValidator.validate_integer(
+                    subject_id, "subject_id", min_val=1
+                )
+                queryset = queryset.filter(subject_id=subject_id)
+
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
 
-        # Fallback если пагинация отключена
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
@@ -534,6 +702,13 @@ class LessonViewSet(viewsets.ModelViewSet):
         Only tutors can access their students' schedules.
         Parents can access their children's schedules.
         """
+        try:
+            QueryParamValidator.validate_query_params(
+                request.query_params, "student_schedule"
+            )
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         # Only tutors and parents can access
         if request.user.role not in ["tutor", "parent"]:
             return Response(
@@ -543,32 +718,30 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         student_id = request.query_params.get("student_id")
         if not student_id:
-            return Response({"error": "student_id is required"}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Валидация формата student_id (должен быть целым числом)
-        try:
-            student_id_int = int(student_id)
-        except ValueError:
             return Response(
-                {"error": "Invalid student_id format. Expected integer."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "student_id is required"}, status=status.HTTP_400_BAD_REQUEST
             )
+
+        try:
+            student_id_int = QueryParamValidator.validate_integer(
+                student_id, "student_id", min_val=1
+            )
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             from accounts.models import User as UserModel
 
             if request.user.role == UserModel.Role.TUTOR:
-                # Use service to get lessons (validates tutor manages student)
                 queryset = LessonService.get_tutor_student_lessons(
                     tutor=request.user, student_id=student_id_int
                 )
             else:
-                # Parent role - verify parent relationship atomically
                 from accounts.models import StudentProfile
 
                 with transaction.atomic():
                     profile = (
-                        StudentProfile.objects.select_for_update(skip_locked=True)
+                        StudentProfile.objects.select_for_update()
                         .filter(user_id=student_id_int, parent=request.user)
                         .first()
                     )
@@ -585,28 +758,42 @@ class LessonViewSet(viewsets.ModelViewSet):
                         date__gte=six_months_ago,
                     ).select_related("teacher", "student", "subject")
 
-            # Apply filters
             date_from = request.query_params.get("date_from")
             date_to = request.query_params.get("date_to")
             status_filter = request.query_params.get("status")
             subject_id = request.query_params.get("subject_id")
 
-            if date_from:
-                queryset = queryset.filter(date__gte=date_from)
-            if date_to:
-                queryset = queryset.filter(date__lte=date_to)
-            if status_filter:
-                queryset = queryset.filter(status=status_filter)
-            if subject_id:
-                queryset = queryset.filter(subject_id=subject_id)
+            try:
+                if date_from:
+                    date_from_obj = QueryParamValidator.validate_date_format(
+                        date_from, "date_from"
+                    )
+                    queryset = queryset.filter(date__gte=date_from_obj)
 
-            # Применяем пагинацию
+                if date_to:
+                    date_to_obj = QueryParamValidator.validate_date_format(
+                        date_to, "date_to"
+                    )
+                    queryset = queryset.filter(date__lte=date_to_obj)
+
+                if status_filter:
+                    QueryParamValidator.validate_status(status_filter)
+                    queryset = queryset.filter(status=status_filter)
+
+                if subject_id:
+                    QueryParamValidator.validate_integer(
+                        subject_id, "subject_id", min_val=1
+                    )
+                    queryset = queryset.filter(subject_id=subject_id)
+
+            except ValidationError as e:
+                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
             page = self.paginate_queryset(queryset)
             if page is not None:
                 serializer = self.get_serializer(page, many=True)
                 return self.get_paginated_response(serializer.data)
 
-            # Fallback если пагинация отключена
             serializer = self.get_serializer(queryset, many=True)
             return Response(serializer.data)
 
@@ -626,7 +813,9 @@ class LessonViewSet(viewsets.ModelViewSet):
         # Teacher, student, tutor, or parent of student
         from accounts.models import User as UserModel
 
-        has_permission = lesson.teacher == request.user or lesson.student == request.user
+        has_permission = (
+            lesson.teacher == request.user or lesson.student == request.user
+        )
 
         # Check if tutor has access to this lesson (manages the student)
         if not has_permission and request.user.role == UserModel.Role.TUTOR:
@@ -668,10 +857,20 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         Returns upcoming lessons with pagination support.
         """
-        limit = int(request.query_params.get("limit", 10))
+        try:
+            QueryParamValidator.validate_query_params(request.query_params, "upcoming")
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            limit = QueryParamValidator.validate_integer(
+                request.query_params.get("limit", 10), "limit", min_val=1
+            )
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         queryset = LessonService.get_upcoming_lessons(request.user, limit=limit)
 
-        # Apply pagination
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
@@ -725,8 +924,16 @@ class LessonViewSet(viewsets.ModelViewSet):
             ]
         }
         """
+        try:
+            QueryParamValidator.validate_query_params(
+                request.query_params if request.method == "GET" else {},
+                "check_conflicts",
+            )
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         from django.contrib.auth import get_user_model
-        from datetime import datetime, time, timedelta
+        from datetime import time, timedelta
 
         User = get_user_model()
 
@@ -747,26 +954,19 @@ class LessonViewSet(viewsets.ModelViewSet):
         if not teacher_id:
             teacher = request.user
         else:
-            # Валидировать формат (integer или UUID string)
             try:
-                # Попробовать интерпретировать как integer (если pk integer)
-                try:
-                    teacher_id_int = int(teacher_id)
-                    teacher = User.objects.filter(
-                        id=teacher_id_int, role__in=["teacher", "tutor"]
-                    ).first()
-                except (ValueError, TypeError):
-                    # Может быть UUID string
-                    try:
-                        uuid_obj = UUID(str(teacher_id))
-                        teacher = User.objects.filter(
-                            id=uuid_obj, role__in=["teacher", "tutor"]
-                        ).first()
-                    except (ValueError, TypeError):
-                        raise ValidationError("Invalid teacher_id format")
+                teacher_id_int = QueryParamValidator.validate_integer(
+                    teacher_id, "teacher_id", min_val=1
+                )
+                teacher = User.objects.filter(
+                    id=teacher_id_int, role__in=["teacher", "tutor"]
+                ).first()
 
                 if not teacher:
-                    raise ValidationError("Teacher/Tutor not found with given ID")
+                    return Response(
+                        {"error": "Teacher/Tutor not found with given ID"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
             except ValidationError as e:
                 return Response(
                     {"error": f"Invalid teacher_id: {str(e)}"},
@@ -789,26 +989,35 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         # Parse date and times
         try:
-            date = datetime.strptime(date_str, "%Y-%m-%d").date()
-            start_time = datetime.strptime(start_time_str, "%H:%M").time()
+            date = QueryParamValidator.validate_date_format(date_str, "date")
+            start_time = QueryParamValidator.validate_time_format(
+                start_time_str, "start_time"
+            )
 
             # Calculate end_time from duration_minutes if not provided
             if end_time_str:
-                end_time = datetime.strptime(end_time_str, "%H:%M").time()
+                end_time = QueryParamValidator.validate_time_format(
+                    end_time_str, "end_time"
+                )
             else:
-                # Calculate end_time from start_time + duration_minutes
-                start_dt = datetime.combine(date, start_time)
-                end_dt = start_dt + timedelta(minutes=int(duration_minutes))
-                end_time = end_dt.time()
-        except ValueError:
-            return Response(
-                {"error": "Invalid date/time format. Use YYYY-MM-DD for date and HH:MM for times"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+                try:
+                    duration_val = QueryParamValidator.validate_integer(
+                        duration_minutes, "duration_minutes", min_val=1
+                    )
+                    start_dt = datetime.combine(date, start_time)
+                    end_dt = start_dt + timedelta(minutes=duration_val)
+                    end_time = end_dt.time()
+                except ValidationError as e:
+                    return Response(
+                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        except ValidationError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         # Get all lessons for teacher on that date (not cancelled/completed)
         lessons_on_date = (
-            Lesson.objects.select_for_update(skip_locked=True)
+            Lesson.objects.select_for_update()
             .filter(
                 teacher=teacher,
                 date=date,
@@ -830,7 +1039,9 @@ class LessonViewSet(viewsets.ModelViewSet):
                         "student": lesson.student.get_full_name()
                         if lesson.student
                         else "(No student)",
-                        "subject": lesson.subject.name if lesson.subject else "(No subject)",
+                        "subject": lesson.subject.name
+                        if lesson.subject
+                        else "(No subject)",
                         "start_time": lesson.start_time.strftime("%H:%M"),
                         "end_time": lesson.end_time.strftime("%H:%M"),
                     }
@@ -840,10 +1051,13 @@ class LessonViewSet(viewsets.ModelViewSet):
         student_id = data.get("student_id")
         if student_id:
             try:
-                student = User.objects.get(id=student_id, role="student")
+                student_id_int = QueryParamValidator.validate_integer(
+                    student_id, "student_id", min_val=1
+                )
+                student = User.objects.get(id=student_id_int, role="student")
 
                 student_conflicts = (
-                    Lesson.objects.select_for_update(skip_locked=True)
+                    Lesson.objects.select_for_update()
                     .filter(
                         student=student,
                         date=date,
@@ -866,7 +1080,7 @@ class LessonViewSet(viewsets.ModelViewSet):
                                 "end_time": lesson.end_time.strftime("%H:%M"),
                             }
                         )
-            except User.DoesNotExist:
+            except (ValidationError, User.DoesNotExist):
                 pass
 
         return Response(

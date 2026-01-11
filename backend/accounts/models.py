@@ -44,7 +44,9 @@ class User(AbstractUser):
         verbose_name="Телефон",
     )
 
-    avatar = models.ImageField(upload_to="avatars/", blank=True, null=True, verbose_name="Аватар")
+    avatar = models.ImageField(
+        upload_to="avatars/", blank=True, null=True, verbose_name="Аватар"
+    )
 
     is_verified = models.BooleanField(default=False, verbose_name="Подтвержден")
 
@@ -93,7 +95,9 @@ class User(AbstractUser):
         if self.avatar:
             if self.avatar.size > MAX_AVATAR_SIZE:
                 max_size_mb = MAX_AVATAR_SIZE / (1024 * 1024)
-                errors["avatar"] = f"Avatar size exceeds maximum limit of {int(max_size_mb)}MB"
+                errors[
+                    "avatar"
+                ] = f"Avatar size exceeds maximum limit of {int(max_size_mb)}MB"
 
         if self.created_by_tutor:
             if self.created_by_tutor.role != User.Role.TUTOR:
@@ -163,7 +167,9 @@ class User(AbstractUser):
                 self.is_superuser = True
         else:
             if self.is_staff or self.is_superuser:
-                logger.info(f"User {self.username}: role={self.role}, clearing staff flags")
+                logger.info(
+                    f"User {self.username}: role={self.role}, clearing staff flags"
+                )
                 self.is_staff = False
                 self.is_superuser = False
 
@@ -176,73 +182,106 @@ class User(AbstractUser):
         """
         Atomically change user role with data preservation via archiving.
 
-        When a user changes role, archive the old profile data, delete the old profile,
-        and create a new one. Admin role does not have a profile.
+        When a user changes role:
+        - Archive old profile data before deletion (compliance & recovery)
+        - Delete old profile
+        - Update all related data: StudentProfile.tutor=NULL, StudentProfile.parent=NULL
+        - Create new role profile (except ADMIN which has no profile)
 
-        All operations are atomic - if any step fails, the entire transaction rolls back.
-        Profile data is archived in UserProfileArchive for compliance and recovery.
+        All operations are atomic - if any step fails, entire transaction rolls back.
 
-        Sets a flag to prevent cascade delete signal from deleting the User
-        when deleting the old profile during role change.
-
-        Special handling for TUTOR role change:
-        - When tutor changes role from TUTOR, delete all StudentProfiles where tutor=self
-        - This cascades delete all enrollments/lessons/chats via StudentProfile.delete()
-        - Logs all deletions for audit trail
+        Role-specific handling:
+        - TUTOR → anything: Set StudentProfile.tutor=NULL for all tutored students (preserve data)
+        - STUDENT → anything: Archive & delete StudentProfile
+        - TEACHER → anything: Archive all SubjectEnrollment records (cannot delete due to PROTECT)
+        - PARENT → anything: Set StudentProfile.parent=NULL for all children
+        - anything → ADMIN: Create no profile (admin has no profile)
         """
         self._in_role_change = True
 
         try:
             with transaction.atomic():
-                # Handle TUTOR role change: delete all tutored students
+                # TUTOR → anything: Clear tutor relationship (preserve student data)
                 if old_role == self.Role.TUTOR:
                     tutored_students = StudentProfile.objects.filter(tutor=self)
                     tutor_student_count = tutored_students.count()
 
                     if tutor_student_count > 0:
-                        student_ids = list(tutored_students.values_list("user_id", flat=True))
-                        student_emails = list(
-                            tutored_students.values_list("user__email", flat=True)
+                        student_ids = list(
+                            tutored_students.values_list("user_id", flat=True)
                         )
-
-                        # Delete all tutored student profiles (cascades to enrollments/lessons/chats)
-                        tutored_students.delete()
+                        tutored_students.update(tutor=None)
 
                         logger.info(
-                            f"[Role Change] Deleted {tutor_student_count} student profiles when tutor {self.id} "
-                            f"({self.email}) changed role from TUTOR. Student IDs: {student_ids}, Emails: {student_emails}"
+                            f"[Role Change] Cleared tutor relationship for {tutor_student_count} students "
+                            f"when tutor {self.id} ({self.email}) changed role from TUTOR. "
+                            f"Student IDs: {student_ids}"
                         )
 
-                # Handle PARENT role change: clear parent relationship in all student profiles
+                # PARENT → anything: Clear parent relationship (preserve student data)
                 if old_role == self.Role.PARENT:
                     student_profiles = StudentProfile.objects.filter(parent=self)
                     student_count = student_profiles.count()
 
                     if student_count > 0:
-                        student_ids = list(student_profiles.values_list("user_id", flat=True))
-                        # Set parent to NULL but keep student profiles
+                        student_ids = list(
+                            student_profiles.values_list("user_id", flat=True)
+                        )
                         student_profiles.update(parent=None)
 
                         logger.info(
-                            f"[Role Change] Cleared parent relationship for {student_count} students when parent {self.id} "
-                            f"({self.email}) changed role from PARENT. Student IDs: {student_ids}"
+                            f"[Role Change] Cleared parent relationship for {student_count} students "
+                            f"when parent {self.id} ({self.email}) changed role from PARENT. "
+                            f"Student IDs: {student_ids}"
                         )
 
-                # Archive and delete old role profile
+                # STUDENT → anything: Archive & delete StudentProfile
                 if old_role == self.Role.STUDENT and hasattr(self, "student_profile"):
-                    self._archive_profile_data(self.student_profile, old_role)
-                    self.student_profile.delete()
-                elif old_role == self.Role.TEACHER and hasattr(self, "teacher_profile"):
-                    self._archive_profile_data(self.teacher_profile, old_role)
-                    self.teacher_profile.delete()
-                elif old_role == self.Role.TUTOR and hasattr(self, "tutor_profile"):
-                    self._archive_profile_data(self.tutor_profile, old_role)
-                    self.tutor_profile.delete()
-                elif old_role == self.Role.PARENT and hasattr(self, "parent_profile"):
-                    self._archive_profile_data(self.parent_profile, old_role)
-                    self.parent_profile.delete()
+                    student_profile = self.student_profile
+                    self._archive_profile_data(student_profile, old_role)
+                    student_profile.delete()
 
-                # Create new role profile
+                # TEACHER → anything: Archive all SubjectEnrollment records
+                if old_role == self.Role.TEACHER and hasattr(self, "teacher_profile"):
+                    from materials.models import SubjectEnrollment
+
+                    teacher_enrollments = SubjectEnrollment.objects.filter(
+                        teacher=self, is_active=True
+                    )
+                    enrollment_count = teacher_enrollments.count()
+
+                    if enrollment_count > 0:
+                        enrollment_ids = list(
+                            teacher_enrollments.values_list("id", flat=True)
+                        )
+                        for enrollment in teacher_enrollments:
+                            self._archive_enrollment_data(enrollment)
+
+                        teacher_enrollments.update(status="completed", is_active=False)
+
+                        logger.info(
+                            f"[Role Change] Archived and completed {enrollment_count} enrollments "
+                            f"when teacher {self.id} ({self.email}) changed role from TEACHER. "
+                            f"Enrollment IDs: {enrollment_ids}"
+                        )
+
+                    teacher_profile = self.teacher_profile
+                    self._archive_profile_data(teacher_profile, old_role)
+                    teacher_profile.delete()
+
+                # TUTOR → anything: Archive & delete TutorProfile
+                if old_role == self.Role.TUTOR and hasattr(self, "tutor_profile"):
+                    tutor_profile = self.tutor_profile
+                    self._archive_profile_data(tutor_profile, old_role)
+                    tutor_profile.delete()
+
+                # PARENT → anything: Archive & delete ParentProfile
+                if old_role == self.Role.PARENT and hasattr(self, "parent_profile"):
+                    parent_profile = self.parent_profile
+                    self._archive_profile_data(parent_profile, old_role)
+                    parent_profile.delete()
+
+                # Create new role profile (except ADMIN)
                 if new_role == self.Role.STUDENT:
                     StudentProfile.objects.get_or_create(user=self)
                 elif new_role == self.Role.TEACHER:
@@ -297,6 +336,45 @@ class User(AbstractUser):
             )
             raise
 
+    def _archive_enrollment_data(self, enrollment):
+        """
+        Archive SubjectEnrollment data before marking as completed.
+
+        Stores enrollment details for compliance and recovery.
+
+        Args:
+            enrollment: SubjectEnrollment instance to archive
+        """
+        try:
+            enrollment_data = {
+                "id": enrollment.id,
+                "student_id": enrollment.student_id,
+                "subject_id": enrollment.subject_id,
+                "subject_name": enrollment.subject.name,
+                "teacher_id": enrollment.teacher_id,
+                "status": enrollment.status,
+                "enrolled_at": enrollment.enrolled_at.isoformat()
+                if enrollment.enrolled_at
+                else None,
+                "archived_at": timezone.now().isoformat(),
+            }
+
+            UserProfileArchive.objects.create(
+                user=self,
+                old_role="enrollment",
+                archived_data=enrollment_data,
+            )
+            logger.info(
+                f"Archived enrollment {enrollment.id} (teacher={self.id}, "
+                f"student={enrollment.student_id}, subject={enrollment.subject_id})"
+            )
+        except Exception as e:
+            logger.error(
+                f"Failed to archive enrollment data for teacher {self.id}: {str(e)}",
+                exc_info=True,
+            )
+            raise
+
 
 class StudentProfile(models.Model):
     """
@@ -305,7 +383,9 @@ class StudentProfile(models.Model):
 
     GRADE_CHOICES = [(i, str(i)) for i in range(1, 13)]
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="student_profile")
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="student_profile"
+    )
 
     # FIX #7: Grade field with range validation (1-12)
     grade = models.IntegerField(
@@ -414,7 +494,9 @@ class StudentProfile(models.Model):
                 try:
                     _ = self.parent.parent_profile
                 except Exception:
-                    errors["parent"] = "Родитель должен иметь валидный профиль ParentProfile"
+                    errors[
+                        "parent"
+                    ] = "Родитель должен иметь валидный профиль ParentProfile"
 
         if errors:
             raise ValidationError(errors)
@@ -452,9 +534,13 @@ class TeacherProfile(models.Model):
     Профиль преподавателя
     """
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="teacher_profile")
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="teacher_profile"
+    )
 
-    subject = models.CharField(max_length=100, blank=True, default="", verbose_name="Предмет")
+    subject = models.CharField(
+        max_length=100, blank=True, default="", verbose_name="Предмет"
+    )
 
     experience_years = models.PositiveIntegerField(
         default=0,
@@ -484,7 +570,9 @@ class TutorProfile(models.Model):
     Профиль тьютора
     """
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="tutor_profile")
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="tutor_profile"
+    )
 
     specialization = models.CharField(
         max_length=200, blank=True, default="", verbose_name="Специализация"
@@ -518,7 +606,9 @@ class ParentProfile(models.Model):
     Профиль родителя
     """
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="parent_profile")
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="parent_profile"
+    )
 
     telegram = models.CharField(
         max_length=100, blank=True, verbose_name="Telegram (например: @username)"
@@ -540,7 +630,9 @@ class ParentProfile(models.Model):
         Получить детей родителя через обратную связь StudentProfile.parent
         """
         try:
-            return User.objects.filter(student_profile__parent=self.user, role=User.Role.STUDENT)
+            return User.objects.filter(
+                student_profile__parent=self.user, role=User.Role.STUDENT
+            )
         except Exception:
             return User.objects.none()
 
@@ -580,6 +672,77 @@ class TutorStudentCreation(models.Model):
         verbose_name = "Создание ученика тьютором"
         verbose_name_plural = "Создания учеников тьютором"
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tutor", "student"], name="unique_tutor_student_creation"
+            ),
+        ]
+
+    def clean(self):
+        """
+        Валидация при создании TutorStudentCreation
+        """
+        errors = {}
+
+        if not self.tutor_id or not self.student_id or not self.parent_id:
+            raise ValidationError("Tutor, student и parent обязательны для создания")
+
+        try:
+            tutor = User.objects.get(id=self.tutor_id)
+        except User.DoesNotExist:
+            errors["tutor"] = "Тьютор не найден"
+            raise ValidationError(errors)
+
+        try:
+            student = User.objects.get(id=self.student_id)
+        except User.DoesNotExist:
+            errors["student"] = "Ученик не найден"
+            raise ValidationError(errors)
+
+        try:
+            parent = User.objects.get(id=self.parent_id)
+        except User.DoesNotExist:
+            errors["parent"] = "Родитель не найден"
+            raise ValidationError(errors)
+
+        if tutor.role != User.Role.TUTOR:
+            errors[
+                "tutor"
+            ] = f"Тьютор должен иметь роль TUTOR, текущая роль: {tutor.role}"
+
+        if not tutor.is_active:
+            errors["tutor"] = "Тьютор должен быть активным"
+
+        if student.role != User.Role.STUDENT:
+            errors[
+                "student"
+            ] = f"Ученик должен иметь роль STUDENT, текущая роль: {student.role}"
+
+        if not student.is_active:
+            errors["student"] = "Ученик должен быть активным"
+
+        if parent.role != User.Role.PARENT:
+            errors[
+                "parent"
+            ] = f"Родитель должен иметь роль PARENT, текущая роль: {parent.role}"
+
+        if not parent.is_active:
+            errors["parent"] = "Родитель должен быть активным"
+
+        if tutor.id == student.id:
+            errors["student"] = "Тьютор не может быть сам для себя учеником"
+
+        if tutor.id == parent.id:
+            errors["parent"] = "Тьютор не может быть сам для себя родителем"
+
+        if student.id == parent.id:
+            errors["parent"] = "Ученик не может быть сам для себя родителем"
+
+        if errors:
+            raise ValidationError(errors)
+
+    def __str__(self):
+        return f"TutorStudentCreation(tutor={self.tutor.email}, student={self.student.email})"
 
 
 class TelegramLinkToken(models.Model):
@@ -594,7 +757,9 @@ class TelegramLinkToken(models.Model):
         related_name="telegram_link_tokens",
         verbose_name="Пользователь",
     )
-    token = models.CharField(max_length=256, unique=True, db_index=True, verbose_name="Токен")
+    token = models.CharField(
+        max_length=256, unique=True, db_index=True, verbose_name="Токен"
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
     expires_at = models.DateTimeField(verbose_name="Истекает")
     is_used = models.BooleanField(default=False, verbose_name="Использован")

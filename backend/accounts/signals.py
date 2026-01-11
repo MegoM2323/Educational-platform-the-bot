@@ -8,7 +8,6 @@ Django signals для аудит-логирования операций в пр
 - Удаление пользователей (soft/hard delete с информацией об оператор)
 """
 import logging
-import time
 from typing import Any, Dict, Optional
 from django.db import transaction, IntegrityError
 from django.db.models.signals import post_save, post_delete, pre_delete
@@ -18,6 +17,7 @@ from django.apps import apps
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from .models import StudentProfile, TeacherProfile, TutorProfile, ParentProfile
+from .services import ProfileCreationService
 
 User = get_user_model()
 
@@ -61,7 +61,9 @@ class AuditLogMessage:
         if admin_id or admin_email:
             admin_info = f" by admin_id={admin_id} admin_email={admin_email}"
 
-        return f"action=create_user user_id={user_id} email={email} role={role}{admin_info}{extra_str}"
+        return (
+            f"action=create_user user_id={user_id} email={email} role={role}{admin_info}{extra_str}"
+        )
 
     @staticmethod
     def update_user(
@@ -87,10 +89,7 @@ class AuditLogMessage:
             Отформатированное сообщение для логирования
         """
         changes = " ".join(
-            [
-                f"{field}='{old}'->>'{new}'"
-                for field, (old, new) in changed_fields.items()
-            ]
+            [f"{field}='{old}'->>'{new}'" for field, (old, new) in changed_fields.items()]
         )
 
         admin_info = ""
@@ -184,58 +183,9 @@ class AuditLogMessage:
             extra_items = [f"{k}={v}" for k, v in extra_data.items()]
             extra_str = f" {' '.join(extra_items)}"
 
-        return f"action=create_profile type={profile_type} user_id={user_id} email={email}{extra_str}"
-
-
-def _create_profile_with_retry(user: User, profile_model, profile_type: str) -> None:
-    """
-    Helper для создания профиля с retry logic и atomicity.
-
-    Использует transaction.atomic() и retry с exponential backoff для обработки
-    race conditions при одновременном создании профилей в многопоточной среде.
-
-    Args:
-        user: User instance
-        profile_model: Модель профиля (StudentProfile, TeacherProfile, etc.)
-        profile_type: Название типа профиля для логирования
-
-    Raises:
-        Exception: Если после 3 попыток не удалось создать профиль
-    """
-    max_retries = 3
-    retry_delay_ms = 100
-
-    for attempt in range(max_retries):
-        try:
-            with transaction.atomic():
-                profile, created = profile_model.objects.get_or_create(user=user)
-
-                if created:
-                    profile.full_clean()
-                    profile.save()
-                    logger.info(
-                        f"[Signal] Created {profile_type} profile for user_id={user.id} "
-                        f"email={user.email}"
-                    )
-                else:
-                    logger.debug(
-                        f"[Signal] {profile_type} profile already existed for user_id={user.id}"
-                    )
-                return
-
-        except IntegrityError as e:
-            if attempt < max_retries - 1:
-                logger.info(
-                    f"[Signal] Race condition creating {profile_type} for user_id={user.id}, "
-                    f"attempt {attempt + 1}/{max_retries}, retrying..."
-                )
-                time.sleep(retry_delay_ms / 1000.0)
-            else:
-                logger.warning(
-                    f"[Signal] Failed to create {profile_type} for user_id={user.id} "
-                    f"after {max_retries} attempts: {e}"
-                )
-                raise
+        return (
+            f"action=create_profile type={profile_type} user_id={user_id} email={email}{extra_str}"
+        )
 
 
 @receiver(post_save, sender=User)
@@ -243,15 +193,10 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
     """
     Signal обработчик для автоматического создания профилей при создании пользователя.
 
-    Создает профиль в зависимости от роли пользователя:
-    - StudentProfile для студентов
-    - TeacherProfile для преподавателей
-    - TutorProfile для тьюторов
-    - ParentProfile для родителей
+    Создает профиль в зависимости от роли пользователя через ProfileCreationService.
+    Использует service для централизованной логики с retry и atomicity.
 
-    Использует transaction.atomic() и retry logic (max 3 попытки, 100ms delay) для
-    безопасности в многопоточной среде. Профили создаются idempotently - повторный
-    вызов не создает дубликаты.
+    Профили создаются idempotently - повторный вызов не создает дубликаты.
 
     Args:
         sender: Модель User
@@ -268,14 +213,7 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
         return
 
     try:
-        if instance.role == User.Role.STUDENT:
-            _create_profile_with_retry(instance, StudentProfile, "StudentProfile")
-        elif instance.role == User.Role.TEACHER:
-            _create_profile_with_retry(instance, TeacherProfile, "TeacherProfile")
-        elif instance.role == User.Role.TUTOR:
-            _create_profile_with_retry(instance, TutorProfile, "TutorProfile")
-        elif instance.role == User.Role.PARENT:
-            _create_profile_with_retry(instance, ParentProfile, "ParentProfile")
+        ProfileCreationService.create_profile(instance, instance.role)
     except Exception as exc:
         logger.error(
             f"[Signal] Error auto-creating profile for user_id={instance.id} "
@@ -292,8 +230,9 @@ def auto_create_profile_on_role_change_to_parent(
     Signal обработчик для автоматического создания ParentProfile при смене роли на PARENT.
 
     Если пользователь был обновлен и его роль изменена на PARENT, создается соответствующий
-    ParentProfile (если его еще нет). Это предотвращает orphaned PARENT состояния при
-    изменении роли через API.
+    ParentProfile через ProfileCreationService.
+
+    Это предотвращает orphaned PARENT состояния при изменении роли через API.
 
     FIX #4: Orphaned PARENT prevention - auto-create profile when role changes to PARENT
 
@@ -319,9 +258,7 @@ def auto_create_profile_on_role_change_to_parent(
         try:
             old_instance = User.objects.get(pk=instance.pk)
             if old_instance.role != User.Role.PARENT:
-                _create_profile_with_retry(
-                    instance, ParentProfile, "ParentProfile (role change)"
-                )
+                ProfileCreationService.create_profile(instance, User.Role.PARENT)
                 logger.info(
                     f"[Signal] User role changed to PARENT, creating ParentProfile for user_id={instance.id}"
                 )
@@ -335,9 +272,7 @@ def auto_create_profile_on_role_change_to_parent(
 
 
 @receiver(post_save, sender=User)
-def auto_create_notification_settings(
-    sender, instance: User, created: bool, **kwargs
-) -> None:
+def auto_create_notification_settings(sender, instance: User, created: bool, **kwargs) -> None:
     """
     Signal обработчик для автоматического создания настроек уведомлений при создании пользователя.
 
@@ -368,15 +303,11 @@ def auto_create_notification_settings(
     except IntegrityError:
         pass
     except Exception as exc:
-        logger.warning(
-            f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}"
-        )
+        logger.warning(f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}")
 
 
 @receiver(post_save, sender=User)
-def log_user_creation_or_update(
-    sender, instance: User, created: bool, **kwargs
-) -> None:
+def log_user_creation_or_update(sender, instance: User, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления пользователей.
 
@@ -441,18 +372,14 @@ def log_user_creation_or_update(
 
             except User.DoesNotExist:
                 # Если не найдена "до" версия, просто логируем что было обновление
-                logger.warning(
-                    f"[Signal] Could not find old instance for user {instance.id}"
-                )
+                logger.warning(f"[Signal] Could not find old instance for user {instance.id}")
 
     except Exception as exc:
         logger.error(f"[Signal] Error logging user change for {instance.email}: {exc}")
 
 
 @receiver(post_save, sender=StudentProfile)
-def log_student_profile_creation(
-    sender, instance: StudentProfile, created: bool, **kwargs
-) -> None:
+def log_student_profile_creation(sender, instance: StudentProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей студентов.
 
@@ -617,9 +544,7 @@ def create_tutor_chats_on_tutor_assignment(
                 if existing_chat:
                     # When tutor is changed, add new tutor to existing chat
                     # Check if new tutor is already a participant
-                    if not existing_chat.participants.filter(
-                        id=instance.tutor.id
-                    ).exists():
+                    if not existing_chat.participants.filter(id=instance.tutor.id).exists():
                         # Add new tutor as participant (M2M)
                         existing_chat.participants.add(instance.tutor)
 
@@ -631,9 +556,7 @@ def create_tutor_chats_on_tutor_assignment(
                         subject_name = enrollment.get_subject_name()
                         student_name = instance.user.get_full_name()
                         tutor_name = instance.tutor.get_full_name()
-                        existing_chat.name = (
-                            f"{subject_name} - {student_name} <-> {tutor_name}"
-                        )
+                        existing_chat.name = f"{subject_name} - {student_name} <-> {tutor_name}"
                         existing_chat.save(update_fields=["name"])
 
                         logger.info(
@@ -744,14 +667,12 @@ def sync_invoices_on_parent_change(
     try:
         from invoices.models import Invoice
 
-        invoices = Invoice.objects.filter(
-            student=instance.user, parent__isnull=False
-        ).exclude(parent=instance.parent)
+        invoices = Invoice.objects.filter(student=instance.user, parent__isnull=False).exclude(
+            parent=instance.parent
+        )
 
         if invoices.exists():
-            old_parent_ids = list(
-                invoices.values_list("parent_id", flat=True).distinct()
-            )
+            old_parent_ids = list(invoices.values_list("parent_id", flat=True).distinct())
 
             updated_count = invoices.update(parent=instance.parent)
 
@@ -772,9 +693,7 @@ def sync_invoices_on_parent_change(
                     f"[Signal] Queued async notification for parent {instance.parent.id} about student {instance.user.id}"
                 )
             except Exception as notif_error:
-                logger.warning(
-                    f"[Signal] Failed to queue parent notification task: {notif_error}"
-                )
+                logger.warning(f"[Signal] Failed to queue parent notification task: {notif_error}")
                 # Don't fail signal if notification task fails
 
     except Exception as e:
@@ -785,9 +704,7 @@ def sync_invoices_on_parent_change(
 
 
 @receiver(post_save, sender=TeacherProfile)
-def log_teacher_profile_creation(
-    sender, instance: TeacherProfile, created: bool, **kwargs
-) -> None:
+def log_teacher_profile_creation(sender, instance: TeacherProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей преподавателей.
 
@@ -844,9 +761,7 @@ def log_teacher_profile_creation(
 
 
 @receiver(post_save, sender=TutorProfile)
-def log_tutor_profile_creation(
-    sender, instance: TutorProfile, created: bool, **kwargs
-) -> None:
+def log_tutor_profile_creation(sender, instance: TutorProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей тьюторов.
 
@@ -903,9 +818,7 @@ def log_tutor_profile_creation(
 
 
 @receiver(post_save, sender=ParentProfile)
-def log_parent_profile_creation(
-    sender, instance: ParentProfile, created: bool, **kwargs
-) -> None:
+def log_parent_profile_creation(sender, instance: ParentProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей родителей.
 
@@ -951,9 +864,7 @@ def log_student_profile_deletion(sender, instance: StudentProfile, **kwargs) -> 
                 "email": instance.user.email,
             },
         )
-        logger.info(
-            f"[Signal] StudentProfile {instance.id} deleted for user {instance.user.id}"
-        )
+        logger.info(f"[Signal] StudentProfile {instance.id} deleted for user {instance.user.id}")
     except Exception as exc:
         logger.error(f"[Signal] Error logging StudentProfile deletion: {exc}")
 
@@ -976,10 +887,7 @@ def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> N
     try:
         # Проверяем, что user объект еще существует (может быть удален вручную)
         if instance.user:
-            if (
-                hasattr(instance.user, "_in_role_change")
-                and instance.user._in_role_change
-            ):
+            if hasattr(instance.user, "_in_role_change") and instance.user._in_role_change:
                 logger.debug(
                     f"[Signal] Skipping cascade delete for user {instance.user.id} "
                     f"because StudentProfile deletion is part of role change"
@@ -1025,9 +933,7 @@ def log_teacher_profile_deletion(sender, instance: TeacherProfile, **kwargs) -> 
                 "email": instance.user.email,
             },
         )
-        logger.info(
-            f"[Signal] TeacherProfile {instance.id} deleted for user {instance.user.id}"
-        )
+        logger.info(f"[Signal] TeacherProfile {instance.id} deleted for user {instance.user.id}")
     except Exception as exc:
         logger.error(f"[Signal] Error logging TeacherProfile deletion: {exc}")
 
@@ -1052,9 +958,7 @@ def log_tutor_profile_deletion(sender, instance: TutorProfile, **kwargs) -> None
                 "email": instance.user.email,
             },
         )
-        logger.info(
-            f"[Signal] TutorProfile {instance.id} deleted for user {instance.user.id}"
-        )
+        logger.info(f"[Signal] TutorProfile {instance.id} deleted for user {instance.user.id}")
     except Exception as exc:
         logger.error(f"[Signal] Error logging TutorProfile deletion: {exc}")
 
@@ -1079,9 +983,7 @@ def log_parent_profile_deletion(sender, instance: ParentProfile, **kwargs) -> No
                 "email": instance.user.email,
             },
         )
-        logger.info(
-            f"[Signal] ParentProfile {instance.id} deleted for user {instance.user.id}"
-        )
+        logger.info(f"[Signal] ParentProfile {instance.id} deleted for user {instance.user.id}")
     except Exception as exc:
         logger.error(f"[Signal] Error logging ParentProfile deletion: {exc}")
 
@@ -1113,3 +1015,95 @@ def log_user_deletion(sender, instance: User, **kwargs) -> None:
 
     except Exception as exc:
         logger.error(f"[Signal] Error logging user deletion: {exc}")
+
+
+@receiver(post_save, sender=User)
+def invalidate_chat_cache_on_deactivation(
+    sender, instance: User, created: bool, update_fields, **kwargs
+) -> None:
+    """
+    Signal обработчик для инвалидирования кеша чатов при деактивации пользователя.
+
+    SECURITY CRITICAL: Когда пользователь деактивируется (is_active меняется с True на False),
+    нужно инвалидировать все кешированные разрешения на чат для этого пользователя.
+
+    Это предотвращает race condition где:
+    1. can_initiate_chat() проверяет кеш и возвращает cached_result=True
+    2. Между тем админ деактивирует пользователя
+    3. У деактивированного пользователя остается доступ к чату на 60 сек
+
+    Решение: при деактивации инвалидируем все разрешения (кеш), но is_active
+    проверяется ВСЕГДА свежий из БД в can_initiate_chat().
+    """
+    if created:
+        return
+
+    if update_fields is not None and "is_active" not in update_fields:
+        return
+
+    try:
+        old_instance = User.objects.get(pk=instance.pk)
+        if old_instance.is_active == instance.is_active:
+            return
+
+        if not instance.is_active:
+            from chat.permissions import invalidate_permission_cache
+
+            user_id = instance.id
+            invalidated_count = 0
+
+            try:
+                profile = StudentProfile.objects.filter(user_id=user_id).first()
+                if profile:
+                    enrollments = profile.user.student_enrollments.all()
+                    for enrollment in enrollments:
+                        if enrollment.teacher:
+                            invalidate_permission_cache(user_id, enrollment.teacher.id)
+                            invalidated_count += 1
+                    if profile.tutor:
+                        invalidate_permission_cache(user_id, profile.tutor.id)
+                        invalidated_count += 1
+                    if profile.parent:
+                        invalidate_permission_cache(user_id, profile.parent.id)
+                        invalidated_count += 1
+            except Exception:
+                pass
+
+            try:
+                profile = TeacherProfile.objects.filter(user_id=user_id).first()
+                if profile:
+                    enrollments = profile.user.teacher_enrollments.all()
+                    for enrollment in enrollments:
+                        invalidate_permission_cache(user_id, enrollment.student.id)
+                        invalidated_count += 1
+            except Exception:
+                pass
+
+            try:
+                students_with_tutor = StudentProfile.objects.filter(tutor_id=user_id)
+                for student_profile in students_with_tutor:
+                    invalidate_permission_cache(user_id, student_profile.user.id)
+                    invalidated_count += 1
+            except Exception:
+                pass
+
+            try:
+                children = StudentProfile.objects.filter(parent_id=user_id)
+                for student_profile in children:
+                    invalidate_permission_cache(user_id, student_profile.user.id)
+                    invalidated_count += 1
+            except Exception:
+                pass
+
+            logger.info(
+                f"[Signal] User deactivated: user_id={user_id}, "
+                f"invalidated {invalidated_count} permission cache entries"
+            )
+
+    except User.DoesNotExist:
+        pass
+    except Exception as e:
+        logger.error(
+            f"[Signal] Error invalidating chat cache on deactivation for user_id={instance.id}: {e}",
+            exc_info=True,
+        )

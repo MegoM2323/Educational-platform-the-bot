@@ -5,7 +5,7 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("chat", "0024_remove_chatroom_chat_type_enrollment_idx_and_more"),
+        ("chat", "0013_remove_chatroom_chat_type_enrollment_idx_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

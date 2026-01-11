@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0010_broadcast_enhancements'),
+        ('notifications', '0011_add_unsubscribe_tracking'),
     ]
 
     operations = [

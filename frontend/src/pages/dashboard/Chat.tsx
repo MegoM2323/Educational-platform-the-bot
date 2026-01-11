@@ -39,7 +39,7 @@ import { useToast } from "@/hooks/use-toast";
 import { EditMessageDialog } from "@/components/chat/EditMessageDialog";
 import { useChatMessageUpdate } from "@/hooks/useChatMessageUpdate";
 import { useChatMessageDelete } from "@/hooks/useChatMessageDelete";
-import { ChatList, ChatRoom, ContactsList } from "@/components/chat";
+import { ChatList, ChatRoom, ContactsList, ErrorBoundary } from "@/components/chat";
 
 const getSidebarComponent = (role: string) => {
   switch (role) {
@@ -533,122 +533,124 @@ function Chat() {
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex h-screen w-full overflow-hidden">
-        <SidebarComponent />
-        <SidebarInset className="flex flex-col h-full overflow-hidden">
-          <header className="flex-shrink-0 flex h-16 items-center gap-4 border-b bg-background px-6">
-            <SidebarTrigger />
-            <h1 className="text-2xl font-bold ml-4">Форум</h1>
-            <div className="flex-1" />
-            {user?.role !== "admin" && (
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={() => setIsNewChatModalOpen(true)}
-                className="gradient-primary"
+    <ErrorBoundary>
+      <SidebarProvider>
+        <div className="flex h-screen w-full overflow-hidden">
+          <SidebarComponent />
+          <SidebarInset className="flex flex-col h-full overflow-hidden">
+            <header className="flex-shrink-0 flex h-16 items-center gap-4 border-b bg-background px-6">
+              <SidebarTrigger />
+              <h1 className="text-2xl font-bold ml-4">Форум</h1>
+              <div className="flex-1" />
+              {user?.role !== "admin" && (
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={() => setIsNewChatModalOpen(true)}
+                  className="gradient-primary"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Новый чат
+                </Button>
+              )}
+            </header>
+            <main className="flex-1 overflow-hidden flex flex-col p-6 min-h-0">
+              <div className="flex-shrink-0 mb-4">
+                <p className="text-muted-foreground">
+                  Общайтесь с преподавателями и тьюторами
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-6 flex-1 overflow-hidden min-h-0">
+                <ChatList
+                  chats={chats}
+                  selectedChat={selectedChat}
+                  onSelectChat={handleSelectChat}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  isLoading={isLoadingChats}
+                  currentUserId={user?.id || 0}
+                />
+
+                <ChatRoom
+                  chat={selectedChat}
+                  messages={messages}
+                  isLoadingMessages={isLoadingMessages}
+                  isSending={sendMessageMutation.isPending}
+                  onSendMessage={handleSendMessage}
+                  isConnected={isConnected}
+                  error={error}
+                  onRetryConnection={handleRetryConnection}
+                  onEditMessage={handleEditMessage}
+                  onDeleteMessage={handleDeleteMessage}
+                  isEditingOrDeleting={
+                    editMessageMutation.isPending ||
+                    deleteMessageMutation.isPending
+                  }
+                  currentUserId={user?.id || 0}
+                  currentUserRole={user?.role || ""}
+                  isSwitchingChat={isSwitchingChat}
+                  fetchNextPage={fetchNextPage}
+                  hasNextPage={hasNextPage}
+                  isFetchingNextPage={isFetchingNextPage}
+                  onTyping={handleTypingIndicator}
+                />
+              </div>
+            </main>
+          </SidebarInset>
+        </div>
+
+        <ContactsList
+          isOpen={isNewChatModalOpen}
+          onClose={() => setIsNewChatModalOpen(false)}
+          onSelectContact={handleChatInitiated}
+        />
+
+        <EditMessageDialog
+          isOpen={editingMessage !== null}
+          onClose={() => setEditingMessage(null)}
+          messageContent={editingMessage?.content || ""}
+          onSave={handleSaveEdit}
+          isLoading={editMessageMutation.isPending}
+        />
+
+        <AlertDialog
+          open={isDeleteConfirmOpen}
+          onOpenChange={(open) => {
+            setIsDeleteConfirmOpen(open);
+            if (!open) {
+              setDeletingMessageId(null);
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Удалить сообщение?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Это действие нельзя отменить. Сообщение будет удалено из чата.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                onClick={() => {
+                  setIsDeleteConfirmOpen(false);
+                  setDeletingMessageId(null);
+                }}
               >
-                <Plus className="w-4 h-4 mr-2" />
-                Новый чат
-              </Button>
-            )}
-          </header>
-          <main className="flex-1 overflow-hidden flex flex-col p-6 min-h-0">
-            <div className="flex-shrink-0 mb-4">
-              <p className="text-muted-foreground">
-                Общайтесь с преподавателями и тьюторами
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6 flex-1 overflow-hidden min-h-0">
-              <ChatList
-                chats={chats}
-                selectedChat={selectedChat}
-                onSelectChat={handleSelectChat}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                isLoading={isLoadingChats}
-                currentUserId={user?.id || 0}
-              />
-
-              <ChatRoom
-                chat={selectedChat}
-                messages={messages}
-                isLoadingMessages={isLoadingMessages}
-                isSending={sendMessageMutation.isPending}
-                onSendMessage={handleSendMessage}
-                isConnected={isConnected}
-                error={error}
-                onRetryConnection={handleRetryConnection}
-                onEditMessage={handleEditMessage}
-                onDeleteMessage={handleDeleteMessage}
-                isEditingOrDeleting={
-                  editMessageMutation.isPending ||
-                  deleteMessageMutation.isPending
-                }
-                currentUserId={user?.id || 0}
-                currentUserRole={user?.role || ""}
-                isSwitchingChat={isSwitchingChat}
-                fetchNextPage={fetchNextPage}
-                hasNextPage={hasNextPage}
-                isFetchingNextPage={isFetchingNextPage}
-                onTyping={handleTypingIndicator}
-              />
-            </div>
-          </main>
-        </SidebarInset>
-      </div>
-
-      <ContactsList
-        isOpen={isNewChatModalOpen}
-        onClose={() => setIsNewChatModalOpen(false)}
-        onSelectContact={handleChatInitiated}
-      />
-
-      <EditMessageDialog
-        isOpen={editingMessage !== null}
-        onClose={() => setEditingMessage(null)}
-        messageContent={editingMessage?.content || ""}
-        onSave={handleSaveEdit}
-        isLoading={editMessageMutation.isPending}
-      />
-
-      <AlertDialog
-        open={isDeleteConfirmOpen}
-        onOpenChange={(open) => {
-          setIsDeleteConfirmOpen(open);
-          if (!open) {
-            setDeletingMessageId(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Удалить сообщение?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Это действие нельзя отменить. Сообщение будет удалено из чата.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                setIsDeleteConfirmOpen(false);
-                setDeletingMessageId(null);
-              }}
-            >
-              Отмена
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteMessageMutation.isPending ? "Удаление..." : "Удалить"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </SidebarProvider>
+                Отмена
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleConfirmDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleteMessageMutation.isPending ? "Удаление..." : "Удалить"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </SidebarProvider>
+    </ErrorBoundary>
   );
 }
 

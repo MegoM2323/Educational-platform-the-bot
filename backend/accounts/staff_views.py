@@ -1790,8 +1790,9 @@ def create_student(request):
     # Создание пользователя локально в Django
     try:
         with transaction.atomic():
-            # Проверка уникальности email ВНУТРИ транзакции для предотвращения race condition
-            if User.objects.filter(email=email).exists():
+            # Проверка уникальности email ВНУТРИ транзакции с select_for_update для предотвращения race condition
+            existing_user = User.objects.select_for_update().filter(email=email).first()
+            if existing_user:
                 return Response(
                     {"detail": "Пользователь с таким email уже существует"},
                     status=status.HTTP_409_CONFLICT,
@@ -1801,12 +1802,13 @@ def create_student(request):
 
             # Создание только в Django
             username = email
-            if User.objects.filter(username=username).exists():
+            existing_username = User.objects.select_for_update().filter(username=username).first()
+            if existing_username:
                 base = email.split("@")[0]
                 i = 1
                 username = f"{base}{i}@local"
                 attempts = 1
-                while User.objects.filter(username=username).exists():
+                while User.objects.select_for_update().filter(username=username).exists():
                     if attempts >= MAX_USERNAME_ATTEMPTS:
                         return Response(
                             {

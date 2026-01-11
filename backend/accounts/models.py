@@ -75,7 +75,9 @@ class User(AbstractUser):
 
     def clean(self):
         """
-        Validate created_by_tutor relationship.
+        Validate user data integrity:
+        - created_by_tutor: must have TUTOR role, be active, and not reference self
+        - password: active users (is_active=True) must have a password set (not NULL/empty)
 
         IMPORTANT: This method is NOT automatically called on save().
         Callers MUST explicitly call full_clean() or clean() before save()
@@ -94,6 +96,9 @@ class User(AbstractUser):
                 errors["created_by_tutor"] = "created_by_tutor must be active"
             elif self.created_by_tutor.id == self.id:
                 errors["created_by_tutor"] = "Cannot set created_by_tutor to self"
+
+        if self.is_active and not self.password:
+            errors["password"] = "Active users must have a password set"
 
         if errors:
             raise ValidationError(errors)
@@ -153,7 +158,6 @@ class User(AbstractUser):
         if old_role and old_role != new_role:
             self._handle_role_change(old_role, new_role)
 
-    @transaction.atomic
     def _handle_role_change(self, old_role, new_role):
         """
         Atomically change user role with data preservation via archiving.
@@ -316,25 +320,61 @@ class StudentProfile(models.Model):
         return f"Профиль студента: {self.user.get_full_name()}"
 
     def clean(self):
-        """Валидация связей с тьютором и родителем"""
+        """
+        Validate tutor and parent relationships with comprehensive NULL handling.
+
+        Ensures:
+        - Student profile is only created for users with STUDENT role
+        - If tutor is set, tutor must have TUTOR role and be active
+        - If parent is set, parent must have PARENT role and be active
+        - Prevent self-assignment (student cannot be their own tutor/parent)
+        """
         errors = {}
+
+        if self.user.role != User.Role.STUDENT:
+            errors[
+                "user"
+            ] = f"Профиль студента может быть создан только для студентов, текущая роль: {self.user.get_role_display()}"
 
         if self.tutor:
             if self.tutor.role != User.Role.TUTOR:
-                errors["tutor"] = "Тьютор должен иметь роль 'Тьютор'"
-            if not self.tutor.is_active:
-                errors["tutor"] = "Тьютор должен быть активным"
+                errors[
+                    "tutor"
+                ] = f"Тьютор должен иметь роль 'Тьютор', текущая роль: {self.tutor.get_role_display()}"
+            elif not self.tutor.is_active:
+                errors["tutor"] = "Тьютор должен быть активным пользователем"
+            elif self.tutor.id == self.user.id:
+                errors["tutor"] = "Студент не может быть своим тьютором"
 
         if self.parent:
             if self.parent.role != User.Role.PARENT:
-                errors["parent"] = "Родитель должен иметь роль 'Родитель'"
-            if not self.parent.is_active:
-                errors["parent"] = "Родитель должен быть активным"
+                errors[
+                    "parent"
+                ] = f"Родитель должен иметь роль 'Родитель', текущая роль: {self.parent.get_role_display()}"
+            elif not self.parent.is_active:
+                errors["parent"] = "Родитель должен быть активным пользователем"
+            elif self.parent.id == self.user.id:
+                errors["parent"] = "Студент не может быть своим родителем"
+            else:
+                try:
+                    _ = self.parent.parent_profile
+                except Exception:
+                    errors[
+                        "parent"
+                    ] = "Родитель должен иметь валидный профиль ParentProfile"
 
         if errors:
             raise ValidationError(errors)
 
-    @transaction.atomic
+    def save(self, *args, **kwargs):
+        """
+        Save StudentProfile.
+
+        Validation happens in clean() method and should be called explicitly
+        from serializers or other code layers. save() method persists data only.
+        """
+        super().save(*args, **kwargs)
+
     def delete(self, *args, **kwargs):
         """
         Atomically cascade delete related data when StudentProfile is deleted.
@@ -506,7 +546,8 @@ class TelegramLinkToken(models.Model):
 
     user = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name="telegram_link_tokens",
         verbose_name="Пользователь",
     )

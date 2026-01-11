@@ -1650,15 +1650,31 @@ def create_user_with_profile(request):
                 profile_data = ParentProfileSerializer(profile).data
 
     except IntegrityError as exc:
+        # FIX #1: Comprehensive IntegrityError handling with duplicate detection and logging
+        error_msg = str(exc).lower()
         logger.warning(
-            f"[create_user_with_profile] IntegrityError (race condition?) for email {email}: {exc}"
+            f"[create_user_with_profile] IntegrityError for email={email}, role={role}: {exc}",
+            extra={
+                "action": "user_creation_integrity_error",
+                "email": email,
+                "role": role,
+                "error_type": type(exc).__name__,
+            },
         )
-        if "email" in str(exc).lower() or "unique" in str(exc).lower():
+        if "email" in error_msg or "unique constraint" in error_msg:
+            logger.info(
+                f"[create_user_with_profile] Duplicate email registration attempt: {email}",
+                extra={"action": "duplicate_email_attempt", "email": email},
+            )
             return Response(
-                {"detail": "Email уже зарегистрирован"},
+                {
+                    "success": False,
+                    "error": "Email уже зарегистрирован в системе",
+                    "detail": "Пользователь с таким email уже существует",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if "username" in str(exc).lower():
+        if "username" in error_msg:
             # Retry с новым username если произошла race condition
             try:
                 with transaction.atomic():
@@ -1685,18 +1701,24 @@ def create_user_with_profile(request):
                 logger.error(
                     f"[create_user_with_profile] Retry failed: {str(retry_exc)}",
                     exc_info=True,
+                    extra={"action": "username_retry_failed"},
                 )
                 return Response(
-                    {"detail": "Internal server error"},
+                    {"success": False, "error": "Internal server error"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
         else:
             logger.error(
                 f"[create_user_with_profile] Unexpected IntegrityError: {str(exc)}",
                 exc_info=True,
+                extra={
+                    "action": "unexpected_integrity_error",
+                    "email": email,
+                    "error_message": str(exc),
+                },
             )
             return Response(
-                {"detail": "Internal server error"},
+                {"success": False, "error": "Internal server error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
     except Exception as exc:
@@ -2890,6 +2912,39 @@ class UserDetailView(APIView):
                 user.is_active = False
                 user.save(update_fields=["is_active"])
                 logger.info(f"[delete_user] Soft deleted user {user.id} ({user.email})")
+
+                # FIX #6: When student is deactivated, cancel their active invoices
+                if user.role == User.Role.STUDENT:
+                    try:
+                        from invoices.models import Invoice
+                        from accounts.models import StudentProfile
+
+                        student_profile = StudentProfile.objects.get(user=user)
+                        invoices = Invoice.objects.filter(
+                            student=user,
+                            status__in=['pending', 'issued', 'partially_paid']
+                        )
+
+                        if invoices.exists():
+                            updated_count = invoices.update(status='cancelled')
+                            invoice_ids = list(invoices.values_list('id', flat=True))
+
+                            logger.info(
+                                f"[delete_user] Cancelled {updated_count} invoices for deactivated student {user.id}: "
+                                f"invoice_ids={invoice_ids}",
+                                extra={
+                                    "action": "student_deactivation_invoice_cancel",
+                                    "student_id": user.id,
+                                    "invoice_ids": invoice_ids,
+                                    "cancelled_count": updated_count,
+                                },
+                            )
+                    except Exception as e:
+                        logger.error(
+                            f"[delete_user] Error updating invoices for deactivated student {user.id}: {e}",
+                            exc_info=True,
+                        )
+                        # Don't fail student deactivation if invoice update fails
             else:
                 user_id_deleted = user.id
                 user_email = user.email

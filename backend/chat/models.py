@@ -2,6 +2,30 @@ from django.conf import settings
 from django.db import models
 
 
+class ChatBlockedUser(models.Model):
+    blocker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="blocked_users",
+    )
+    blocked_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="blocked_by_users",
+    )
+    blocked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("blocker", "blocked_user")]
+        indexes = [
+            models.Index(fields=["blocker"], name="idx_chat_blocked_user_blocker"),
+            models.Index(fields=["blocked_user"], name="idx_chat_blocked_user_blocked"),
+        ]
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked_user}"
+
+
 class ChatRoom(models.Model):
     CHAT_TYPE_CHOICES = [
         ("direct", "Личный чат"),
@@ -133,6 +157,7 @@ class Message(models.Model):
             models.Index(
                 fields=["room", "is_deleted"], name="idx_message_room_deleted"
             ),
+            models.Index(fields=["room", "sender"], name="idx_message_room_sender"),
         ]
 
     def __str__(self):

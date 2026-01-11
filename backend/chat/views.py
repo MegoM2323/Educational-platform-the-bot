@@ -212,18 +212,18 @@ class MessageListCreateView(APIView):
                 except (ValueError, TypeError):
                     raise ValidationError({"before_id": "Must be an integer"})
 
-            messages = ChatService.get_chat_messages(
-                chat, limit=limit, before_id=before_id
-            )
-
-            # Отсортировать по created_at (старые первыми)
-            messages = list(reversed(messages))
+            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
 
             serializer = MessageSerializer(messages, many=True)
             return Response(
                 {
                     "count": chat.messages.filter(is_deleted=False).count(),
                     "results": serializer.data,
+                    "pagination": {
+                        "limit": limit,
+                        "before_id": before_id,
+                        "has_more": len(messages) == limit,
+                    },
                 }
             )
         finally:
@@ -254,9 +254,7 @@ class MessageListCreateView(APIView):
         validated_content = serializer.validated_data.get("content", "").strip()
 
         # Создать сообщение с уже валидированным content
-        message = ChatService.create_message(
-            user, chat, validated_content, message_type="text"
-        )
+        message = ChatService.create_message(user, chat, validated_content, message_type="text")
 
         logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} created by user {user.id} in chat {chat.id}")
@@ -403,28 +401,25 @@ class ContactsListView(APIView):
 
             if not contacts_dict:
                 logger = logging.getLogger("chat")
-                logger.info(
-                    f"User {user.id} requested contacts list - found 0 available"
-                )
+                logger.info(f"User {user.id} requested contacts list - found 0 available")
                 return Response({"count": 0, "results": []})
 
             accessible_ids = contacts_dict.keys()
-            accessible_users = User.objects.filter(id__in=accessible_ids).values(
-                "id", "first_name", "last_name", "username", "role"
+            users_by_id = User.objects.filter(id__in=accessible_ids).in_bulk(
+                id_list=accessible_ids, field_name="id"
             )
 
             contacts = []
-            for contact in accessible_users:
+            for user_id, user_obj in users_by_id.items():
                 full_name = (
-                    f"{contact['first_name']} {contact['last_name']}".strip()
-                    or contact["username"]
+                    f"{user_obj.first_name} {user_obj.last_name}".strip() or user_obj.username
                 )
-                chat_info = contacts_dict[contact["id"]]
+                chat_info = contacts_dict[user_id]
 
                 contact_data = {
-                    "id": contact["id"],
+                    "id": user_id,
                     "full_name": full_name,
-                    "role": contact.get("role", "unknown"),
+                    "role": getattr(user_obj, "role", "unknown"),
                     "has_existing_chat": chat_info["has_chat"],
                     "chat_id": chat_info["chat_id"],
                 }
@@ -433,9 +428,7 @@ class ContactsListView(APIView):
             contacts.sort(key=lambda x: x["full_name"])
 
             logger = logging.getLogger("chat")
-            logger.info(
-                f"User {user.id} requested contacts list - found {len(contacts)} available"
-            )
+            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
 
             return Response({"count": len(contacts), "results": contacts})
         finally:

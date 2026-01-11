@@ -607,3 +607,133 @@ def cleanup_old_sms_queue(days_old: int = 30):
             'error': str(exc),
             'timestamp': timezone.now().isoformat(),
         }
+
+
+@shared_task(
+    bind=True,
+    max_retries=3,
+    default_retry_delay=60,
+    name='notifications.tasks.notify_student_tutor_assignment'
+)
+def notify_student_tutor_assignment(self, student_id: int, tutor_id: int):
+    """
+    Отправить уведомление студенту о назначении нового тьютора.
+
+    Асинхронная задача которая:
+    - Проверяет notification preferences студента
+    - Создает Notification объект
+    - Отправляет сообщение (если enabled в preferences)
+
+    Args:
+        student_id: ID пользователя студента
+        tutor_id: ID пользователя тьютора
+
+    Returns:
+        Dict с результатом отправки
+    """
+    from django.contrib.auth import get_user_model
+    from .models import Notification, NotificationSettings
+
+    User = get_user_model()
+
+    try:
+        student = User.objects.get(id=student_id, role='student')
+        tutor = User.objects.get(id=tutor_id, role='tutor')
+    except User.DoesNotExist as e:
+        logger.error(f"User not found for tutor notification: {e}")
+        return {'success': False, 'error': 'User not found'}
+
+    try:
+        # Check notification preferences
+        settings, _ = NotificationSettings.objects.get_or_create(user=student)
+        if not settings.email_notifications_enabled:
+            logger.debug(f"Email notifications disabled for student {student_id}")
+            return {'success': True, 'skipped': True, 'reason': 'notifications_disabled'}
+
+        # Create notification
+        tutor_name = tutor.get_full_name() or tutor.email
+        message = f"Вам назначен новый тьютор: {tutor_name}"
+
+        notification = Notification.objects.create(
+            user=student,
+            type=Notification.Type.ASSIGNMENT,
+            title="Назначен новый тьютор",
+            message=message,
+            related_user=tutor,
+        )
+
+        logger.info(f"Created notification {notification.id} for student {student_id} about tutor {tutor_id}")
+        return {'success': True, 'notification_id': notification.id}
+
+    except NotificationSettings.DoesNotExist:
+        logger.warning(f"NotificationSettings not found for student {student_id}")
+        return {'success': False, 'error': 'Settings not found'}
+    except Exception as e:
+        logger.error(f"Error notifying student {student_id} about tutor assignment: {e}", exc_info=True)
+        # Retry with exponential backoff
+        raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries))
+
+
+@shared_task(
+    bind=True,
+    max_retries=3,
+    default_retry_delay=60,
+    name='notifications.tasks.notify_parent_student_assignment'
+)
+def notify_parent_student_assignment(self, parent_id: int, student_id: int):
+    """
+    Отправить уведомление родителю о назначении нового студента.
+
+    Асинхронная задача которая:
+    - Проверяет notification preferences родителя
+    - Создает Notification объект
+    - Отправляет сообщение (если enabled в preferences)
+
+    Args:
+        parent_id: ID пользователя родителя
+        student_id: ID пользователя студента
+
+    Returns:
+        Dict с результатом отправки
+    """
+    from django.contrib.auth import get_user_model
+    from .models import Notification, NotificationSettings
+
+    User = get_user_model()
+
+    try:
+        parent = User.objects.get(id=parent_id, role='parent')
+        student = User.objects.get(id=student_id, role='student')
+    except User.DoesNotExist as e:
+        logger.error(f"User not found for parent notification: {e}")
+        return {'success': False, 'error': 'User not found'}
+
+    try:
+        # Check notification preferences
+        settings, _ = NotificationSettings.objects.get_or_create(user=parent)
+        if not settings.email_notifications_enabled:
+            logger.debug(f"Email notifications disabled for parent {parent_id}")
+            return {'success': True, 'skipped': True, 'reason': 'notifications_disabled'}
+
+        # Create notification
+        student_name = student.get_full_name() or student.email
+        message = f"Вам назначен новый студент: {student_name}"
+
+        notification = Notification.objects.create(
+            user=parent,
+            type=Notification.Type.ASSIGNMENT,
+            title="Назначен новый студент",
+            message=message,
+            related_user=student,
+        )
+
+        logger.info(f"Created notification {notification.id} for parent {parent_id} about student {student_id}")
+        return {'success': True, 'notification_id': notification.id}
+
+    except NotificationSettings.DoesNotExist:
+        logger.warning(f"NotificationSettings not found for parent {parent_id}")
+        return {'success': False, 'error': 'Settings not found'}
+    except Exception as e:
+        logger.error(f"Error notifying parent {parent_id} about student assignment: {e}", exc_info=True)
+        # Retry with exponential backoff
+        raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries))

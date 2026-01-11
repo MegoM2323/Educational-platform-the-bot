@@ -2,6 +2,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from django.core.cache import cache
+from django.db.models import Q
 
 if TYPE_CHECKING:
     from accounts.models import User
@@ -29,6 +30,19 @@ def _get_permission_cache_key(user1_id: int, user2_id: int) -> str:
     """
     sorted_ids = tuple(sorted([user1_id, user2_id]))
     return f"chat_permission:{sorted_ids[0]}:{sorted_ids[1]}"
+
+
+def _is_user_blocked(user1: "User", user2: "User") -> bool:
+    """
+    Check if either user has blocked the other (bidirectional).
+
+    Returns True if user1 blocked user2 OR user2 blocked user1.
+    """
+    from chat.models import ChatBlockedUser
+
+    return ChatBlockedUser.objects.filter(
+        Q(blocker=user1, blocked_user=user2) | Q(blocker=user2, blocked_user=user1)
+    ).exists()
 
 
 def invalidate_permission_cache(user1_id: int, user2_id: int) -> None:
@@ -106,7 +120,10 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
         # Deactivated users must be denied immediately, regardless of their role
         if not user1.is_active or not user2.is_active:
             result = False
-        # Both users are active - safe to proceed with role checks
+        # SECURITY: Check blocking BEFORE role checks to prevent blocked user communication
+        elif _is_user_blocked(user1, user2):
+            result = False
+        # Both users are active and not blocked - safe to proceed with role checks
         elif user1.role == "admin" or user2.role == "admin":
             result = True
         else:

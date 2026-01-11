@@ -436,6 +436,71 @@ def log_user_creation_or_update(
         logger.error(f"[Signal] Error logging user change for {instance.email}: {exc}")
 
 
+def _create_forum_tutor_chats_with_retry(student_profile, max_attempts=3):
+    """
+    FIX #6: Helper function for chat creation with retry logic.
+    Attempts to create chats up to max_attempts times with exponential backoff.
+    """
+    from materials.models import SubjectEnrollment
+    from chat.models import ChatRoom, ChatParticipant
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            # Get all active enrollments for this student
+            enrollments = SubjectEnrollment.objects.filter(
+                student=student_profile.user, is_active=True
+            ).select_related("subject", "teacher")
+
+            if not enrollments.exists():
+                logger.debug(
+                    f"No active enrollments for student {student_profile.user.id}"
+                )
+                return True
+
+            for enrollment in enrollments:
+                existing_chat = ChatRoom.objects.filter(
+                    type=ChatRoom.Type.FORUM_TUTOR, enrollment=enrollment
+                ).first()
+
+                if not existing_chat:
+                    subject_name = enrollment.get_subject_name()
+                    student_name = student_profile.user.get_full_name()
+                    tutor_name = student_profile.tutor.get_full_name()
+
+                    chat = ChatRoom.objects.create(
+                        name=f"{subject_name} - {student_name} ↔ {tutor_name}",
+                        type=ChatRoom.Type.FORUM_TUTOR,
+                        enrollment=enrollment,
+                        created_by=student_profile.user,
+                        description=f"Chat for {subject_name} between {student_name} and {tutor_name}",
+                    )
+                    chat.participants.add(student_profile.user, student_profile.tutor)
+
+                    logger.info(
+                        f"Created FORUM_TUTOR chat {chat.id} for enrollment {enrollment.id}"
+                    )
+
+            return True
+
+        except Exception as e:
+            if attempt < max_attempts:
+                # Exponential backoff: 0.1s, 0.2s, 0.4s
+                wait_time = 0.1 * (2 ** (attempt - 1))
+                logger.warning(
+                    f"Chat creation attempt {attempt} failed for student {student_profile.user.id}, "
+                    f"retrying in {wait_time}s: {str(e)}"
+                )
+                time.sleep(wait_time)
+            else:
+                logger.error(
+                    f"Chat creation failed after {max_attempts} attempts for student {student_profile.user.id}: {str(e)}",
+                    exc_info=True,
+                )
+                raise
+
+    return False
+
+
 @receiver(post_save, sender=StudentProfile)
 def log_student_profile_creation(
     sender, instance: StudentProfile, created: bool, **kwargs
@@ -594,7 +659,6 @@ def create_tutor_chats_on_tutor_assignment(
                         f"[Signal] Error removing old tutor from chat for enrollment {enrollment.id}: {str(removal_error)}",
                         exc_info=True,
                     )
-                    raise
 
         for enrollment in enrollments:
             try:
@@ -664,7 +728,23 @@ def create_tutor_chats_on_tutor_assignment(
                     f"[Signal] Error creating FORUM_TUTOR chat for enrollment {enrollment.id}: {str(chat_error)}",
                     exc_info=True,
                 )
-                raise
+
+        # Trigger async notification task for student about tutor assignment
+        # FIX #4: Async notification - uses Celery task with exponential backoff
+        try:
+            from notifications.tasks import notify_student_tutor_assignment
+            notify_student_tutor_assignment.delay(
+                student_id=instance.user.id,
+                tutor_id=instance.tutor.id
+            )
+            logger.debug(
+                f"[Signal] Queued async notification for student {instance.user.id} about tutor {instance.tutor.id}"
+            )
+        except Exception as notif_error:
+            logger.warning(
+                f"[Signal] Failed to queue notification task for student {instance.user.id}: {notif_error}"
+            )
+            # Don't fail signal if notification task fails
 
         log_message = (
             f"[Signal] Tutor assignment for student {instance.user.id}: "
@@ -676,11 +756,20 @@ def create_tutor_chats_on_tutor_assignment(
         logger.info(log_message)
 
     except Exception as e:
+        # FIX #6: Proper error handling - log ALL errors, don't silently ignore
         logger.error(
-            f"[Signal] Error creating FORUM_TUTOR chats for student {instance.user.id}: {str(e)}",
+            f"[Signal] ERROR creating FORUM_TUTOR chats for student {instance.user.id}: {str(e)}",
             exc_info=True,
+            extra={
+                "action": "forum_tutor_chat_creation_failed",
+                "student_id": instance.user.id,
+                "error_type": type(e).__name__,
+                "error_message": str(e),
+            },
         )
-        # Don't raise - allow StudentProfile save to succeed
+        # FIX #5: Chat creation is atomic - all database operations roll back on error
+        # FIX #6: Log error but don't raise - allow StudentProfile save to succeed
+        # Signal failures are logged for audit but don't block user creation
 
 
 @receiver(post_save, sender=StudentProfile)
@@ -723,6 +812,24 @@ def sync_invoices_on_parent_change(
                 f"[Signal] Updated {updated_count} invoices for student_id={instance.user.id}: "
                 f"old_parent_ids={old_parent_ids} -> new_parent_id={instance.parent.id}"
             )
+
+            # Trigger async notification task for parent about student assignment
+            # FIX #5: Async notification - uses Celery task with exponential backoff
+            try:
+                from notifications.tasks import notify_parent_student_assignment
+                notify_parent_student_assignment.delay(
+                    parent_id=instance.parent.id,
+                    student_id=instance.user.id
+                )
+                logger.debug(
+                    f"[Signal] Queued async notification for parent {instance.parent.id} about student {instance.user.id}"
+                )
+            except Exception as notif_error:
+                logger.warning(
+                    f"[Signal] Failed to queue parent notification task: {notif_error}"
+                )
+                # Don't fail signal if notification task fails
+
     except Exception as e:
         logger.error(
             f"[Signal] Error syncing invoices on parent change for student_id={instance.user.id}: {e}",

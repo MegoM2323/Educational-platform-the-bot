@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -7,6 +8,7 @@ from chat.models import ChatRoom, Message
 from chat.services.chat_service import ChatService
 from chat.signals import register_consumer, unregister_consumer
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 User = get_user_model()
 logger = logging.getLogger("chat.websocket")
@@ -30,6 +32,78 @@ class ChatConsumer(AsyncWebsocketConsumer):
         super().__init__(*args, **kwargs)
         self._disconnected = False
         self._access_checked = False
+        self._heartbeat_task = None
+        self._heartbeat_failures = 0
+
+    async def _send_heartbeat(self):
+        """Периодический ping для detection stale connections"""
+        failures = 0
+        while not self._disconnected:
+            try:
+                await asyncio.sleep(30)
+                if self._disconnected:
+                    break
+                await self.send_json(
+                    {
+                        "type": "heartbeat",
+                        "timestamp": timezone.now().isoformat(),
+                    }
+                )
+                failures = 0
+            except asyncio.CancelledError:
+                logger.debug(
+                    f"Heartbeat task cancelled for user {self.user.id if hasattr(self, 'user') else 'unknown'}"
+                )
+                break
+            except Exception as e:
+                failures += 1
+                self._heartbeat_failures = failures
+                if failures >= 3:
+                    logger.warning(
+                        f"Heartbeat failed {failures} times for user {self.user.id if hasattr(self, 'user') else 'unknown'}, "
+                        f"closing connection"
+                    )
+                    try:
+                        await self.close()
+                    except Exception as close_error:
+                        logger.warning(
+                            f"Error closing connection after heartbeat failure: {close_error}"
+                        )
+                    break
+                logger.warning(
+                    f"Heartbeat failed (attempt {failures}/3) for user {self.user.id if hasattr(self, 'user') else 'unknown'}: {e}"
+                )
+
+    async def _broadcast_error_handler(
+        self, error: Exception, broadcast_type: str, context: dict
+    ):
+        """Handle and log channel layer broadcast errors with full context.
+
+        Args:
+            error: Exception from group_send()
+            broadcast_type: Type of broadcast (e.g., "chat_message", "user_joined")
+            context: Dict with structured data (room_id, user_id, message_id, etc)
+        """
+        logger.error(
+            f"Failed to broadcast {broadcast_type} to group {self.room_group_name}",
+            extra={
+                "broadcast_type": broadcast_type,
+                "error_type": type(error).__name__,
+                **context,
+            },
+            exc_info=True,
+        )
+
+        try:
+            await self.send_json(
+                {
+                    "type": "error",
+                    "message": "Failed to deliver message",
+                    "error_code": "DELIVERY_FAILED",
+                }
+            )
+        except Exception as send_error:
+            logger.warning(f"Failed to send error notification to client: {send_error}")
 
     async def connect(self):
         """
@@ -69,6 +143,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
 
+        self._heartbeat_task = asyncio.create_task(self._send_heartbeat())
+
         logger.info(f"User {self.user.id} connected to chat {self.room_id}")
 
         try:
@@ -81,13 +157,29 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to send user_joined notification: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "user_joined",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                },
+            )
 
     async def disconnect(self, close_code):
         """Отключение от WebSocket"""
         if self._disconnected:
             return
         self._disconnected = True
+
+        if self._heartbeat_task and not self._heartbeat_task.done():
+            self._heartbeat_task.cancel()
+            try:
+                await self._heartbeat_task
+            except asyncio.CancelledError:
+                pass
+            except Exception as e:
+                logger.warning(f"Error cancelling heartbeat task: {e}")
 
         unregister_consumer(self)
 
@@ -103,7 +195,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
                             },
                         )
                 except Exception as e:
-                    logger.warning(f"Failed to send user_left message: {e}")
+                    await self._broadcast_error_handler(
+                        e,
+                        "user_left",
+                        {
+                            "room_id": self.room_id,
+                            "user_id": self.user.id,
+                        },
+                    )
                 finally:
                     await self.channel_layer.group_discard(
                         self.room_group_name, self.channel_name
@@ -211,7 +310,25 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to broadcast message: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "chat_message",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                    "message_id": message["id"],
+                },
+            )
+
+        await self.send(
+            text_data=json.dumps(
+                {
+                    "type": "message_delivered",
+                    "message_id": message["id"],
+                    "delivered_at": message["created_at"],
+                }
+            )
+        )
 
     async def _handle_message_delete(self, data):
         """Обработка удаления сообщения (soft delete)"""
@@ -236,7 +353,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to broadcast message deletion: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "message_deleted",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                    "message_id": message_id,
+                },
+            )
 
     async def _handle_message_edit(self, data):
         """Обработка редактирования сообщения"""
@@ -272,7 +397,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to broadcast message edit: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "message_edited",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                    "message_id": message_id,
+                    "content_length": len(content),
+                },
+            )
 
     async def _handle_typing(self, data):
         """Обработка индикатора печати"""
@@ -289,7 +423,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to broadcast typing indicator: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "user_typing",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                    "is_typing": is_typing,
+                },
+            )
 
     async def _handle_read(self):
         """Обработка отметить как прочитанное"""
@@ -304,7 +446,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to broadcast read status: {e}")
+            await self._broadcast_error_handler(
+                e,
+                "messages_read",
+                {
+                    "room_id": self.room_id,
+                    "user_id": self.user.id,
+                },
+            )
 
     async def chat_message(self, event):
         """Broadcast нового сообщения"""

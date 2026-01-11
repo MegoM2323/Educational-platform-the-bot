@@ -398,26 +398,25 @@ class TestNullHandlingEdgeCases(TestCase):
         assert "tutor" in exc_info.value.error_dict
 
     def test_parent_changes_role_after_assignment(self):
-        """Student profile with parent that changes role"""
+        """Student profile with parent that changes role - parent FK should be cleared"""
         student = UserFactory(role=User.Role.STUDENT)
         parent = UserFactory(role=User.Role.PARENT, is_active=True)
         ParentProfile.objects.get_or_create(user=parent)
 
         # Create profile with parent
         profile = StudentProfile.objects.create(user=student, parent=parent)
+        assert profile.parent_id == parent.id
 
         # Parent changes role (admin-only operation)
         parent.role = User.Role.TEACHER
         parent.save(_admin_override=True)
 
-        # Profile still references ex-parent
+        # Profile should have parent FK cleared when parent changes role
         profile.refresh_from_db()
-        assert profile.parent.role == User.Role.TEACHER
+        assert profile.parent is None, "StudentProfile.parent should be NULL when parent changes role"
 
-        # clean() should fail when we validate
-        with pytest.raises(ValidationError) as exc_info:
-            profile.full_clean()
-        assert "parent" in exc_info.value.error_dict
+        # clean() should pass when parent is NULL
+        profile.full_clean()  # Should not raise ValidationError
 
     def test_parent_profile_deleted_but_referenced(self):
         """Student profile references parent whose ParentProfile was deleted"""

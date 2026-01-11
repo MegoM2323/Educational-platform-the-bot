@@ -44,9 +44,7 @@ class User(AbstractUser):
         verbose_name="Телефон",
     )
 
-    avatar = models.ImageField(
-        upload_to="avatars/", blank=True, null=True, verbose_name="Аватар"
-    )
+    avatar = models.ImageField(upload_to="avatars/", blank=True, null=True, verbose_name="Аватар")
 
     is_verified = models.BooleanField(default=False, verbose_name="Подтвержден")
 
@@ -78,6 +76,7 @@ class User(AbstractUser):
         Validate user data integrity:
         - created_by_tutor: must have TUTOR role, be active, and not reference self
         - password: active users (is_active=True) must have a password set (not NULL/empty)
+        - avatar: size must not exceed 10MB
 
         IMPORTANT: This method is NOT automatically called on save().
         Callers MUST explicitly call full_clean() or clean() before save()
@@ -89,6 +88,13 @@ class User(AbstractUser):
         """
         errors = {}
 
+        # FIX #6: Avatar size validation (max 10MB)
+        MAX_AVATAR_SIZE = 10 * 1024 * 1024  # 10MB
+        if self.avatar:
+            if self.avatar.size > MAX_AVATAR_SIZE:
+                max_size_mb = MAX_AVATAR_SIZE / (1024 * 1024)
+                errors["avatar"] = f"Avatar size exceeds maximum limit of {int(max_size_mb)}MB"
+
         if self.created_by_tutor:
             if self.created_by_tutor.role != User.Role.TUTOR:
                 errors["created_by_tutor"] = "created_by_tutor must have TUTOR role"
@@ -99,6 +105,16 @@ class User(AbstractUser):
 
         if self.is_active and not self.password:
             errors["password"] = "Active users must have a password set"
+
+        # FIX #4: Prevent orphaned PARENT state - User.role=PARENT must have ParentProfile
+        if self.role == self.Role.PARENT and self.id:  # Only check existing users
+            try:
+                _ = ParentProfile.objects.get(user=self)
+            except ParentProfile.DoesNotExist:
+                errors["role"] = f"User with role PARENT must have a ParentProfile"
+                logger.warning(
+                    f"[Orphaned State] Attempted to set role=PARENT without ParentProfile: user_id={self.id}, email={self.email}"
+                )
 
         if errors:
             raise ValidationError(errors)
@@ -147,9 +163,7 @@ class User(AbstractUser):
                 self.is_superuser = True
         else:
             if self.is_staff or self.is_superuser:
-                logger.info(
-                    f"User {self.username}: role={self.role}, clearing staff flags"
-                )
+                logger.info(f"User {self.username}: role={self.role}, clearing staff flags")
                 self.is_staff = False
                 self.is_superuser = False
 
@@ -170,11 +184,51 @@ class User(AbstractUser):
 
         Sets a flag to prevent cascade delete signal from deleting the User
         when deleting the old profile during role change.
+
+        Special handling for TUTOR role change:
+        - When tutor changes role from TUTOR, delete all StudentProfiles where tutor=self
+        - This cascades delete all enrollments/lessons/chats via StudentProfile.delete()
+        - Logs all deletions for audit trail
         """
         self._in_role_change = True
 
         try:
             with transaction.atomic():
+                # Handle TUTOR role change: delete all tutored students
+                if old_role == self.Role.TUTOR:
+                    tutored_students = StudentProfile.objects.filter(tutor=self)
+                    tutor_student_count = tutored_students.count()
+
+                    if tutor_student_count > 0:
+                        student_ids = list(tutored_students.values_list("user_id", flat=True))
+                        student_emails = list(
+                            tutored_students.values_list("user__email", flat=True)
+                        )
+
+                        # Delete all tutored student profiles (cascades to enrollments/lessons/chats)
+                        tutored_students.delete()
+
+                        logger.info(
+                            f"[Role Change] Deleted {tutor_student_count} student profiles when tutor {self.id} "
+                            f"({self.email}) changed role from TUTOR. Student IDs: {student_ids}, Emails: {student_emails}"
+                        )
+
+                # Handle PARENT role change: clear parent relationship in all student profiles
+                if old_role == self.Role.PARENT:
+                    student_profiles = StudentProfile.objects.filter(parent=self)
+                    student_count = student_profiles.count()
+
+                    if student_count > 0:
+                        student_ids = list(student_profiles.values_list("user_id", flat=True))
+                        # Set parent to NULL but keep student profiles
+                        student_profiles.update(parent=None)
+
+                        logger.info(
+                            f"[Role Change] Cleared parent relationship for {student_count} students when parent {self.id} "
+                            f"({self.email}) changed role from PARENT. Student IDs: {student_ids}"
+                        )
+
+                # Archive and delete old role profile
                 if old_role == self.Role.STUDENT and hasattr(self, "student_profile"):
                     self._archive_profile_data(self.student_profile, old_role)
                     self.student_profile.delete()
@@ -188,6 +242,7 @@ class User(AbstractUser):
                     self._archive_profile_data(self.parent_profile, old_role)
                     self.parent_profile.delete()
 
+                # Create new role profile
                 if new_role == self.Role.STUDENT:
                     StudentProfile.objects.get_or_create(user=self)
                 elif new_role == self.Role.TEACHER:
@@ -250,14 +305,14 @@ class StudentProfile(models.Model):
 
     GRADE_CHOICES = [(i, str(i)) for i in range(1, 13)]
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="student_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="student_profile")
 
+    # FIX #7: Grade field with range validation (1-12)
     grade = models.IntegerField(
         choices=GRADE_CHOICES,
         blank=True,
         null=True,
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
         verbose_name="Класс",
         help_text="Student grade (1-12)",
     )
@@ -359,9 +414,7 @@ class StudentProfile(models.Model):
                 try:
                     _ = self.parent.parent_profile
                 except Exception:
-                    errors[
-                        "parent"
-                    ] = "Родитель должен иметь валидный профиль ParentProfile"
+                    errors["parent"] = "Родитель должен иметь валидный профиль ParentProfile"
 
         if errors:
             raise ValidationError(errors)
@@ -399,13 +452,9 @@ class TeacherProfile(models.Model):
     Профиль преподавателя
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="teacher_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="teacher_profile")
 
-    subject = models.CharField(
-        max_length=100, blank=True, default="", verbose_name="Предмет"
-    )
+    subject = models.CharField(max_length=100, blank=True, default="", verbose_name="Предмет")
 
     experience_years = models.PositiveIntegerField(
         default=0,
@@ -435,9 +484,7 @@ class TutorProfile(models.Model):
     Профиль тьютора
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="tutor_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="tutor_profile")
 
     specialization = models.CharField(
         max_length=200, blank=True, default="", verbose_name="Специализация"
@@ -471,9 +518,7 @@ class ParentProfile(models.Model):
     Профиль родителя
     """
 
-    user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="parent_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="parent_profile")
 
     telegram = models.CharField(
         max_length=100, blank=True, verbose_name="Telegram (например: @username)"
@@ -495,9 +540,7 @@ class ParentProfile(models.Model):
         Получить детей родителя через обратную связь StudentProfile.parent
         """
         try:
-            return User.objects.filter(
-                student_profile__parent=self.user, role=User.Role.STUDENT
-            )
+            return User.objects.filter(student_profile__parent=self.user, role=User.Role.STUDENT)
         except Exception:
             return User.objects.none()
 
@@ -551,9 +594,7 @@ class TelegramLinkToken(models.Model):
         related_name="telegram_link_tokens",
         verbose_name="Пользователь",
     )
-    token = models.CharField(
-        max_length=256, unique=True, db_index=True, verbose_name="Токен"
-    )
+    token = models.CharField(max_length=256, unique=True, db_index=True, verbose_name="Токен")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
     expires_at = models.DateTimeField(verbose_name="Истекает")
     is_used = models.BooleanField(default=False, verbose_name="Использован")

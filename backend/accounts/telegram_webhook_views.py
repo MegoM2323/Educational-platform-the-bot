@@ -119,9 +119,7 @@ class TelegramWebhookView(View):
             }
             message = error_messages.get(error, f"Ошибка привязки: {error}")
             self._send_message(chat_id, message)
-            logger.warning(
-                f"[TelegramWebhook] Link failed for telegram_id={telegram_id}: {error}"
-            )
+            logger.warning(f"[TelegramWebhook] Link failed for telegram_id={telegram_id}: {error}")
 
     def _send_message(self, chat_id: int, text: str) -> bool:
         """Отправляет сообщение через Telegram API"""
@@ -133,14 +131,49 @@ class TelegramWebhookView(View):
             return False
 
         url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-        try:
-            response = requests.post(
-                url,
-                json={"chat_id": chat_id, "text": text},
-                timeout=10,
-            )
-            response.raise_for_status()
-            return True
-        except requests.RequestException as e:
-            logger.error(f"[TelegramWebhook] Failed to send message: {e}")
-            return False
+
+        # FIX #9: Timeout handling with exponential backoff retry
+        import time
+
+        max_retries = 3
+        timeout_seconds = 5
+
+        for attempt in range(max_retries):
+            try:
+                response = requests.post(
+                    url,
+                    json={"chat_id": chat_id, "text": text},
+                    timeout=timeout_seconds,
+                )
+                response.raise_for_status()
+                if attempt > 0:
+                    logger.info(
+                        f"[TelegramWebhook] Message sent successfully on retry {attempt}: chat_id={chat_id}"
+                    )
+                return True
+            except requests.exceptions.Timeout as e:
+                if attempt < max_retries - 1:
+                    # Exponential backoff: 1s, 2s, 4s
+                    backoff_seconds = 2**attempt
+                    logger.warning(
+                        f"[TelegramWebhook] Timeout on attempt {attempt + 1}/{max_retries}: {e}, "
+                        f"retrying in {backoff_seconds}s"
+                    )
+                    time.sleep(backoff_seconds)
+                else:
+                    logger.error(
+                        f"[TelegramWebhook] Failed to send message after {max_retries} attempts "
+                        f"(timeout): chat_id={chat_id}, error={e}"
+                    )
+                    return False
+            except requests.RequestException as e:
+                logger.error(
+                    f"[TelegramWebhook] Failed to send message on attempt {attempt + 1}: "
+                    f"chat_id={chat_id}, error={e}"
+                )
+                if attempt == max_retries - 1:
+                    return False
+                # Don't retry on non-timeout errors, fail immediately
+                return False
+
+        return False

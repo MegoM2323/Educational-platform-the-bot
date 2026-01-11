@@ -153,9 +153,7 @@ class ChatAPITestCase(TestCase):
         chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
-        response = self.client.post(
-            f"/api/chat/{chat.id}/send_message/", {"content": "Hello"}
-        )
+        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": "Hello"})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_send_message_empty_content(self):
@@ -165,9 +163,7 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.post(
-            f"/api/chat/{chat.id}/send_message/", {"content": ""}
-        )
+        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": ""})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("content", response.data)
 
@@ -180,9 +176,7 @@ class ChatAPITestCase(TestCase):
 
         long_content = "a" * 10001
 
-        response = self.client.post(
-            f"/api/chat/{chat.id}/send_message/", {"content": long_content}
-        )
+        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": long_content})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_send_message_success(self):
@@ -206,9 +200,7 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.post(
-            f"/api/chat/{chat.id}/send_message/", {"content": "Hack"}
-        )
+        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": "Hack"})
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_get_messages(self):
@@ -337,6 +329,67 @@ class ChatAPITestCase(TestCase):
         """GET /api/chat/contacts/ требует аутентификации"""
         response = self.client.get("/api/chat/contacts/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_get_messages_pagination_metadata(self):
+        """GET /api/chat/<id>/messages/ включает pagination metadata"""
+        chat = ChatRoom.objects.create(created_by=self.admin)
+        ChatParticipant.objects.create(room=chat, user=self.student)
+
+        msg1 = ChatService.create_message(self.student, chat, "Message 1", "text")
+        msg2 = ChatService.create_message(self.student, chat, "Message 2", "text")
+
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get(f"/api/chat/{chat.id}/messages/?limit=10")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Проверить наличие pagination metadata
+        self.assertIn("pagination", response.data)
+        pagination = response.data["pagination"]
+        self.assertIn("limit", pagination)
+        self.assertIn("before_id", pagination)
+        self.assertIn("has_more", pagination)
+
+        # Проверить значения
+        self.assertEqual(pagination["limit"], 10)
+        self.assertIsNone(pagination["before_id"])
+        self.assertFalse(pagination["has_more"])  # Только 2 сообщения, limit=10
+
+    def test_get_messages_pagination_has_more(self):
+        """GET /api/chat/<id>/messages/?limit=1 has_more=True когда есть ещё"""
+        chat = ChatRoom.objects.create(created_by=self.admin)
+        ChatParticipant.objects.create(room=chat, user=self.student)
+
+        ChatService.create_message(self.student, chat, "Message 1", "text")
+        ChatService.create_message(self.student, chat, "Message 2", "text")
+        ChatService.create_message(self.student, chat, "Message 3", "text")
+
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get(f"/api/chat/{chat.id}/messages/?limit=1")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # has_more должен быть True, потому что есть ещё 2 сообщения
+        self.assertTrue(response.data["pagination"]["has_more"])
+        self.assertEqual(len(response.data["results"]), 1)
+
+    def test_get_messages_pagination_limit_preserved(self):
+        """GET /api/chat/<id>/messages/?limit=5 сохраняет лимит в metadata"""
+        chat = ChatRoom.objects.create(created_by=self.admin)
+        ChatParticipant.objects.create(room=chat, user=self.student)
+
+        for i in range(10):
+            ChatService.create_message(self.student, chat, f"Message {i}", "text")
+
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get(f"/api/chat/{chat.id}/messages/?limit=5")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Проверить что limit сохранён в metadata
+        self.assertEqual(response.data["pagination"]["limit"], 5)
+        self.assertEqual(len(response.data["results"]), 5)
+        self.assertTrue(response.data["pagination"]["has_more"])
 
     def test_get_contacts(self):
         """GET /api/chat/contacts/ получить список доступных контактов"""

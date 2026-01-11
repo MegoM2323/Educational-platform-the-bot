@@ -846,3 +846,154 @@ class IsAdminUser(BasePermission):
             return False
 
         return request.user.is_staff or request.user.is_superuser
+
+
+# ============= FIX #7-8: ACCESS CONTROL PERMISSIONS =============
+
+
+class IsTeacherOfStudent(BasePermission):
+    """
+    FIX #7: Permission для teachers просмотра данных студентов которых они учат.
+
+    Проверяет что teacher учит этого студента через SubjectEnrollment.
+    Используется для:
+    - Просмотра целей студента (goals)
+    - Доступа к прогрессу студента
+    - Других операций специфичных для teacher-student отношения
+
+    Требует:
+    - Пользователь teacher (role=TEACHER)
+    - Teacher имеет active SubjectEnrollment с этим студентом
+    """
+
+    def has_object_permission(self, request, view, obj) -> bool:
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        # Admin может видеть всё
+        if request.user.is_staff or request.user.is_superuser:
+            return True
+
+        # Только teachers имеют доступ (после базовой проверки is_authenticated)
+        if request.user.role != User.Role.TEACHER:
+            return False
+
+        # FIX #7: Check that teacher teaches this student
+        try:
+            from materials.models import SubjectEnrollment
+
+            # obj может быть Student или StudentProfile
+            student_user = obj if isinstance(obj, User) else getattr(obj, "user", None)
+
+            if not student_user:
+                return False
+
+            # Check if teacher has active enrollment with this student
+            has_enrollment = SubjectEnrollment.objects.filter(
+                teacher=request.user, student=student_user, is_active=True
+            ).exists()
+
+            if has_enrollment:
+                # Log access attempt (allowed)
+                audit_logger.info(
+                    f"[Access] Teacher {request.user.id} accessed student {student_user.id} goals",
+                    extra={
+                        "action": "teacher_view_student_goals",
+                        "teacher_id": request.user.id,
+                        "student_id": student_user.id,
+                        "allowed": True,
+                    },
+                )
+                return True
+            else:
+                # Log access attempt (denied)
+                audit_logger.warning(
+                    f"[Access DENIED] Teacher {request.user.id} attempted to access student {student_user.id} goals (no enrollment)",
+                    extra={
+                        "action": "teacher_view_student_goals",
+                        "teacher_id": request.user.id,
+                        "student_id": student_user.id,
+                        "allowed": False,
+                    },
+                )
+                return False
+
+        except ImportError:
+            # materials app not available
+            return False
+        except Exception as e:
+            audit_logger.error(f"Error checking teacher enrollment: {str(e)}", exc_info=True)
+            return False
+
+
+class IsParentOfStudent(BasePermission):
+    """
+    FIX #8: Permission для parents просмотра данных их children.
+
+    Проверяет что parent назначен этому студенту через StudentProfile.parent.
+    Используется для:
+    - Просмотра целей ребенка
+    - Доступа к прогрессу ребенка
+    - Других операций специфичных для parent-child отношения
+
+    Требует:
+    - Пользователь parent (role=PARENT)
+    - Parent назначен StudentProfile.parent этого студента
+    """
+
+    def has_object_permission(self, request, view, obj) -> bool:
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        # Admin может видеть всё
+        if request.user.is_staff or request.user.is_superuser:
+            return True
+
+        # Только parents имеют доступ
+        if request.user.role != User.Role.PARENT:
+            return False
+
+        # FIX #8: Check that this parent is assigned to this student
+        try:
+            from .models import StudentProfile
+
+            # obj может быть Student или StudentProfile
+            if isinstance(obj, StudentProfile):
+                student_profile = obj
+            else:
+                # obj is probably a User (student)
+                student_profile = StudentProfile.objects.get(user=obj)
+
+            # Check if request.user is the parent of this student
+            is_parent = student_profile.parent_id == request.user.id
+
+            if is_parent:
+                # Log access attempt (allowed)
+                audit_logger.info(
+                    f"[Access] Parent {request.user.id} accessed child {student_profile.user.id} profile",
+                    extra={
+                        "action": "parent_view_child_profile",
+                        "parent_id": request.user.id,
+                        "child_id": student_profile.user.id,
+                        "allowed": True,
+                    },
+                )
+                return True
+            else:
+                # Log access attempt (denied)
+                audit_logger.warning(
+                    f"[Access DENIED] Parent {request.user.id} attempted to access student {student_profile.user.id} profile (not assigned parent)",
+                    extra={
+                        "action": "parent_view_child_profile",
+                        "parent_id": request.user.id,
+                        "child_id": student_profile.user.id,
+                        "allowed": False,
+                    },
+                )
+                return False
+
+        except StudentProfile.DoesNotExist:
+            return False
+        except Exception as e:
+            audit_logger.error(f"Error checking parent assignment: {str(e)}", exc_info=True)
+            return False

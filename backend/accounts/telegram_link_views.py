@@ -35,16 +35,40 @@ class GenerateTelegramLinkView(APIView):
     Генерирует токен и ссылку для привязки Telegram.
     Требует авторизации.
     SECURITY: Response does NOT contain raw token, only link URL and TTL.
+
+    FIX #8: Rate limited to 1 generation per minute per user.
+    Returns 429 Too Many Requests if rate limit exceeded.
     """
 
     permission_classes = [IsAuthenticated]
+    throttle_classes = ["rest_framework.throttling.UserRateThrottle"]
 
     def post(self, request):
+        # FIX #8: Rate limit check (1 request per minute per user)
+        from rest_framework.throttling import UserRateThrottle
+        from datetime import datetime, timedelta
+        from django.core.cache import cache
+
+        rate_limit_key = f"telegram_link_generate:{request.user.id}"
+        last_request = cache.get(rate_limit_key)
+
+        if last_request:
+            time_since_last = datetime.now() - last_request
+            if time_since_last < timedelta(minutes=1):
+                logger.warning(
+                    f"[TelegramLink] Rate limit exceeded for user_id={request.user.id}, "
+                    f"time_since_last={time_since_last.total_seconds()}s"
+                )
+                return Response(
+                    {"error": "Rate limit exceeded: Maximum 1 link generation per minute"},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+        # Set rate limit cache entry for next 1 minute
+        cache.set(rate_limit_key, datetime.now(), 60)
         try:
             result = TelegramLinkService.generate_link_token(request.user)
-            logger.info(
-                f"[TelegramLink] Generated link token for user_id={request.user.id}"
-            )
+            logger.info(f"[TelegramLink] Generated link token for user_id={request.user.id}")
             response_data = {
                 "link": result["link"],
                 "expires_at": result["expires_at"],
@@ -52,9 +76,7 @@ class GenerateTelegramLinkView(APIView):
             }
             return Response(response_data)
         except ValueError as e:
-            logger.warning(
-                f"[TelegramLink] Rate limit exceeded for user_id={request.user.id}: {e}"
-            )
+            logger.warning(f"[TelegramLink] Rate limit exceeded for user_id={request.user.id}: {e}")
             return Response(
                 {"error": str(e)},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -137,9 +159,7 @@ class UnlinkTelegramView(APIView):
         result = TelegramLinkService.unlink_telegram(request.user)
 
         if result["success"]:
-            logger.info(
-                f"[TelegramLink] Unlinked telegram from user_id={request.user.id}"
-            )
+            logger.info(f"[TelegramLink] Unlinked telegram from user_id={request.user.id}")
             return Response(result, status=status.HTTP_200_OK)
         else:
             return Response(result, status=status.HTTP_400_BAD_REQUEST)

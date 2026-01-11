@@ -76,9 +76,7 @@ class PhoneValidator:
         # Телефон должен содержать минимум 9 цифр
         digits = re.findall(r"\d", clean_phone)
         if len(digits) < 9:
-            raise serializers.ValidationError(
-                "Телефон должен содержать как минимум 9 цифр"
-            )
+            raise serializers.ValidationError("Телефон должен содержать как минимум 9 цифр")
 
 
 class StudentProfileDetailSerializer(serializers.ModelSerializer):
@@ -86,14 +84,13 @@ class StudentProfileDetailSerializer(serializers.ModelSerializer):
     Сериализатор для детального отображения профиля студента.
 
     Включает все поля профиля с полной информацией о связях.
+
+    FIX #5: Use SerializerMethodField for tutor_name/parent_name to safely handle NULL values.
+    Prevents AttributeError when calling get_full_name() on None.
     """
 
-    tutor_name = serializers.CharField(
-        source="tutor.get_full_name", read_only=True, required=False
-    )
-    parent_name = serializers.CharField(
-        source="parent.get_full_name", read_only=True, required=False
-    )
+    tutor_name = serializers.SerializerMethodField()
+    parent_name = serializers.SerializerMethodField()
     telegram_id = serializers.IntegerField(
         read_only=True, source="user.telegram_id", allow_null=True
     )
@@ -124,6 +121,24 @@ class StudentProfileDetailSerializer(serializers.ModelSerializer):
             "accuracy_percentage",
         )
 
+    def get_tutor_name(self, obj):
+        """
+        FIX #5: Safe extraction of tutor name with NULL check.
+        Returns None if tutor is None, preventing AttributeError.
+        """
+        if obj.tutor is None:
+            return None
+        return obj.tutor.get_full_name()
+
+    def get_parent_name(self, obj):
+        """
+        FIX #5: Safe extraction of parent name with NULL check.
+        Returns None if parent is None, preventing AttributeError.
+        """
+        if obj.parent is None:
+            return None
+        return obj.parent.get_full_name()
+
     def get_is_telegram_linked(self, obj):
         return bool(obj.user.telegram_id) if hasattr(obj, "user") else False
 
@@ -136,9 +151,7 @@ class StudentProfileDetailSerializer(serializers.ModelSerializer):
             viewer_user = request.user
             profile_owner = instance.user
 
-            if not can_view_private_fields(
-                viewer_user, profile_owner, User.Role.STUDENT
-            ):
+            if not can_view_private_fields(viewer_user, profile_owner, User.Role.STUDENT):
                 for field in STUDENT_PRIVATE_FIELDS:
                     data.pop(field, None)
 
@@ -162,9 +175,7 @@ class StudentProfileDetailSerializer(serializers.ModelSerializer):
     def validate_goal(self, value):
         """Валидация цели обучения"""
         if value and len(value) > 1000:
-            raise serializers.ValidationError(
-                "Цель обучения не может быть длиннее 1000 символов"
-            )
+            raise serializers.ValidationError("Цель обучения не может быть длиннее 1000 символов")
 
         return value or ""
 
@@ -228,9 +239,7 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
             viewer_user = request.user
             profile_owner = instance.user
 
-            if not can_view_private_fields(
-                viewer_user, profile_owner, User.Role.TEACHER
-            ):
+            if not can_view_private_fields(viewer_user, profile_owner, User.Role.TEACHER):
                 for field in TEACHER_PRIVATE_FIELDS:
                     data.pop(field, None)
 
@@ -239,38 +248,48 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
     def validate_subject(self, value):
         """Валидация предмета"""
         if value and len(value) > 100:
-            raise serializers.ValidationError(
-                "Предмет не может быть длиннее 100 символов"
-            )
+            raise serializers.ValidationError("Предмет не может быть длиннее 100 символов")
         return value or ""
 
     def validate_experience_years(self, value):
         """Валидация опыта работы"""
         if value is not None:
             if value < 0:
-                raise serializers.ValidationError(
-                    "Опыт работы не может быть отрицательным"
-                )
+                raise serializers.ValidationError("Опыт работы не может быть отрицательным")
             if value > 100:
-                raise serializers.ValidationError(
-                    "Опыт работы не может быть больше 100 лет"
-                )
+                raise serializers.ValidationError("Опыт работы не может быть больше 100 лет")
         return value or 0
 
     def validate_bio(self, value):
         """Валидация биографии"""
         if value and len(value) > 1000:
-            raise serializers.ValidationError(
-                "Биография не может быть длиннее 1000 символов"
-            )
+            raise serializers.ValidationError("Биография не может быть длиннее 1000 символов")
         return value or ""
 
     def get_subjects_list(self, obj):
-        """Возвращает список предметов преподавателя из TeacherSubject"""
+        """
+        Возвращает список предметов преподавателя из TeacherSubject.
+
+        Returns empty list gracefully if subjects not prefetched.
+        Logs warning if prefetch_related not used for optimization.
+        """
+        import logging
+
+        logger = logging.getLogger(__name__)
+
         try:
+            if not hasattr(obj.user, "teacher_subjects"):
+                logger.warning(
+                    f"TeacherProfile {obj.id}: teacher_subjects not prefetched - "
+                    f"add prefetch_related('user__teacher_subjects') to queryset"
+                )
+                return []
+
             teacher_subjects = obj.user.teacher_subjects.all()
-            return [ts.subject.name for ts in teacher_subjects if ts.is_active]
-        except AttributeError:
+            subjects = [ts.subject.name for ts in teacher_subjects if ts.is_active]
+            return subjects if subjects else []
+        except (AttributeError, Exception) as e:
+            logger.warning(f"TeacherProfile {obj.id}: Failed to get subjects_list - {str(e)}")
             return []
 
     def validate_telegram(self, value):
@@ -293,13 +312,9 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
         """Валидация Telegram Chat ID"""
         if value:
             if not isinstance(value, (int, str)):
-                raise serializers.ValidationError(
-                    "Telegram ID должен быть числом или строкой"
-                )
+                raise serializers.ValidationError("Telegram ID должен быть числом или строкой")
             if isinstance(value, str) and not value.isdigit():
-                raise serializers.ValidationError(
-                    "Telegram ID должен содержать только цифры"
-                )
+                raise serializers.ValidationError("Telegram ID должен содержать только цифры")
         return value
 
     def update(self, instance, validated_data):
@@ -318,9 +333,7 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
     """
 
     reportsCount = serializers.SerializerMethodField()
-    telegram_id = serializers.CharField(
-        required=False, allow_blank=True, allow_null=True
-    )
+    telegram_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     is_telegram_linked = serializers.SerializerMethodField()
 
     class Meta:
@@ -365,9 +378,7 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Специализация обязательна")
 
         if len(value) > 200:
-            raise serializers.ValidationError(
-                "Специализация не может быть длиннее 200 символов"
-            )
+            raise serializers.ValidationError("Специализация не может быть длиннее 200 символов")
 
         return value.strip()
 
@@ -375,25 +386,29 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
         """Валидация опыта работы"""
         if value is not None:
             if value < 0:
-                raise serializers.ValidationError(
-                    "Опыт работы не может быть отрицательным"
-                )
+                raise serializers.ValidationError("Опыт работы не может быть отрицательным")
             if value > 100:
-                raise serializers.ValidationError(
-                    "Опыт работы не может быть больше 100 лет"
-                )
+                raise serializers.ValidationError("Опыт работы не может быть больше 100 лет")
         return value or 0
 
     def validate_bio(self, value):
         """Валидация биографии"""
         if value and len(value) > 1000:
-            raise serializers.ValidationError(
-                "Биография не может быть длиннее 1000 символов"
-            )
+            raise serializers.ValidationError("Биография не может быть длиннее 1000 символов")
         return value or ""
 
     def get_reportsCount(self, obj):
-        """Получить количество отправленных отчётов тьютора"""
+        """
+        FIX #6: Получить количество отправленных отчётов тьютора из аннотированного поля.
+        Does NOT query database - uses pre-annotated reports_count from queryset if available.
+        Falls back to query only if annotation not present (backward compatibility).
+        """
+        # Check for cached annotation first (preferred)
+        cached_count = getattr(obj, "reports_count", None)
+        if cached_count is not None:
+            return cached_count
+
+        # Fallback: Query if annotation not present (not optimal but safe)
         from reports.models import TutorWeeklyReport
 
         return (
@@ -458,9 +473,7 @@ class ParentProfileDetailSerializer(serializers.ModelSerializer):
             viewer_user = request.user
             profile_owner = instance.user
 
-            if not can_view_private_fields(
-                viewer_user, profile_owner, User.Role.PARENT
-            ):
+            if not can_view_private_fields(viewer_user, profile_owner, User.Role.PARENT):
                 for field in PARENT_PRIVATE_FIELDS:
                     data.pop(field, None)
 
@@ -511,9 +524,7 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
     def validate_last_name(self, value):
         """Валидация фамилии"""
         if value and len(value) > 150:
-            raise serializers.ValidationError(
-                "Фамилия не может быть длиннее 150 символов"
-            )
+            raise serializers.ValidationError("Фамилия не может быть длиннее 150 символов")
         return value or ""
 
     def validate_email(self, value):
@@ -541,9 +552,7 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
         if value:
             # Проверяем размер файла (максимум 100MB)
             if value.size > 104857600:
-                raise serializers.ValidationError(
-                    "Размер файла не должен превышать 100MB"
-                )
+                raise serializers.ValidationError("Размер файла не должен превышать 100MB")
 
             # Проверяем расширение файла
             allowed_extensions = ["jpg", "jpeg", "png", "gif", "webp"]

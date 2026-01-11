@@ -31,9 +31,13 @@ class UserSimpleSerializer(serializers.ModelSerializer):
         fields = ("id", "full_name", "role")
 
     def get_full_name(self, obj):
+        if obj is None:
+            return None
         return f"{obj.first_name} {obj.last_name}".strip() or obj.username
 
     def get_role(self, obj):
+        if obj is None:
+            return None
         return getattr(obj, "role", "user")
 
 
@@ -92,26 +96,18 @@ class MessageSerializer(serializers.ModelSerializer):
                 "Message content cannot be blank or contain only whitespace."
             )
 
-        clean_value = clean(
-            value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True
-        )
+        clean_value = clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
 
         if not clean_value.strip():
-            raise serializers.ValidationError(
-                "Message content cannot contain only HTML tags"
-            )
+            raise serializers.ValidationError("Message content cannot contain only HTML tags")
 
         clean_value = clean_value.strip()
 
         if len(clean_value) < 1:
-            raise serializers.ValidationError(
-                "Message content must be at least 1 character."
-            )
+            raise serializers.ValidationError("Message content must be at least 1 character.")
 
         if len(clean_value) > 5000:
-            raise serializers.ValidationError(
-                "Message content cannot exceed 5000 characters."
-            )
+            raise serializers.ValidationError("Message content cannot exceed 5000 characters.")
 
         return clean_value
 
@@ -225,11 +221,7 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
             last_read = participant.last_read_at
 
             if not last_read:
-                return (
-                    obj.messages.filter(is_deleted=False)
-                    .exclude(sender=request.user)
-                    .count()
-                )
+                return obj.messages.filter(is_deleted=False).exclude(sender=request.user).count()
 
             return (
                 obj.messages.filter(
@@ -268,8 +260,7 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
 
             if other_user:
                 return (
-                    f"{other_user.first_name} {other_user.last_name}".strip()
-                    or other_user.username
+                    f"{other_user.first_name} {other_user.last_name}".strip() or other_user.username
                 )
 
         return f"Групповой чат {obj.id}"

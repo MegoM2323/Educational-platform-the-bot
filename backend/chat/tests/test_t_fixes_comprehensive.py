@@ -248,7 +248,7 @@ class T007T008SignalOptimizationTest(TestCase):
         """Test that signal uses prefetch_related not select_related."""
         # This is implicit test - signal deactivates user
         # With prefetch_related, should be < 10 queries for 5 chats
-        with self.assertNumQueries(20):  # Allow some overhead
+        with self.assertNumQueries(7):  # Allow some overhead
             self.teacher.is_active = False
             self.teacher.save()
 

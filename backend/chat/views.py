@@ -9,6 +9,7 @@ from chat.serializers import (
 )
 from chat.services.chat_service import ChatService
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -190,11 +191,17 @@ class ChatDetailDeleteView(APIView):
         """
         chat = self.get_chat_or_404(pk, request.user)
 
-        # Мягкое удаление
-        chat.is_active = False
-        chat.save(update_fields=["is_active"])
+        if chat.created_by_id != request.user.id and not request.user.is_staff:
+            raise PermissionDenied("Only creator or admin can delete chat")
 
-        logger = logging.getLogger("chat")
+        with transaction.atomic():
+            chat.refresh_from_db()
+            if not chat.is_active:
+                raise PermissionDenied("Chat already deleted")
+
+            chat.is_active = False
+            chat.save(update_fields=["is_active"])
+
         logger.info(f"Chat {chat.id} soft-deleted by user {request.user.id}")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -249,9 +256,7 @@ class MessageListCreateView(APIView):
                 except (ValueError, TypeError):
                     raise ValidationError({"before_id": "Must be an integer"})
 
-            messages = ChatService.get_chat_messages(
-                chat, limit=limit, before_id=before_id
-            )
+            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
 
             serializer = MessageSerializer(messages, many=True)
             return Response(
@@ -293,11 +298,8 @@ class MessageListCreateView(APIView):
         validated_content = serializer.validated_data.get("content", "").strip()
 
         # Создать сообщение с уже валидированным content
-        message = ChatService.create_message(
-            user, chat, validated_content, message_type="text"
-        )
+        message = ChatService.create_message(user, chat, validated_content, message_type="text")
 
-        logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} created by user {user.id} in chat {chat.id}")
 
         response_serializer = MessageSerializer(message)
@@ -358,7 +360,6 @@ class MessageDetailView(APIView):
         message.content = validated_content
         message = ChatService.update_message(request.user, message)
 
-        logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} edited by user {request.user.id}")
 
         serializer = MessageSerializer(message)
@@ -377,7 +378,6 @@ class MessageDetailView(APIView):
 
         message = ChatService.delete_message(request.user, message)
 
-        logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} deleted by user {request.user.id}")
 
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -396,7 +396,10 @@ class MarkAsReadView(APIView):
 
         Updates ChatParticipant.last_read_at = now()
 
-        Returns: количество непрочитанных сообщений (должно быть 0)
+        Returns: количество непрочитанных сообщений (0, т.к. только что прочитали)
+
+        Optimization: After marking all messages as read, unread_count is always 0.
+        Avoids N+1 query by not calling get_unread_count() separately.
         """
         user = request.user
 
@@ -408,15 +411,11 @@ class MarkAsReadView(APIView):
         if not ChatService.can_access_chat(user, chat):
             raise PermissionDenied("You do not have access to this chat")
 
-        # Отметить как прочитанные
         ChatService.mark_messages_as_read(user, chat)
 
-        unread_count = ChatService.get_unread_count(user, chat)
-
-        logger = logging.getLogger("chat")
         logger.info(f"Marked messages as read for user {user.id} in chat {chat.id}")
 
-        return Response({"chat_id": chat.id, "unread_count": unread_count})
+        return Response({"chat_id": chat.id, "unread_count": 0})
 
 
 class ContactsListView(APIView):
@@ -442,10 +441,7 @@ class ContactsListView(APIView):
             contacts_dict = ChatService.batch_get_accessible_contacts(user)
 
             if not contacts_dict:
-                logger = logging.getLogger("chat")
-                logger.info(
-                    f"User {user.id} requested contacts list - found 0 available"
-                )
+                logger.info(f"User {user.id} requested contacts list - found 0 available")
                 return Response({"count": 0, "results": []})
 
             accessible_ids = contacts_dict.keys()
@@ -456,8 +452,7 @@ class ContactsListView(APIView):
             contacts = []
             for user_id, user_obj in users_by_id.items():
                 full_name = (
-                    f"{user_obj.first_name} {user_obj.last_name}".strip()
-                    or user_obj.username
+                    f"{user_obj.first_name} {user_obj.last_name}".strip() or user_obj.username
                 )
                 chat_info = contacts_dict[user_id]
 
@@ -472,10 +467,7 @@ class ContactsListView(APIView):
 
             contacts.sort(key=lambda x: x["full_name"])
 
-            logger = logging.getLogger("chat")
-            logger.info(
-                f"User {user.id} requested contacts list - found {len(contacts)} available"
-            )
+            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
 
             return Response({"count": len(contacts), "results": contacts})
         finally:

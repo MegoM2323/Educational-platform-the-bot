@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.functional import cached_property
 
 
 class ChatBlockedUser(models.Model):
@@ -58,7 +59,8 @@ class ChatRoom(models.Model):
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name="created_rooms",
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -77,16 +79,14 @@ class ChatRoom(models.Model):
     def __str__(self):
         return f"Chat {self.id}"
 
+    @cached_property
     def is_direct_chat(self) -> bool:
         """Check if chat is direct (exactly 2 participants)."""
-        if hasattr(self, "participant_count"):
-            return self.participant_count == 2
         return self.participants.count() == 2
 
+    @cached_property
     def is_group_chat(self) -> bool:
         """Check if chat is group (3 or more participants)."""
-        if hasattr(self, "participant_count"):
-            return self.participant_count >= 3
         return self.participants.count() >= 3
 
 
@@ -94,7 +94,11 @@ class ChatParticipant(models.Model):
     room = models.ForeignKey(
         ChatRoom, on_delete=models.CASCADE, related_name="participants"
     )
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="chat_participations",
+    )
     joined_at = models.DateTimeField(auto_now_add=True)
     last_read_at = models.DateTimeField(null=True, blank=True)
     is_muted = models.BooleanField(default=False, verbose_name="Заглушен")

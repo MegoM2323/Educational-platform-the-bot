@@ -41,8 +41,7 @@ async def shutdown_all_connections(timeout_seconds=5):
         )
         failed = sum(1 for r in results if isinstance(r, Exception))
         logger.info(
-            f"Graceful shutdown completed: total={len(active_consumers)}, "
-            f"failed={failed}"
+            f"Graceful shutdown completed: total={len(active_consumers)}, " f"failed={failed}"
         )
     except asyncio.TimeoutError:
         logger.warning(
@@ -168,24 +167,25 @@ def on_user_deactivation(sender, instance, created, **kwargs):
 
     from chat.models import ChatParticipant
     from chat.permissions import invalidate_permission_cache
+    from accounts.models import User
 
     try:
-        if not instance.is_active:
-            participant_rooms = ChatParticipant.objects.filter(
-                user=instance
-            ).prefetch_related(
+        current_state = User.objects.get(pk=instance.pk)
+        if not current_state.is_active:
+            from django.db.models import Q
+
+            participant_rooms = ChatParticipant.objects.filter(user=instance).prefetch_related(
                 Prefetch(
                     "room__participants",
-                    queryset=ChatParticipant.objects.select_related("user"),
+                    queryset=ChatParticipant.objects.filter(~Q(user=instance)).select_related(
+                        "user"
+                    ),
                 )
             )
 
             cache_pairs_to_invalidate = []
             for participant in participant_rooms:
-                other_participants = participant.room.participants.exclude(
-                    user=instance
-                )
-                for other in other_participants:
+                for other in participant.room.participants.all():
                     cache_pairs_to_invalidate.append((instance.id, other.user.id))
 
             for user_id, other_id in cache_pairs_to_invalidate:

@@ -114,21 +114,68 @@ sleep 2
 
 log_section "Force killing any lingering processes..."
 
+# Function to free ports
+free_port() {
+    local port=$1
+    local port_name=$2
+    local attempts=0
+    local max_attempts=3
+
+    log_info "Freeing port $port ($port_name)..."
+
+    while [ $attempts -lt $max_attempts ]; do
+        # Check if port is in use
+        local pid=$(ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S lsof -i :$port -t 2>/dev/null | head -1" 2>/dev/null || echo "")
+
+        if [ -z "$pid" ]; then
+            log_success "Port $port is free"
+            return 0
+        fi
+
+        log_info "Port $port in use by PID $pid"
+
+        # Try graceful kill first (SIGTERM)
+        if [ $attempts -eq 0 ]; then
+            log_info "Attempting graceful termination of PID $pid..."
+            ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S kill -TERM $pid 2>/dev/null || true" 2>/dev/null || true
+            sleep 2
+        else
+            # Force kill if graceful didn't work
+            log_warning "Force killing PID $pid..."
+            ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S kill -9 $pid 2>/dev/null || true" 2>/dev/null || true
+            sleep 1
+        fi
+
+        attempts=$((attempts + 1))
+    done
+
+    log_error "Failed to free port $port after $max_attempts attempts"
+    return 1
+}
+
 log_info "Killing lingering daphne processes..."
-ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f daphne || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -TERM -f daphne 2>/dev/null || true" 2>/dev/null || true
 
 log_info "Killing lingering celery processes..."
-ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f 'celery.*worker' || true" 2>/dev/null || true
-ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f 'celery.*beat' || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -TERM -f 'celery.*worker' 2>/dev/null || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -TERM -f 'celery.*beat' 2>/dev/null || true" 2>/dev/null || true
 
-sleep 3
+sleep 2
+
+# Try to free ports if still in use
+if ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S lsof -i :8000 -t 2>/dev/null | grep -q ." 2>/dev/null; then
+    log_section "Freeing occupied ports..."
+    free_port 8000 "Daphne" || exit 1
+else
+    log_success "Port 8000 is already free"
+fi
 
 # ===== VERIFY PORTS ARE FREE =====
 
-log_section "Verifying ports are free..."
+log_section "Verifying all ports are free..."
 
 log_info "Checking port 8000..."
-if ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S lsof -i :8000 2>/dev/null | grep -q LISTEN; [ $? -eq 0 ]" 2>/dev/null; then
+if ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S lsof -i :8000 2>/dev/null | grep -q LISTEN" 2>/dev/null; then
     log_error "Port 8000 is still in use!"
     exit 1
 fi

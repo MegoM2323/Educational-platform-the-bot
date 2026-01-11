@@ -8,7 +8,6 @@ Django signals для аудит-логирования операций в пр
 - Удаление пользователей (soft/hard delete с информацией об оператор)
 """
 import logging
-import time
 from typing import Any, Dict, Optional
 from django.db import transaction, IntegrityError
 from django.db.models.signals import post_save, post_delete, pre_delete
@@ -198,8 +197,8 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
     - TutorProfile для тьюторов
     - ParentProfile для родителей
 
-    Использует transaction.atomic() и обработку IntegrityError для безопасности
-    в многопоточной среде (race condition protection).
+    Использует обработку IntegrityError для безопасности в многопоточной среде.
+    ОПТИМИЗИРОВАН: Убрана transaction.atomic() и retry logic для быстрого завершения.
 
     Args:
         sender: Модель User
@@ -216,15 +215,16 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
         return
 
     try:
-        with transaction.atomic():
-            if instance.role == User.Role.STUDENT:
-                _create_profile_safe(StudentProfile, instance, "StudentProfile")
-            elif instance.role == User.Role.TEACHER:
-                _create_profile_safe(TeacherProfile, instance, "TeacherProfile")
-            elif instance.role == User.Role.TUTOR:
-                _create_profile_safe(TutorProfile, instance, "TutorProfile")
-            elif instance.role == User.Role.PARENT:
-                _create_profile_safe(ParentProfile, instance, "ParentProfile")
+        if instance.role == User.Role.STUDENT:
+            StudentProfile.objects.get_or_create(user=instance)
+        elif instance.role == User.Role.TEACHER:
+            TeacherProfile.objects.get_or_create(user=instance)
+        elif instance.role == User.Role.TUTOR:
+            TutorProfile.objects.get_or_create(user=instance)
+        elif instance.role == User.Role.PARENT:
+            ParentProfile.objects.get_or_create(user=instance)
+    except IntegrityError:
+        logger.debug(f"[Signal] Race condition during profile creation for user_id={instance.id}")
     except Exception as exc:
         logger.error(
             f"[Signal] Error auto-creating profile for user_id={instance.id} "
@@ -233,62 +233,6 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
         )
 
 
-def _create_profile_safe(profile_model, user_instance: User, profile_type: str) -> None:
-    """
-    Safely create a profile with race condition protection and retry mechanism.
-
-    Handles IntegrityError that can occur when two concurrent requests
-    try to create the same profile (OneToOneField uniqueness constraint).
-
-    Implements exponential backoff retry logic (max 3 attempts) to handle
-    transient race conditions gracefully.
-
-    Args:
-        profile_model: Profile model class (StudentProfile, TeacherProfile, etc.)
-        user_instance: User instance to create profile for
-        profile_type: String name of profile type for logging
-    """
-    max_retries = 3
-    backoff_times = [0.01, 0.05, 0.1]
-
-    for attempt in range(max_retries):
-        try:
-            profile, profile_created = profile_model.objects.get_or_create(
-                user=user_instance
-            )
-            if profile_created:
-                try:
-                    profile.full_clean()
-                except ValidationError as ve:
-                    profile.delete()
-                    logger.error(
-                        f"[Signal] {profile_type} validation failed for user_id={user_instance.id}: {ve}"
-                    )
-                    raise
-
-                logger.info(
-                    f"[Signal] {profile_type} auto-created for user_id={user_instance.id} "
-                    f"email={user_instance.email}"
-                )
-            else:
-                logger.debug(
-                    f"[Signal] {profile_type} already exists for user_id={user_instance.id}"
-                )
-            logger.debug(
-                f"[Signal] {profile_type} created successfully for user_id={user_instance.id}"
-            )
-            return
-        except IntegrityError as e:
-            if attempt < max_retries - 1:
-                logger.debug(
-                    f"[Signal] IntegrityError on attempt {attempt + 1}, retrying {profile_type} for user_id={user_instance.id}"
-                )
-                time.sleep(backoff_times[attempt])
-            else:
-                logger.error(
-                    f"[Signal] CRITICAL: Failed to create {profile_type} for user_id={user_instance.id} after {max_retries} attempts: {e}"
-                )
-                raise
 
 
 @receiver(post_save, sender=User)
@@ -299,7 +243,7 @@ def auto_create_notification_settings(
     Signal обработчик для автоматического создания настроек уведомлений при создании пользователя.
 
     Создает NotificationSettings с default preferences для каждого нового пользователя.
-    Использует обработку IntegrityError для безопасности в многопоточной среде.
+    ОПТИМИЗИРОВАН: Убрана лишняя обработка IntegrityError и logging для быстрого завершения.
 
     Args:
         sender: Модель User
@@ -316,48 +260,15 @@ def auto_create_notification_settings(
         return
 
     if not apps.is_installed("notifications"):
-        logger.warning(
-            f"[Signal] notifications app not installed, skipping NotificationSettings for user_id={instance.id}"
-        )
         return
 
     try:
         from notifications.models import NotificationSettings
-
-        try:
-            notification_settings, created = NotificationSettings.objects.get_or_create(
-                user=instance
-            )
-            if created:
-                logger.info(
-                    f"[Signal] NotificationSettings auto-created for user_id={instance.id} "
-                    f"email={instance.email}"
-                )
-            else:
-                logger.debug(
-                    f"[Signal] NotificationSettings already exists for user_id={instance.id}"
-                )
-        except IntegrityError:
-            logger.debug(
-                f"[Signal] Race condition detected: NotificationSettings was created by "
-                f"concurrent request for user_id={instance.id}, retrieving existing settings"
-            )
-            try:
-                notification_settings = NotificationSettings.objects.get(user=instance)
-                logger.debug(
-                    f"[Signal] NotificationSettings retrieved after concurrent creation "
-                    f"for user_id={instance.id}"
-                )
-            except NotificationSettings.DoesNotExist:
-                logger.error(
-                    f"[Signal] NotificationSettings not found after IntegrityError "
-                    f"for user_id={instance.id}. Possible database corruption."
-                )
+        NotificationSettings.objects.get_or_create(user=instance)
+    except IntegrityError:
+        pass
     except Exception as exc:
-        logger.error(
-            f"[Signal] Error auto-creating NotificationSettings for user_id={instance.id}: {exc}",
-            exc_info=True,
-        )
+        logger.warning(f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}")
 
 
 @receiver(post_save, sender=User)
@@ -436,71 +347,6 @@ def log_user_creation_or_update(
         logger.error(f"[Signal] Error logging user change for {instance.email}: {exc}")
 
 
-def _create_forum_tutor_chats_with_retry(student_profile, max_attempts=3):
-    """
-    FIX #6: Helper function for chat creation with retry logic.
-    Attempts to create chats up to max_attempts times with exponential backoff.
-    """
-    from materials.models import SubjectEnrollment
-    from chat.models import ChatRoom, ChatParticipant
-
-    for attempt in range(1, max_attempts + 1):
-        try:
-            # Get all active enrollments for this student
-            enrollments = SubjectEnrollment.objects.filter(
-                student=student_profile.user, is_active=True
-            ).select_related("subject", "teacher")
-
-            if not enrollments.exists():
-                logger.debug(
-                    f"No active enrollments for student {student_profile.user.id}"
-                )
-                return True
-
-            for enrollment in enrollments:
-                existing_chat = ChatRoom.objects.filter(
-                    type=ChatRoom.Type.FORUM_TUTOR, enrollment=enrollment
-                ).first()
-
-                if not existing_chat:
-                    subject_name = enrollment.get_subject_name()
-                    student_name = student_profile.user.get_full_name()
-                    tutor_name = student_profile.tutor.get_full_name()
-
-                    chat = ChatRoom.objects.create(
-                        name=f"{subject_name} - {student_name} ↔ {tutor_name}",
-                        type=ChatRoom.Type.FORUM_TUTOR,
-                        enrollment=enrollment,
-                        created_by=student_profile.user,
-                        description=f"Chat for {subject_name} between {student_name} and {tutor_name}",
-                    )
-                    chat.participants.add(student_profile.user, student_profile.tutor)
-
-                    logger.info(
-                        f"Created FORUM_TUTOR chat {chat.id} for enrollment {enrollment.id}"
-                    )
-
-            return True
-
-        except Exception as e:
-            if attempt < max_attempts:
-                # Exponential backoff: 0.1s, 0.2s, 0.4s
-                wait_time = 0.1 * (2 ** (attempt - 1))
-                logger.warning(
-                    f"Chat creation attempt {attempt} failed for student {student_profile.user.id}, "
-                    f"retrying in {wait_time}s: {str(e)}"
-                )
-                time.sleep(wait_time)
-            else:
-                logger.error(
-                    f"Chat creation failed after {max_attempts} attempts for student {student_profile.user.id}: {str(e)}",
-                    exc_info=True,
-                )
-                raise
-
-    return False
-
-
 @receiver(post_save, sender=StudentProfile)
 def log_student_profile_creation(
     sender, instance: StudentProfile, created: bool, **kwargs
@@ -562,7 +408,6 @@ def log_student_profile_creation(
 
 
 @receiver(post_save, sender=StudentProfile)
-@transaction.atomic
 def create_tutor_chats_on_tutor_assignment(
     sender, instance: StudentProfile, created: bool, update_fields, **kwargs
 ) -> None:

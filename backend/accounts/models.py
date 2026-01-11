@@ -94,7 +94,6 @@ class User(AbstractUser):
         Protected fields (cannot be changed by non-admin users):
         - role: User role (student, teacher, tutor, parent, admin)
         - email: Email address (unique identifier)
-        - is_active: Account active status
         - username: Username (unique identifier)
 
         Model-level protection: if instance already exists in DB, preserve protected fields
@@ -110,7 +109,7 @@ class User(AbstractUser):
         if self.pk and not _admin_override:
             original = User.objects.get(pk=self.pk)
 
-            protected_fields = ["role", "email", "is_active", "username"]
+            protected_fields = ["role", "email", "username"]
 
             for field in protected_fields:
                 setattr(self, field, getattr(original, field))
@@ -206,13 +205,13 @@ class StudentProfile(models.Model):
         if self.tutor:
             if self.tutor.role != User.Role.TUTOR:
                 errors["tutor"] = "Тьютор должен иметь роль 'Тьютор'"
-            elif not self.tutor.is_active:
+            if not self.tutor.is_active:
                 errors["tutor"] = "Тьютор должен быть активным"
 
         if self.parent:
             if self.parent.role != User.Role.PARENT:
                 errors["parent"] = "Родитель должен иметь роль 'Родитель'"
-            elif not self.parent.is_active:
+            if not self.parent.is_active:
                 errors["parent"] = "Родитель должен быть активным"
 
         if errors:

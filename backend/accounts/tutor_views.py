@@ -134,7 +134,35 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         return paginator.get_paginated_response(serializer.data)
 
     def update(self, request, pk=None):
-        """PATCH или PUT запрос - возвращаем 403 для всех ролей кроме админов"""
+        """PUT запрос - возвращаем 403 для всех ролей кроме админов"""
+        try:
+            from .serializers import StudentProfileSerializer
+            from .permissions import ParentCanViewChild, TutorCanViewStudentData
+
+            if request.user.role == User.Role.PARENT:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & Q(parent=request.user)
+                )
+            else:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                )
+        except StudentProfile.DoesNotExist:
+            try:
+                if request.user.role == User.Role.PARENT:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & Q(parent=request.user)
+                    )
+                else:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    )
+            except StudentProfile.DoesNotExist:
+                return Response(
+                    {"detail": "Ученик не найден или не принадлежит вам"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
         if not request.user.is_staff and not request.user.is_superuser:
             return Response(
                 {"detail": "Вы не можете редактировать данные студентов"},
@@ -147,6 +175,34 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
     def partial_update(self, request, pk=None):
         """PATCH запрос - возвращаем 403 для всех ролей кроме админов"""
+        try:
+            from .serializers import StudentProfileSerializer
+            from .permissions import ParentCanViewChild, TutorCanViewStudentData
+
+            if request.user.role == User.Role.PARENT:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & Q(parent=request.user)
+                )
+            else:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                )
+        except StudentProfile.DoesNotExist:
+            try:
+                if request.user.role == User.Role.PARENT:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & Q(parent=request.user)
+                    )
+                else:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    )
+            except StudentProfile.DoesNotExist:
+                return Response(
+                    {"detail": "Ученик не найден или не принадлежит вам"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
         if not request.user.is_staff and not request.user.is_superuser:
             return Response(
                 {"detail": "Вы не можете редактировать данные студентов"},
@@ -159,6 +215,31 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
     def destroy(self, request, pk=None):
         """DELETE запрос - возвращаем 403 для всех ролей кроме админов"""
+        try:
+            if request.user.role == User.Role.PARENT:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & Q(parent=request.user)
+                )
+            else:
+                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                )
+        except StudentProfile.DoesNotExist:
+            try:
+                if request.user.role == User.Role.PARENT:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & Q(parent=request.user)
+                    )
+                else:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    )
+            except StudentProfile.DoesNotExist:
+                return Response(
+                    {"detail": "Ученик не найден или не принадлежит вам"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
         if not request.user.is_staff and not request.user.is_superuser:
             return Response(
                 {"detail": "Вы не можете удалять студентов"},

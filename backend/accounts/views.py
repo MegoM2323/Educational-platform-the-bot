@@ -887,18 +887,31 @@ class CurrentUserProfileView(APIView):
             user.last_name = request.data["last_name"]
             update_fields.append("last_name")
 
+        if "phone" in request.data:
+            user.phone = request.data["phone"]
+            update_fields.append("phone")
+
         if update_fields:
             user.save(update_fields=update_fields)
 
         # Обновляем поля профиля если есть
-        if "phone" in request.data or "avatar" in request.data:
+        if "avatar" in request.data:
             try:
-                if user.role == User.Role.PARENT:
+                if user.role == User.Role.STUDENT:
+                    profile = StudentProfile.objects.get(user=user)
+                    profile.avatar = request.data["avatar"]
+                    profile.save()
+                elif user.role == User.Role.TEACHER:
+                    profile = TeacherProfile.objects.get(user=user)
+                    profile.avatar = request.data["avatar"]
+                    profile.save()
+                elif user.role == User.Role.TUTOR:
+                    profile = TutorProfile.objects.get(user=user)
+                    profile.avatar = request.data["avatar"]
+                    profile.save()
+                elif user.role == User.Role.PARENT:
                     profile = ParentProfile.objects.get(user=user)
-                    if "phone" in request.data:
-                        profile.phone = request.data["phone"]
-                    if "avatar" in request.data:
-                        profile.avatar = request.data["avatar"]
+                    profile.avatar = request.data["avatar"]
                     profile.save()
             except (
                 StudentProfile.DoesNotExist,
@@ -915,10 +928,24 @@ class CurrentUserProfileView(APIView):
         # Получаем профиль
         profile_data = None
         try:
-            if user.role == User.Role.PARENT:
+            if user.role == User.Role.STUDENT:
+                profile = StudentProfile.objects.get(user=user)
+                profile_data = StudentProfileSerializer(profile).data
+            elif user.role == User.Role.TEACHER:
+                profile = TeacherProfile.objects.get(user=user)
+                profile_data = TeacherProfileSerializer(profile).data
+            elif user.role == User.Role.TUTOR:
+                profile = TutorProfile.objects.get(user=user)
+                profile_data = TutorProfileSerializer(profile).data
+            elif user.role == User.Role.PARENT:
                 profile = ParentProfile.objects.get(user=user)
                 profile_data = ParentProfileSerializer(profile).data
-        except ParentProfile.DoesNotExist:
+        except (
+            StudentProfile.DoesNotExist,
+            TeacherProfile.DoesNotExist,
+            TutorProfile.DoesNotExist,
+            ParentProfile.DoesNotExist,
+        ):
             pass
 
         return Response(
@@ -927,6 +954,7 @@ class CurrentUserProfileView(APIView):
                 "email": user.email,
                 "first_name": user.first_name,
                 "last_name": user.last_name,
+                "phone": user.phone,
                 "role": user.role,
                 "profile": profile_data,
             },

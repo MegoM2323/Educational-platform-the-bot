@@ -299,7 +299,6 @@ class Lesson(models.Model):
                     )
                 except (AttributeError, ValidationError) as e:
                     logger.warning(f"Could not set enrollment error message: {e}")
-                    pass
 
         if errors:
             raise ValidationError(errors)

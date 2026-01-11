@@ -18,6 +18,9 @@ from django.db.models import QuerySet, Prefetch, Q, F, Count, Avg, Sum, DecimalF
 from django.db.models.functions import Coalesce
 from django.core.cache import cache
 from django.utils.timezone import now
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +56,7 @@ class QueryMonitor:
         """Context manager exit. Log results."""
         execution_time = time.time() - self.start_time
         total_queries = len(connection.queries) - self.start_queries
-        self.queries = connection.queries[self.start_queries:]
+        self.queries = connection.queries[self.start_queries :]
 
         # Log query statistics
         log_data = {
@@ -143,8 +146,7 @@ class ReportQueryOptimizer:
         - related submissions and grades
         """
         return (
-            queryset
-            .select_related(
+            queryset.select_related(
                 "teacher",
                 "student",
                 "parent",
@@ -168,17 +170,13 @@ class ReportQueryOptimizer:
         - tutor, student, parent (ForeignKeys)
         - student profile and relationships
         """
-        return (
-            queryset
-            .select_related(
-                "tutor",
-                "student",
-                "parent",
-            )
-            .prefetch_related(
-                "student__student_profile",
-                "student__student_profile__parent",
-            )
+        return queryset.select_related(
+            "tutor",
+            "student",
+            "parent",
+        ).prefetch_related(
+            "student__student_profile",
+            "student__student_profile__parent",
         )
 
     @staticmethod
@@ -190,18 +188,14 @@ class ReportQueryOptimizer:
         - teacher, student, tutor, subject (ForeignKeys)
         - student profile and relationships
         """
-        return (
-            queryset
-            .select_related(
-                "teacher",
-                "student",
-                "tutor",
-                "subject",
-            )
-            .prefetch_related(
-                "student__student_profile",
-                "student__student_profile__tutor",
-            )
+        return queryset.select_related(
+            "teacher",
+            "student",
+            "tutor",
+            "subject",
+        ).prefetch_related(
+            "student__student_profile",
+            "student__student_profile__tutor",
         )
 
     @staticmethod
@@ -214,14 +208,13 @@ class ReportQueryOptimizer:
         - recipient counts
         """
         return (
-            queryset
-            .select_related("author")
+            queryset.select_related("author")
             .prefetch_related(
                 "target_students",
                 "target_parents",
                 Prefetch(
                     "recipients",
-                    queryset=connection.queries,  # Placeholder for performance
+                    queryset=User.objects.all(),
                 ),
             )
             .annotate(
@@ -232,9 +225,7 @@ class ReportQueryOptimizer:
         )
 
     @staticmethod
-    def optimize_analytics_queryset(
-        queryset: QuerySet, student_id: int = None
-    ) -> QuerySet:
+    def optimize_analytics_queryset(queryset: QuerySet, student_id: int = None) -> QuerySet:
         """
         Optimize AnalyticsData queryset for student progress reporting.
 
@@ -285,9 +276,7 @@ class ReportQueryOptimizer:
             stats = queryset.values("metric_type").annotate(
                 avg_value=Avg("value"),
                 max_value=Avg("value"),
-                latest_value=Coalesce(
-                    Avg("value"), 0.0, output_field=DecimalField()
-                ),
+                latest_value=Coalesce(Avg("value"), 0.0, output_field=DecimalField()),
                 count=Count("id"),
             )
 
@@ -359,8 +348,7 @@ class QueryCacheManager:
 
     @classmethod
     def get_or_set(
-        cls, query_name: str, query_func: Callable, ttl: int = DEFAULT_TTL, *args,
-        **kwargs
+        cls, query_name: str, query_func: Callable, ttl: int = DEFAULT_TTL, *args, **kwargs
     ) -> Any:
         """
         Get cached query result or execute and cache.
@@ -446,9 +434,7 @@ def cached_report_query(
         @wraps(func)
         def wrapper(*args, **kwargs) -> Any:
             name = query_name or func.__name__
-            return QueryCacheManager.get_or_set(
-                name, func, ttl, *args, **kwargs
-            )
+            return QueryCacheManager.get_or_set(name, func, ttl, *args, **kwargs)
 
         return wrapper
 

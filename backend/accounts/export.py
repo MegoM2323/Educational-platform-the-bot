@@ -5,13 +5,11 @@ Handles data collection, export generation, and secure downloads.
 """
 import json
 import csv
-import os
 import hmac
 import hashlib
 from datetime import datetime, timedelta
-from typing import Dict, Any, List, Optional
-from io import StringIO, BytesIO
-from pathlib import Path
+from typing import Dict, Any, List
+from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
@@ -159,9 +157,7 @@ class UserDataExporter:
 
         notifications = (
             Notification.objects.filter(user=self.user)
-            .values(
-                "id", "type", "title", "message", "is_read", "created_at", "read_at"
-            )
+            .values("id", "type", "title", "message", "is_read", "created_at", "read_at")
             .order_by("-created_at")
         )
 
@@ -278,9 +274,7 @@ class UserDataExporter:
         # Invoices
         invoices = (
             Invoice.objects.filter(user=self.user)
-            .values(
-                "id", "invoice_number", "amount", "status", "created_at", "due_date"
-            )
+            .values("id", "invoice_number", "amount", "status", "created_at", "due_date")
             .order_by("-created_at")
         )
 
@@ -361,22 +355,16 @@ class UserDataExporter:
                 notif_csv, fieldnames=self.export_data["notifications"][0].keys()
             )
             writer.writeheader()
-            escaped_rows = [
-                self._escape_row(row) for row in self.export_data["notifications"]
-            ]
+            escaped_rows = [self._escape_row(row) for row in self.export_data["notifications"]]
             writer.writerows(escaped_rows)
             csv_files["notifications.csv"] = notif_csv.getvalue()
 
         # Messages CSV
         if self.export_data["messages"]:
             msg_csv = StringIO()
-            writer = csv.DictWriter(
-                msg_csv, fieldnames=self.export_data["messages"][0].keys()
-            )
+            writer = csv.DictWriter(msg_csv, fieldnames=self.export_data["messages"][0].keys())
             writer.writeheader()
-            escaped_rows = [
-                self._escape_row(row) for row in self.export_data["messages"]
-            ]
+            escaped_rows = [self._escape_row(row) for row in self.export_data["messages"]]
             writer.writerows(escaped_rows)
             csv_files["messages.csv"] = msg_csv.getvalue()
 
@@ -389,8 +377,7 @@ class UserDataExporter:
             )
             writer.writeheader()
             escaped_rows = [
-                self._escape_row(row)
-                for row in self.export_data["assignments"]["assigned"]
+                self._escape_row(row) for row in self.export_data["assignments"]["assigned"]
             ]
             writer.writerows(escaped_rows)
             csv_files["assignments.csv"] = assign_csv.getvalue()
@@ -404,8 +391,7 @@ class UserDataExporter:
             )
             writer.writeheader()
             escaped_rows = [
-                self._escape_row(row)
-                for row in self.export_data["assignments"]["submissions"]
+                self._escape_row(row) for row in self.export_data["assignments"]["submissions"]
             ]
             writer.writerows(escaped_rows)
             csv_files["submissions.csv"] = subm_csv.getvalue()
@@ -418,8 +404,7 @@ class UserDataExporter:
             )
             writer.writeheader()
             escaped_rows = [
-                self._escape_row(row)
-                for row in self.export_data["payments"]["payments"]
+                self._escape_row(row) for row in self.export_data["payments"]["payments"]
             ]
             writer.writerows(escaped_rows)
             csv_files["payments.csv"] = pay_csv.getvalue()

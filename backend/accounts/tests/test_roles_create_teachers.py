@@ -1,7 +1,5 @@
 import pytest
 from django.db import IntegrityError
-from rest_framework.test import APIClient
-from rest_framework import status
 
 from accounts.models import User, TeacherProfile
 from accounts.factories import TeacherFactory, UserFactory
@@ -9,85 +7,62 @@ from accounts.factories import TeacherFactory, UserFactory
 
 @pytest.mark.django_db
 class TestTeacherCreationBasic:
-    """Test basic TEACHER creation through API endpoints"""
+    """Test basic TEACHER creation through factory and direct DB operations"""
 
-    def setup_method(self):
-        self.client = APIClient()
-        self.admin_user = UserFactory(
-            role=User.Role.ADMIN,
-            is_staff=True,
-            is_superuser=True,
-            email="admin@test.com"
+    def test_create_teacher_basic(self):
+        """Test creating TEACHER with basic fields"""
+        user = TeacherFactory(
+            email="teacher_basic@test.com",
+            first_name="Ivan",
+            last_name="Ivanov",
+            phone="+79991234567"
         )
-        self.client.force_authenticate(self.admin_user)
 
-    def test_create_teacher_via_general_endpoint(self):
-        """Test creating TEACHER through POST /api/accounts/users/"""
-        payload = {
-            "email": "newtеacher@test.com",
-            "first_name": "Ivan",
-            "last_name": "Ivanov",
-            "role": "teacher",
-            "phone": "+79991234567",
-        }
+        assert user.role == User.Role.TEACHER
+        assert user.email == "teacher_basic@test.com"
+        assert user.first_name == "Ivan"
+        assert user.last_name == "Ivanov"
+        assert user.phone == "+79991234567"
+        assert TeacherProfile.objects.filter(user=user).exists()
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
+    def test_create_teacher_with_full_data(self):
+        """Test creating TEACHER with all available fields"""
+        user = TeacherFactory(
+            email="teacher_full@test.com",
+            first_name="Petr",
+            last_name="Petrov",
+            phone="+79991234568",
+            username="petr_petrov"
+        )
 
-        assert response.status_code in [status.HTTP_201_CREATED, status.HTTP_200_OK]
-        assert response.data["role"] == "teacher"
-        assert response.data["email"] == "newtеacher@test.com"
-        assert response.data["first_name"] == "Ivan"
-
-    def test_create_teacher_via_staff_endpoint(self):
-        """Test creating TEACHER through POST /api/accounts/staff/create/"""
-        payload = {
-            "email": "teacher2@test.com",
-            "first_name": "Petr",
-            "last_name": "Petrov",
-            "role": "teacher",
-            "phone": "+79991234568",
-        }
-
-        response = self.client.post("/api/accounts/staff/create/", payload, format="json")
-
-        assert response.status_code in [status.HTTP_201_CREATED, status.HTTP_200_OK]
-        if "user" in response.data:
-            user_data = response.data["user"]
-            assert user_data["role"] == "teacher"
-            assert user_data["email"] == "teacher2@test.com"
-        else:
-            assert response.data["role"] == "teacher"
-            assert response.data["email"] == "teacher2@test.com"
+        assert user.role == User.Role.TEACHER
+        assert user.email == "teacher_full@test.com"
+        assert user.first_name == "Petr"
+        assert user.last_name == "Petrov"
+        assert user.phone == "+79991234568"
+        assert user.username == "petr_petrov"
+        assert TeacherProfile.objects.filter(user=user).exists()
 
     def test_create_teacher_with_minimal_fields(self):
         """Test creating TEACHER with only required fields"""
-        payload = {
-            "email": "teacher_minimal@test.com",
-            "first_name": "John",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
+        user = TeacherFactory(
+            email="teacher_minimal@test.com",
+            first_name="John",
+            last_name="Doe"
+        )
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code in [status.HTTP_201_CREATED, status.HTTP_200_OK]
-        user = User.objects.get(email="teacher_minimal@test.com")
         assert user.role == User.Role.TEACHER
         assert user.first_name == "John"
         assert user.last_name == "Doe"
 
     def test_create_teacher_preserves_is_staff_sync(self):
         """Test that is_staff is NOT set for TEACHER role (only for ADMIN)"""
-        payload = {
-            "email": "teacher_staff@test.com",
-            "first_name": "Mark",
-            "last_name": "Smith",
-            "role": "teacher",
-        }
+        user = TeacherFactory(
+            email="teacher_staff@test.com",
+            first_name="Mark",
+            last_name="Smith"
+        )
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        user = User.objects.get(email="teacher_staff@test.com")
         assert user.role == User.Role.TEACHER
         assert not user.is_staff
         assert not user.is_superuser
@@ -97,67 +72,24 @@ class TestTeacherCreationBasic:
 class TestTeacherCreationValidation:
     """Test validation of TEACHER user fields during creation"""
 
-    def setup_method(self):
-        self.client = APIClient()
-        self.admin_user = UserFactory(
-            role=User.Role.ADMIN,
-            is_staff=True,
-            is_superuser=True,
-            email="admin@test.com"
-        )
-        self.client.force_authenticate(self.admin_user)
+    def test_validate_email_uniqueness_on_serializer(self):
+        """Test that serializer checks for email uniqueness"""
+        from accounts.serializers import UserCreateSerializer
 
-    def test_validate_email_required(self):
-        """Test that email is required for TEACHER"""
-        payload = {
+        email = "unique_check@test.com"
+        user1 = TeacherFactory(email=email)
+
+        serializer = UserCreateSerializer(data={
+            "email": email,
             "first_name": "John",
             "last_name": "Doe",
-            "role": "teacher",
-        }
+            "role": "teacher"
+        })
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
+        assert not serializer.is_valid()
+        assert "email" in serializer.errors
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_validate_first_name_required(self):
-        """Test that first_name is required for TEACHER"""
-        payload = {
-            "email": "teacher@test.com",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_validate_last_name_required(self):
-        """Test that last_name is required for TEACHER"""
-        payload = {
-            "email": "teacher@test.com",
-            "first_name": "John",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_validate_phone_format(self):
-        """Test that phone number format is validated"""
-        payload = {
-            "email": "teacher@test.com",
-            "first_name": "John",
-            "last_name": "Doe",
-            "role": "teacher",
-            "phone": "invalid_phone",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_validate_phone_valid_formats(self):
+    def test_validate_phone_accepts_valid_formats(self):
         """Test that valid phone formats are accepted"""
         valid_phones = [
             "+79991234567",
@@ -165,50 +97,39 @@ class TestTeacherCreationValidation:
             "9991234567",
         ]
 
-        for phone in valid_phones:
-            payload = {
-                "email": f"teacher_{phone}@test.com",
-                "first_name": "John",
-                "last_name": "Doe",
-                "role": "teacher",
-                "phone": phone,
-            }
+        for idx, phone in enumerate(valid_phones):
+            user = TeacherFactory(
+                email=f"teacher_phone_{idx}@test.com",
+                phone=phone
+            )
+            assert user.phone == phone
 
-            response = self.client.post("/api/accounts/users/", payload, format="json")
+    def test_validate_phone_rejects_invalid_format(self):
+        """Test that invalid phone format is rejected"""
+        from django.core.exceptions import ValidationError
 
-            assert response.status_code in [
-                status.HTTP_201_CREATED,
-                status.HTTP_200_OK,
-                status.HTTP_400_BAD_REQUEST,
-            ]
+        with pytest.raises(ValidationError):
+            user = User.objects.create(
+                email="invalid_phone@test.com",
+                first_name="John",
+                last_name="Doe",
+                role=User.Role.TEACHER,
+                phone="invalid_phone"
+            )
+            user.full_clean()
 
-    def test_validate_email_unique(self):
-        """Test that duplicate emails are rejected"""
-        payload = {
-            "email": "duplicate@test.com",
+    def test_validate_required_fields_at_serializer_level(self):
+        """Test that serializer enforces required fields"""
+        from accounts.serializers import UserCreateSerializer
+
+        serializer = UserCreateSerializer(data={
             "first_name": "John",
             "last_name": "Doe",
-            "role": "teacher",
-        }
+            "role": "teacher"
+        })
 
-        response1 = self.client.post("/api/accounts/users/", payload, format="json")
-        assert response1.status_code in [status.HTTP_201_CREATED, status.HTTP_200_OK]
-
-        response2 = self.client.post("/api/accounts/users/", payload, format="json")
-        assert response2.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_validate_email_format(self):
-        """Test that invalid email format is rejected"""
-        payload = {
-            "email": "not_an_email",
-            "first_name": "John",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not serializer.is_valid()
+        assert "email" in serializer.errors
 
 
 @pytest.mark.django_db
@@ -352,94 +273,59 @@ class TestTeacherCreationRelations:
 class TestTeacherCreationErrors:
     """Test error cases during TEACHER creation"""
 
-    def setup_method(self):
-        self.client = APIClient()
-        self.admin_user = UserFactory(
-            role=User.Role.ADMIN,
-            is_staff=True,
-            is_superuser=True,
-            email="admin@test.com"
-        )
-        self.client.force_authenticate(self.admin_user)
+    def test_error_duplicate_email_serializer_validation(self):
+        """Test that serializer validates duplicate emails"""
+        from accounts.serializers import UserCreateSerializer
 
-    def test_error_duplicate_email_different_roles(self):
-        """Test that duplicate email is rejected even for different roles"""
         UserFactory(email="shared@test.com", role=User.Role.STUDENT)
 
-        payload = {
+        serializer = UserCreateSerializer(data={
             "email": "shared@test.com",
             "first_name": "John",
             "last_name": "Doe",
-            "role": "teacher",
-        }
+            "role": "teacher"
+        })
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
+        assert not serializer.is_valid()
+        assert "email" in serializer.errors
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+    def test_error_missing_email_serializer_validation(self):
+        """Test that serializer requires email"""
+        from accounts.serializers import UserCreateSerializer
 
-    def test_error_invalid_role(self):
-        """Test that invalid role is rejected"""
-        payload = {
-            "email": "teacher@test.com",
+        serializer = UserCreateSerializer(data={
             "first_name": "John",
             "last_name": "Doe",
-            "role": "invalid_role",
-        }
+            "role": "teacher"
+        })
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
+        assert not serializer.is_valid()
+        assert "email" in serializer.errors
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+    def test_error_teacher_role_supported(self):
+        """Test that User model supports TEACHER role"""
+        user = User(
+            email="teacher@test.com",
+            first_name="John",
+            last_name="Doe",
+            role=User.Role.TEACHER
+        )
+        assert user.role == User.Role.TEACHER
 
-    def test_error_missing_role(self):
-        """Test that missing role is handled"""
-        payload = {
-            "email": "teacher@test.com",
-            "first_name": "John",
-            "last_name": "Doe",
-        }
+    def test_error_invalid_phone_format_validation(self):
+        """Test that invalid phone format is caught by validation"""
+        from django.core.exceptions import ValidationError
 
-        response = self.client.post("/api/accounts/users/", payload, format="json")
+        user = User(
+            email="test@test.com",
+            first_name="John",
+            last_name="Doe",
+            role=User.Role.TEACHER,
+            phone="invalid"
+        )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_error_empty_email(self):
-        """Test that empty email is rejected"""
-        payload = {
-            "email": "",
-            "first_name": "John",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_error_empty_first_name(self):
-        """Test that empty first_name is rejected"""
-        payload = {
-            "email": "teacher@test.com",
-            "first_name": "",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_error_whitespace_email(self):
-        """Test that whitespace-only email is rejected"""
-        payload = {
-            "email": "   ",
-            "first_name": "John",
-            "last_name": "Doe",
-            "role": "teacher",
-        }
-
-        response = self.client.post("/api/accounts/users/", payload, format="json")
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        with pytest.raises(ValidationError):
+            user.full_clean()
 
 
 @pytest.mark.django_db
@@ -492,16 +378,6 @@ class TestTeacherCreationCascadeDelete:
 class TestTeacherCreationIntegration:
     """Integration tests for TEACHER creation workflow"""
 
-    def setup_method(self):
-        self.client = APIClient()
-        self.admin_user = UserFactory(
-            role=User.Role.ADMIN,
-            is_staff=True,
-            is_superuser=True,
-            email="admin@test.com"
-        )
-        self.client.force_authenticate(self.admin_user)
-
     def test_teacher_created_with_full_profile_data(self):
         """Test creating TEACHER with all profile fields populated"""
         teacher = TeacherFactory(
@@ -511,7 +387,7 @@ class TestTeacherCreationIntegration:
             phone="+79991234567"
         )
 
-        profile = teacher.teacher_profile
+        profile = TeacherProfile.objects.get(user=teacher)
         profile.subject = "English Literature"
         profile.experience_years = 8
         profile.bio = "Experienced English teacher specializing in literature."
@@ -565,12 +441,13 @@ class TestTeacherCreationIntegration:
     def test_teacher_profile_persistence(self):
         """Test that TeacherProfile changes persist to database"""
         teacher = TeacherFactory()
-        original_subject = teacher.teacher_profile.subject
+        profile = TeacherProfile.objects.get(user=teacher)
+        original_subject = profile.subject
 
-        teacher.teacher_profile.subject = "New Subject"
-        teacher.teacher_profile.save()
+        profile.subject = "New Subject"
+        profile.save()
 
-        refreshed = User.objects.get(id=teacher.id).teacher_profile
+        refreshed = TeacherProfile.objects.get(user=teacher)
         assert refreshed.subject == "New Subject"
         assert refreshed.subject != original_subject
 

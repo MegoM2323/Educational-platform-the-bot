@@ -86,7 +86,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self._access_checked = True
 
         if self._state != ConnectionState.CONNECTING:
-            logger.debug(f"Connection cancelled for user {user_id}: disconnect called during auth")
+            logger.debug(
+                f"Connection cancelled for user {user_id}: disconnect called during auth"
+            )
             await self.close()
             self._state = ConnectionState.DISCONNECTED
             return
@@ -123,7 +125,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     logger.debug(f"User {user_id}: started heartbeat manager")
 
                     self._state = ConnectionState.CONNECTED
-                    logger.debug(f"User {user_id}: state transition CONNECTING → CONNECTED")
+                    logger.debug(
+                        f"User {user_id}: state transition CONNECTING → CONNECTED"
+                    )
                 except (ValueError, RuntimeError) as e:
                     logger.error(f"Failed to start heartbeat for user {user_id}: {e}")
                     self.heartbeat_manager = None
@@ -167,14 +171,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
         State transitions: CONNECTING/CONNECTED → DISCONNECTED
         Guard checks ensure idempotency and proper cleanup.
         """
-        if self._state == self.STATE_DISCONNECTED:
+        if self._state == ConnectionState.DISCONNECTED:
             logger.debug(f"User {self._get_user_id()}: already disconnected, skipping")
             return
 
         async with self._lifecycle_lock:
-            logger.debug(f"User {self._get_user_id()}: acquired lifecycle lock for disconnect()")
+            logger.debug(
+                f"User {self._get_user_id()}: acquired lifecycle lock for disconnect()"
+            )
 
-            if self._state == self.STATE_DISCONNECTED:
+            if self._state == ConnectionState.DISCONNECTED:
                 logger.debug(
                     f"User {self._get_user_id()}: already disconnected in locked section, skipping"
                 )
@@ -182,7 +188,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
             old_state = self._state
             self._state = ConnectionState.DISCONNECTED
-            logger.debug(f"User {self._get_user_id()}: state transition {old_state} → DISCONNECTED")
+            logger.debug(
+                f"User {self._get_user_id()}: state transition {old_state} → DISCONNECTED"
+            )
 
             if self.heartbeat_manager:
                 logger.debug(f"User {self._get_user_id()}: stopping heartbeat manager")
@@ -229,7 +237,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
             user_id = self._get_user_id()
             logger.info(f"User {user_id} disconnected from chat {self.room_id}")
         elif hasattr(self, "room_id"):
-            logger.info(f"Unauthenticated connection disconnected from chat {self.room_id}")
+            logger.info(
+                f"Unauthenticated connection disconnected from chat {self.room_id}"
+            )
         else:
             logger.info("Connection disconnected before room_id was set")
 
@@ -321,7 +331,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def graceful_shutdown(self):
         """Graceful shutdown - close WebSocket connection cleanly"""
-        if self._state != self.STATE_DISCONNECTED:
+        if self._state != ConnectionState.DISCONNECTED:
             try:
                 await self.close()
             except Exception as e:

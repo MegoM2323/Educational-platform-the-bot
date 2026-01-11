@@ -18,20 +18,14 @@ class TestConnectionStateAttributeMismatch:
     def test_user(self):
         """Create test user"""
         return User.objects.create_user(
-            username="test_user_state",
-            password="pass",
-            role="student",
-            is_active=True
+            username="test_user_state", password="pass", role="student", is_active=True
         )
 
     @pytest.fixture
     def test_teacher(self):
         """Create test teacher"""
         return User.objects.create_user(
-            username="teacher_state",
-            password="pass",
-            role="teacher",
-            is_active=True
+            username="teacher_state", password="pass", role="teacher", is_active=True
         )
 
     @pytest.fixture
@@ -61,7 +55,7 @@ class TestConnectionStateAttributeMismatch:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = ChatConsumer(scope=scope)
 
@@ -70,12 +64,14 @@ class TestConnectionStateAttributeMismatch:
         assert consumer._state != ConnectionState.DISCONNECTED
 
     @pytest.mark.asyncio
-    async def test_heartbeat_manager_checks_state_not_disconnected(self, test_chat, test_user):
+    async def test_heartbeat_manager_checks_state_not_disconnected(
+        self, test_chat, test_user
+    ):
         """Test that HeartbeatManager checks _state correctly"""
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = ChatConsumer(scope=scope)
         heartbeat = HeartbeatManager(consumer)
@@ -93,7 +89,7 @@ class TestConnectionStateAttributeMismatch:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = ChatConsumer(scope=scope)
         heartbeat = HeartbeatManager(consumer)
@@ -115,7 +111,7 @@ class TestConnectionStateAttributeMismatch:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = AsyncMock(spec=ChatConsumer)
         consumer._state = ConnectionState.CONNECTING
@@ -166,7 +162,7 @@ class TestConnectionStateAttributeMismatch:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = AsyncMock(spec=ChatConsumer)
         consumer._state = ConnectionState.CONNECTED
@@ -216,7 +212,7 @@ class TestConnectionStateIntegration:
             username="integration_test_user",
             password="pass",
             role="student",
-            is_active=True
+            is_active=True,
         )
 
     @pytest.fixture
@@ -225,7 +221,7 @@ class TestConnectionStateIntegration:
             username="integration_test_teacher",
             password="pass",
             role="teacher",
-            is_active=True
+            is_active=True,
         )
 
     @pytest.fixture
@@ -242,7 +238,7 @@ class TestConnectionStateIntegration:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = ChatConsumer(scope=scope)
 
@@ -254,7 +250,7 @@ class TestConnectionStateIntegration:
         scope = {
             "type": "websocket",
             "user": test_user,
-            "url_route": {"kwargs": {"room_id": test_chat.id}}
+            "url_route": {"kwargs": {"room_id": test_chat.id}},
         }
         consumer = ChatConsumer(scope=scope)
 

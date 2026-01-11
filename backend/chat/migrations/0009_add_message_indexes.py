@@ -11,14 +11,10 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddIndex(
             model_name="message",
-            index=models.Index(
-                fields=["room", "is_deleted"], name="message_room_deleted_idx"
-            ),
+            index=models.Index(fields=["room", "is_deleted"], name="message_room_deleted_idx"),
         ),
         migrations.AddIndex(
             model_name="message",
-            index=models.Index(
-                fields=["room", "created_at"], name="message_room_created_idx"
-            ),
+            index=models.Index(fields=["room", "created_at"], name="message_room_created_idx"),
         ),
     ]

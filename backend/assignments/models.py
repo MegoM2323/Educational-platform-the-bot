@@ -350,7 +350,7 @@ class AssignmentQuestion(models.Model):
         help_text="If enabled, answer options will be randomized per student",
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

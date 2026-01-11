@@ -41,7 +41,7 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     Unified permission matrix for all role combinations:
 
     ALLOWED (CAN initiate chat):
-    1.  Admin -> Anyone (always allowed)
+    1.  Admin -> Anyone (always allowed, if ACTIVE)
     2.  Student -> Teacher (if ACTIVE SubjectEnrollment exists)
     3.  Student -> Tutor (if StudentProfile.tutor is set and tutor is_active)
     4.  Teacher -> Student (if ACTIVE SubjectEnrollment exists)
@@ -59,6 +59,7 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     - Teacher ↔ Teacher (mutual)
     - Parent ↔ Parent (mutual)
     - Tutor ↔ Tutor (mutual)
+    - Deactivated users (regardless of role)
 
     Args:
         user1: User initiating the chat
@@ -76,20 +77,23 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     try:
         if not user1.is_active or not user2.is_active:
             result = False
-        elif user1.role == "admin":
+        # Both users are active - safe to proceed with role checks
+        elif user1.role == "admin" or user2.role == "admin":
             result = True
-        elif user2.role == "admin":
-            result = True
-        elif user1.role == "student":
-            result = _check_student_can_chat_with(user1, user2)
-        elif user1.role == "teacher":
-            result = _check_teacher_can_chat_with(user1, user2)
-        elif user1.role == "tutor":
-            result = _check_tutor_can_chat_with(user1, user2)
-        elif user1.role == "parent":
-            result = _check_parent_can_chat_with(user1, user2)
         else:
-            result = False
+            user1_role = user1.role
+            user2_role = user2.role
+
+            if user1_role == "student":
+                result = _check_student_can_chat_with(user1, user2, user2_role)
+            elif user1_role == "teacher":
+                result = _check_teacher_can_chat_with(user1, user2, user2_role)
+            elif user1_role == "tutor":
+                result = _check_tutor_can_chat_with(user1, user2, user2_role)
+            elif user1_role == "parent":
+                result = _check_parent_can_chat_with(user1, user2, user2_role)
+            else:
+                result = False
 
     except Exception as e:
         logger.debug(f"[can_initiate_chat] Error checking chat initiation: {e}")
@@ -99,14 +103,15 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     return result
 
 
-def _check_student_can_chat_with(student: "User", other: "User") -> bool:
-    if other.role == "student":
+def _check_student_can_chat_with(student: "User", other: "User", other_role: str) -> bool:
+    # Both users already validated as active at can_initiate_chat level
+    if other_role == "student":
         return False
 
-    if other.role == "parent":
+    if other_role == "parent":
         return False
 
-    if other.role == "teacher":
+    if other_role == "teacher":
         from materials.models import SubjectEnrollment
 
         return SubjectEnrollment.objects.filter(
@@ -115,10 +120,7 @@ def _check_student_can_chat_with(student: "User", other: "User") -> bool:
             status=SubjectEnrollment.Status.ACTIVE,
         ).exists()
 
-    if other.role == "tutor":
-        if not other.is_active:
-            return False
-
+    if other_role == "tutor":
         from accounts.models import StudentProfile
 
         return StudentProfile.objects.filter(
@@ -130,11 +132,12 @@ def _check_student_can_chat_with(student: "User", other: "User") -> bool:
     return False
 
 
-def _check_teacher_can_chat_with(teacher: "User", other: "User") -> bool:
-    if other.role == "teacher":
+def _check_teacher_can_chat_with(teacher: "User", other: "User", other_role: str) -> bool:
+    # Both users already validated as active at can_initiate_chat level
+    if other_role == "teacher":
         return False
 
-    if other.role == "student":
+    if other_role == "student":
         from materials.models import SubjectEnrollment
 
         return SubjectEnrollment.objects.filter(
@@ -143,13 +146,12 @@ def _check_teacher_can_chat_with(teacher: "User", other: "User") -> bool:
             status=SubjectEnrollment.Status.ACTIVE,
         ).exists()
 
-    if other.role == "parent":
+    if other_role == "parent":
         from accounts.models import StudentProfile
         from materials.models import SubjectEnrollment
 
         parent_children = StudentProfile.objects.filter(
             parent=other,
-            parent__is_active=True,
         ).values_list("user_id", flat=True)
 
         return SubjectEnrollment.objects.filter(
@@ -158,13 +160,12 @@ def _check_teacher_can_chat_with(teacher: "User", other: "User") -> bool:
             status=SubjectEnrollment.Status.ACTIVE,
         ).exists()
 
-    if other.role == "tutor":
+    if other_role == "tutor":
         from materials.models import SubjectEnrollment
         from accounts.models import StudentProfile
 
         tutor_students = StudentProfile.objects.filter(
             tutor=other,
-            tutor__is_active=True,
         ).values_list("user_id", flat=True)
 
         return SubjectEnrollment.objects.filter(
@@ -176,26 +177,25 @@ def _check_teacher_can_chat_with(teacher: "User", other: "User") -> bool:
     return False
 
 
-def _check_tutor_can_chat_with(tutor: "User", other: "User") -> bool:
-    if other.role == "tutor":
+def _check_tutor_can_chat_with(tutor: "User", other: "User", other_role: str) -> bool:
+    # Both users already validated as active at can_initiate_chat level
+    if other_role == "tutor":
         return False
 
-    if other.role == "student":
+    if other_role == "student":
         from accounts.models import StudentProfile
 
         return StudentProfile.objects.filter(
             user=other,
             tutor=tutor,
-            tutor__is_active=True,
         ).exists()
 
-    if other.role == "teacher":
+    if other_role == "teacher":
         from materials.models import SubjectEnrollment
         from accounts.models import StudentProfile
 
         tutor_students = StudentProfile.objects.filter(
             tutor=tutor,
-            tutor__is_active=True,
         ).values_list("user_id", flat=True)
 
         return SubjectEnrollment.objects.filter(
@@ -204,33 +204,31 @@ def _check_tutor_can_chat_with(tutor: "User", other: "User") -> bool:
             status=SubjectEnrollment.Status.ACTIVE,
         ).exists()
 
-    if other.role == "parent":
+    if other_role == "parent":
         from accounts.models import StudentProfile
 
         return StudentProfile.objects.filter(
             parent=other,
             tutor=tutor,
-            parent__is_active=True,
-            tutor__is_active=True,
         ).exists()
 
     return False
 
 
-def _check_parent_can_chat_with(parent: "User", other: "User") -> bool:
-    if other.role == "parent":
+def _check_parent_can_chat_with(parent: "User", other: "User", other_role: str) -> bool:
+    # Both users already validated as active at can_initiate_chat level
+    if other_role == "parent":
         return False
 
-    if other.role == "student":
+    if other_role == "student":
         return False
 
-    if other.role == "teacher":
+    if other_role == "teacher":
         from accounts.models import StudentProfile
         from materials.models import SubjectEnrollment
 
         parent_children = StudentProfile.objects.filter(
             parent=parent,
-            parent__is_active=True,
         ).values_list("user_id", flat=True)
 
         return SubjectEnrollment.objects.filter(
@@ -239,14 +237,12 @@ def _check_parent_can_chat_with(parent: "User", other: "User") -> bool:
             status=SubjectEnrollment.Status.ACTIVE,
         ).exists()
 
-    if other.role == "tutor":
+    if other_role == "tutor":
         from accounts.models import StudentProfile
 
         return StudentProfile.objects.filter(
             parent=parent,
             tutor=other,
-            parent__is_active=True,
-            tutor__is_active=True,
         ).exists()
 
     return False

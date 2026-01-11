@@ -68,26 +68,28 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         """Отключение от WebSocket"""
-        if hasattr(self, "room_group_name"):
-            if hasattr(self, "user") and self.user:
-                await self.channel_layer.group_send(
-                    self.room_group_name,
-                    {
-                        "type": "user_left",
-                        "user_id": self.user.id,
-                    },
-                )
-
-            await self.channel_layer.group_discard(
-                self.room_group_name, self.channel_name
-            )
+        try:
+            if hasattr(self, "room_group_name"):
+                try:
+                    if hasattr(self, "user") and self.user:
+                        await self.channel_layer.group_send(
+                            self.room_group_name,
+                            {
+                                "type": "user_left",
+                                "user_id": self.user.id,
+                            },
+                        )
+                except Exception as e:
+                    logger.warning(f"Failed to send user_left message: {e}")
+                finally:
+                    await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+        except Exception as e:
+            logger.error(f"Unexpected error in disconnect: {e}")
 
         if hasattr(self, "user") and hasattr(self, "room_id"):
             logger.info(f"User {self.user.id} disconnected from chat {self.room_id}")
         elif hasattr(self, "room_id"):
-            logger.info(
-                f"Unauthenticated connection disconnected from chat {self.room_id}"
-            )
+            logger.info(f"Unauthenticated connection disconnected from chat {self.room_id}")
         else:
             logger.info("Connection disconnected before room_id was set")
 
@@ -109,9 +111,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return
 
         if not isinstance(data, dict):
-            logger.warning(
-                f"Invalid message format from user {self.user.id}: not a dict"
-            )
+            logger.warning(f"Invalid message format from user {self.user.id}: not a dict")
             await self.send_error("Message must be a JSON object")
             return
 
@@ -130,12 +130,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         ]
 
         if event_type not in valid_types:
-            logger.warning(
-                f"Invalid event type '{event_type}' from user {self.user.id}. Valid types: {valid_types}"
-            )
-            await self.send_error(
-                f"Invalid event type. Valid types are: {', '.join(valid_types)}"
-            )
+            logger.warning(f"Invalid event type '{event_type}' from user {self.user.id}. Valid types: {valid_types}")
+            await self.send_error(f"Invalid event type. Valid types are: {', '.join(valid_types)}")
             return
 
         if event_type == "message_send":
@@ -281,11 +277,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def message_deleted(self, event):
         """Broadcast удаления сообщения"""
-        await self.send(
-            text_data=json.dumps(
-                {"type": "message_deleted", "data": {"message_id": event["message_id"]}}
-            )
-        )
+        await self.send(text_data=json.dumps({"type": "message_deleted", "data": {"message_id": event["message_id"]}}))
 
     async def message_edited(self, event):
         """Broadcast редактирования сообщения"""
@@ -332,19 +324,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def user_left(self, event):
         """Broadcast отключения пользователя"""
-        await self.send(
-            text_data=json.dumps(
-                {"type": "user_left", "data": {"user_id": event["user_id"]}}
-            )
-        )
+        await self.send(text_data=json.dumps({"type": "user_left", "data": {"user_id": event["user_id"]}}))
 
     async def messages_read(self, event):
         """Broadcast прочитанных сообщений"""
-        await self.send(
-            text_data=json.dumps(
-                {"type": "messages_read", "data": {"user_id": event["user_id"]}}
-            )
-        )
+        await self.send(text_data=json.dumps({"type": "messages_read", "data": {"user_id": event["user_id"]}}))
 
     @database_sync_to_async
     def _check_access(self):
@@ -360,14 +344,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
         """Создать сообщение в БД"""
         try:
             chat = ChatRoom.objects.get(id=self.room_id, is_active=True)
-            message = ChatService.create_message(
-                self.user, chat, content, message_type="text"
-            )
+            message = ChatService.create_message(self.user, chat, content, message_type="text")
             return {
                 "id": message.id,
                 "sender_id": message.sender_id,
-                "sender_name": message.sender.get_full_name()
-                or message.sender.username,
+                "sender_name": message.sender.get_full_name() or message.sender.username,
                 "content": message.content,
                 "created_at": message.created_at.isoformat(),
             }
@@ -423,6 +404,4 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def send_error(self, error_message):
         """Отправить error сообщение фронтенду"""
-        await self.send(
-            text_data=json.dumps({"type": "error", "data": {"message": error_message}})
-        )
+        await self.send(text_data=json.dumps({"type": "error", "data": {"message": error_message}}))

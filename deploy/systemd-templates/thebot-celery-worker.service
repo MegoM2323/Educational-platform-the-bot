@@ -13,9 +13,11 @@ EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 
 # Ensure PATH includes venv bin directory and full system paths
 Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+Environment="CELERY_WORKER_SHUTDOWN_TIMEOUT=5"
+Environment="CELERY_WORKER_PREFETCH_MULTIPLIER=1"
 
-# Kill any lingering celery worker processes before starting (using full paths)
-ExecStartPre=-/usr/bin/pkill -9 -f "celery.*worker"
+# Allow socket cleanup before start
 ExecStartPre=-/bin/sleep 1
 
 ExecStart=/home/mg/.venv/bin/celery \
@@ -24,8 +26,8 @@ ExecStart=/home/mg/.venv/bin/celery \
     --loglevel=info \
     --concurrency=4
 
-# Kill process group on stop
-ExecStop=-/usr/bin/pkill -9 -f "celery.*worker"
+# Graceful shutdown
+ExecStop=/bin/kill -TERM $MAINPID
 
 Restart=always
 RestartSec=10
@@ -36,11 +38,16 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=thebot-celery-worker
 
-# Aggressive process termination
-KillMode=mixed
+# Process termination
+KillMode=process
 KillSignal=SIGTERM
-TimeoutStopSec=3
-TimeoutStartSec=30
+TimeoutStopSec=30
+TimeoutStartSec=60
+
+# Resource limits
+MemoryLimit=1024M
+CPUQuota=80%
+TasksMax=256
 
 [Install]
 WantedBy=multi-user.target

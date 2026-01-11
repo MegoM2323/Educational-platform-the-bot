@@ -13,18 +13,16 @@ EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 
 # Ensure PATH includes venv bin directory and full system paths
 Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONUNBUFFERED=1"
 
-# Kill any lingering daphne processes before starting (using full paths)
-ExecStartPre=-/usr/bin/pkill -9 -f "daphne.*8000"
-ExecStartPre=-/bin/sleep 2
+ExecStartPost=/bin/sleep 2
 
 ExecStart=/home/mg/.venv/bin/daphne \
     -b 127.0.0.1 \
     -p 8000 \
     config.asgi:application
 
-# Kill process group on stop
-ExecStop=-/usr/bin/pkill -9 -f "daphne.*8000"
+ExecStop=/bin/kill -TERM $MAINPID
 
 Restart=always
 RestartSec=10
@@ -35,10 +33,9 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=thebot-daphne
 
-# Aggressive process termination
-KillMode=mixed
+KillMode=process
 KillSignal=SIGTERM
-TimeoutStopSec=3
+TimeoutStopSec=30
 TimeoutStartSec=30
 
 [Install]

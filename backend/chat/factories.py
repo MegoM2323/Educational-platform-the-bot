@@ -14,9 +14,7 @@ class ChatRoomFactory(factory.django.DjangoModelFactory):
     type = ChatRoom.Type.DIRECT
     created_by = factory.LazyFunction(
         lambda: User.objects.filter(is_active=True).first()
-        or User.objects.create_user(
-            username=f"user_{id(object())}", email=f"user_{id(object())}@test.com"
-        )
+        or User.objects.create_user(username=f"user_{id(object())}", email=f"user_{id(object())}@test.com")
     )
     is_active = True
     auto_delete_days = 7
@@ -29,9 +27,7 @@ class MessageFactory(factory.django.DjangoModelFactory):
     room = factory.SubFactory(ChatRoomFactory)
     sender = factory.LazyFunction(
         lambda: User.objects.filter(is_active=True).first()
-        or User.objects.create_user(
-            username=f"user_{id(object())}", email=f"user_{id(object())}@test.com"
-        )
+        or User.objects.create_user(username=f"user_{id(object())}", email=f"user_{id(object())}@test.com")
     )
     content = "Test message"
     message_type = Message.Type.TEXT
@@ -47,9 +43,7 @@ class MessageThreadFactory(factory.django.DjangoModelFactory):
     title = factory.Sequence(lambda n: f"Thread {n}")
     created_by = factory.LazyFunction(
         lambda: User.objects.filter(is_active=True).first()
-        or User.objects.create_user(
-            username=f"user_{id(object())}", email=f"user_{id(object())}@test.com"
-        )
+        or User.objects.create_user(username=f"user_{id(object())}", email=f"user_{id(object())}@test.com")
     )
     is_pinned = False
     is_locked = False
@@ -62,9 +56,7 @@ class ChatParticipantFactory(factory.django.DjangoModelFactory):
     room = factory.SubFactory(ChatRoomFactory)
     user = factory.LazyFunction(
         lambda: User.objects.filter(is_active=True).last()
-        or User.objects.create_user(
-            username=f"user_{id(object())}", email=f"user_{id(object())}@test.com"
-        )
+        or User.objects.create_user(username=f"user_{id(object())}", email=f"user_{id(object())}@test.com")
     )
     is_muted = False
     is_admin = False
@@ -77,7 +69,5 @@ class MessageReadFactory(factory.django.DjangoModelFactory):
     message = factory.SubFactory(MessageFactory)
     user = factory.LazyFunction(
         lambda: User.objects.filter(is_active=True).last()
-        or User.objects.create_user(
-            username=f"user_{id(object())}", email=f"user_{id(object())}@test.com"
-        )
+        or User.objects.create_user(username=f"user_{id(object())}", email=f"user_{id(object())}@test.com")
     )

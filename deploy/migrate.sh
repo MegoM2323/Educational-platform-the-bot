@@ -30,21 +30,21 @@ fi
 # Install Python dependencies first
 log_info "Installing Python dependencies..."
 
-ssh "$PROD_SERVER" "bash -c 'source $VENV_PATH/bin/activate && pip install -q -r $PROD_HOME/backend/requirements.txt'" || exit 1
+ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH/bin/activate\" && pip install -q -r \"$PROD_HOME/backend/requirements.txt\"'" || exit 1
 
 log_success "Dependencies installed"
 
 # Run migrations on production
 log_info "Running Django migrations..."
 
-ssh "$PROD_SERVER" "bash -c 'cd $PROD_HOME/backend && source $VENV_PATH/bin/activate && python manage.py migrate --noinput --verbosity=2'" || exit 1
+ssh "$PROD_SERVER" "bash -c 'cd \"$PROD_HOME/backend\" && source \"$VENV_PATH/bin/activate\" && python manage.py migrate --noinput --verbosity=2'" || exit 1
 
 log_success "Migrations completed"
 
 # Collect static files
 log_info "Collecting static files..."
 
-ssh "$PROD_SERVER" "bash -c 'cd $PROD_HOME/backend && source $VENV_PATH/bin/activate && python manage.py collectstatic --noinput --clear --verbosity=1'" || exit 1
+ssh "$PROD_SERVER" "bash -c 'cd \"$PROD_HOME/backend\" && source \"$VENV_PATH/bin/activate\" && python manage.py collectstatic --noinput --clear --verbosity=1'" || exit 1
 
 log_success "Static files collected"
 

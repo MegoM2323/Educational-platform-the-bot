@@ -1,8 +1,13 @@
+from typing import Dict, List
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from bleach import clean
 from chat.models import ChatRoom, ChatParticipant, Message
 
 User = get_user_model()
+
+ALLOWED_TAGS: List[str] = []
+ALLOWED_ATTRS: Dict[str, List[str]] = {}
 
 __all__ = [
     "UserSimpleSerializer",
@@ -77,27 +82,28 @@ class MessageSerializer(serializers.ModelSerializer):
         """Валидировать содержимое сообщения.
 
         Проверяет:
+        - Удаляет HTML/script теги (XSS protection)
         - Длина 1-5000 символов
         - Не пусто и не только пробелы
         - Возвращает очищенное значение
         """
         if not value or not value.strip():
-            raise serializers.ValidationError(
-                "Message content cannot be blank or contain only whitespace."
-            )
+            raise serializers.ValidationError("Message content cannot be blank or contain only whitespace.")
 
-        stripped_value = value.strip()
-        if len(stripped_value) < 1:
-            raise serializers.ValidationError(
-                "Message content must be at least 1 character."
-            )
+        clean_value = clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
 
-        if len(stripped_value) > 5000:
-            raise serializers.ValidationError(
-                "Message content cannot exceed 5000 characters."
-            )
+        if not clean_value.strip():
+            raise serializers.ValidationError("Message content cannot contain only HTML tags")
 
-        return stripped_value
+        clean_value = clean_value.strip()
+
+        if len(clean_value) < 1:
+            raise serializers.ValidationError("Message content must be at least 1 character.")
+
+        if len(clean_value) > 5000:
+            raise serializers.ValidationError("Message content cannot exceed 5000 characters.")
+
+        return clean_value
 
     def create(self, validated_data):
         """Создать сообщение с автоматическим заполнением sender"""
@@ -209,11 +215,7 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
             last_read = participant.last_read_at
 
             if not last_read:
-                return (
-                    obj.messages.filter(is_deleted=False)
-                    .exclude(sender=request.user)
-                    .count()
-                )
+                return obj.messages.filter(is_deleted=False).exclude(sender=request.user).count()
 
             return (
                 obj.messages.filter(
@@ -251,10 +253,7 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
                     break
 
             if other_user:
-                return (
-                    f"{other_user.first_name} {other_user.last_name}".strip()
-                    or other_user.username
-                )
+                return f"{other_user.first_name} {other_user.last_name}".strip() or other_user.username
 
         return f"Групповой чат {obj.id}"
 

@@ -55,9 +55,7 @@ class TokenAuthMiddleware(BaseMiddleware):
             )
 
             # Log header keys (not values, for security)
-            header_keys = [
-                h[0].decode("utf-8", errors="ignore") for h in scope.get("headers", [])
-            ]
+            header_keys = [h[0].decode("utf-8", errors="ignore") for h in scope.get("headers", [])]
             logger.debug(f"[MIDDLEWARE: headers_keys] {header_keys}")
 
             logger.info(f"[TokenAuthMiddleware] WebSocket connection attempt: {path}")
@@ -67,9 +65,7 @@ class TokenAuthMiddleware(BaseMiddleware):
 
             # Priority 1: Try to extract token from Authorization header
             # LOGGING POINT 2: Log when attempting to extract token from Authorization header
-            logger.debug(
-                f"[MIDDLEWARE: token_extraction] Attempting Authorization header extraction"
-            )
+            logger.debug(f"[MIDDLEWARE: token_extraction] Attempting Authorization header extraction")
 
             token_from_header = self._extract_token_from_headers(headers)
             if token_from_header:
@@ -80,24 +76,16 @@ class TokenAuthMiddleware(BaseMiddleware):
                     f"token_format={self._get_token_preview(token_from_header)}, length={len(token_from_header)}"
                 )
             else:
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] No token found in Authorization header"
-                )
+                logger.debug(f"[MIDDLEWARE: token_extraction] No token found in Authorization header")
 
                 # Priority 2: Fallback to query string (deprecated)
                 # LOGGING POINT 3: Log when attempting to extract token from query string
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Attempting query string extraction"
-                )
+                logger.debug(f"[MIDDLEWARE: token_extraction] Attempting query string extraction")
                 query_string = query_string_bytes.decode()
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Raw query_string: {query_string}"
-                )
+                logger.debug(f"[MIDDLEWARE: token_extraction] Raw query_string: {query_string}")
                 query_params = parse_qs(query_string)
                 token_list = query_params.get("token", [])
-                logger.debug(
-                    f"[MIDDLEWARE: token_extraction] Parsed query params keys: {list(query_params.keys())}"
-                )
+                logger.debug(f"[MIDDLEWARE: token_extraction] Parsed query params keys: {list(query_params.keys())}")
 
                 if token_list:
                     token = token_list[0].strip()
@@ -109,13 +97,9 @@ class TokenAuthMiddleware(BaseMiddleware):
                         )
                     else:
                         token = None
-                        logger.debug(
-                            f"[MIDDLEWARE: token_extraction] Query string token is empty after stripping"
-                        )
+                        logger.debug(f"[MIDDLEWARE: token_extraction] Query string token is empty after stripping")
                 else:
-                    logger.debug(
-                        f"[MIDDLEWARE: token_extraction] No token found in query string"
-                    )
+                    logger.debug(f"[MIDDLEWARE: token_extraction] No token found in query string")
 
             # Authenticate user if token provided
             if token:
@@ -156,9 +140,7 @@ class TokenAuthMiddleware(BaseMiddleware):
                 # No token provided, let AuthMiddlewareStack try session auth
                 scope["user"] = AnonymousUser()
                 # LOGGING POINT 6: Log final scope["user"] state (no token provided)
-                logger.debug(
-                    f"[MIDDLEWARE: final_state] No token provided - scope['user'] set to AnonymousUser"
-                )
+                logger.debug(f"[MIDDLEWARE: final_state] No token provided - scope['user'] set to AnonymousUser")
 
         except Exception as e:
             # LOGGING POINT 7: Log any exceptions during token validation
@@ -166,9 +148,7 @@ class TokenAuthMiddleware(BaseMiddleware):
                 f"[MIDDLEWARE: exception] Error in TokenAuthMiddleware.__call__: {type(e).__name__}: {str(e)}",
                 exc_info=True,
             )
-            logger.debug(
-                f"[MIDDLEWARE: exception_traceback] Full exception details in previous error log"
-            )
+            logger.debug(f"[MIDDLEWARE: exception_traceback] Full exception details in previous error log")
             scope["user"] = AnonymousUser()
 
         return await super().__call__(scope, receive, send)
@@ -219,9 +199,7 @@ class TokenAuthMiddleware(BaseMiddleware):
                         break
 
             if not auth_header_bytes:
-                logger.debug(
-                    f"[MIDDLEWARE: header_extraction] Authorization header not found"
-                )
+                logger.debug(f"[MIDDLEWARE: header_extraction] Authorization header not found")
                 return None
 
             try:
@@ -238,14 +216,10 @@ class TokenAuthMiddleware(BaseMiddleware):
 
             auth_header_value = auth_header_value.strip()
             if not auth_header_value:
-                logger.debug(
-                    f"[MIDDLEWARE: header_extraction] Authorization header is empty after stripping"
-                )
+                logger.debug(f"[MIDDLEWARE: header_extraction] Authorization header is empty after stripping")
                 return None
 
-            if auth_header_value.startswith("Bearer ") or auth_header_value.startswith(
-                "bearer "
-            ):
+            if auth_header_value.startswith("Bearer ") or auth_header_value.startswith("bearer "):
                 token = auth_header_value[7:].strip()
                 if token:
                     logger.debug(
@@ -253,14 +227,10 @@ class TokenAuthMiddleware(BaseMiddleware):
                     )
                     return token
                 else:
-                    logger.debug(
-                        f"[MIDDLEWARE: header_extraction] Bearer prefix found but token is empty"
-                    )
+                    logger.debug(f"[MIDDLEWARE: header_extraction] Bearer prefix found but token is empty")
                     return None
 
-            elif auth_header_value.startswith("Token ") or auth_header_value.startswith(
-                "token "
-            ):
+            elif auth_header_value.startswith("Token ") or auth_header_value.startswith("token "):
                 token = auth_header_value[6:].strip()
                 if token:
                     logger.debug(
@@ -268,9 +238,7 @@ class TokenAuthMiddleware(BaseMiddleware):
                     )
                     return token
                 else:
-                    logger.debug(
-                        f"[MIDDLEWARE: header_extraction] Token prefix found but token is empty"
-                    )
+                    logger.debug(f"[MIDDLEWARE: header_extraction] Token prefix found but token is empty")
                     return None
 
             else:
@@ -297,21 +265,15 @@ class TokenAuthMiddleware(BaseMiddleware):
         User = get_user_model()
 
         # LOGGING POINT 4: Log JWT token validation attempt
-        logger.debug(
-            f"[MIDDLEWARE: jwt_validation] Attempting JWT validation - token_length={len(token)}"
-        )
+        logger.debug(f"[MIDDLEWARE: jwt_validation] Attempting JWT validation - token_length={len(token)}")
 
         # Priority 1: Try JWT validation
         try:
             access_token = AccessToken(token)
-            logger.debug(
-                f"[MIDDLEWARE: jwt_validation] AccessToken object created successfully"
-            )
+            logger.debug(f"[MIDDLEWARE: jwt_validation] AccessToken object created successfully")
 
             user_id = access_token.get("user_id")
-            logger.debug(
-                f"[MIDDLEWARE: jwt_validation] JWT decoded - user_id extracted: {user_id is not None}"
-            )
+            logger.debug(f"[MIDDLEWARE: jwt_validation] JWT decoded - user_id extracted: {user_id is not None}")
 
             if user_id:
                 try:
@@ -338,14 +300,10 @@ class TokenAuthMiddleware(BaseMiddleware):
                     return user
 
                 except User.DoesNotExist:
-                    logger.warning(
-                        f"[MIDDLEWARE: jwt_validation] JWT user not found in database - user_id={user_id}"
-                    )
+                    logger.warning(f"[MIDDLEWARE: jwt_validation] JWT user not found in database - user_id={user_id}")
                     return None
             else:
-                logger.debug(
-                    f"[MIDDLEWARE: jwt_validation] JWT decoded but no user_id claim found"
-                )
+                logger.debug(f"[MIDDLEWARE: jwt_validation] JWT decoded but no user_id claim found")
 
         except (InvalidToken, TokenError) as e:
             logger.debug(
@@ -360,16 +318,13 @@ class TokenAuthMiddleware(BaseMiddleware):
 
         # LOGGING POINT 5: Log DRF Token validation attempt
         logger.debug(
-            f"[MIDDLEWARE: drf_token_validation] Attempting DRF Token model validation - "
-            f"token_length={len(token)}"
+            f"[MIDDLEWARE: drf_token_validation] Attempting DRF Token model validation - " f"token_length={len(token)}"
         )
 
         # Priority 2: Fallback to DRF Token model (backward compatibility)
         try:
             token_obj = Token.objects.select_related("user").get(key=token)
-            logger.debug(
-                f"[MIDDLEWARE: drf_token_validation] Token object found in database"
-            )
+            logger.debug(f"[MIDDLEWARE: drf_token_validation] Token object found in database")
 
             user = token_obj.user
             logger.debug(
@@ -384,9 +339,7 @@ class TokenAuthMiddleware(BaseMiddleware):
                 )
                 return None
 
-            logger.info(
-                f"[MIDDLEWARE: drf_token_validation] ✓ DRF Token validated successfully for user_id={user.id}"
-            )
+            logger.info(f"[MIDDLEWARE: drf_token_validation] ✓ DRF Token validated successfully for user_id={user.id}")
             logger.debug(
                 f"[MIDDLEWARE: drf_token_validation] DRF Token validation result: success, user_id={user.id}, "
                 f"email={user.email}"

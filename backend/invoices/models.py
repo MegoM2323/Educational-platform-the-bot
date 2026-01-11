@@ -52,7 +52,7 @@ class Invoice(models.Model):
     # Связи с другими моделями
     # NOTE: enrollment_id field is managed at database level via migrations
     # to avoid circular dependency with materials.SubjectEnrollment
-    # The field is created via migration 0006_invoice_enrollment
+    # The field is created via migration 0004_invoice_enrollment
     # Access via: invoice.enrollment_id (raw database access)
 
     payment = models.OneToOneField(

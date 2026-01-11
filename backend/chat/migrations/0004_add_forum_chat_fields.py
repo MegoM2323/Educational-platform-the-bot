@@ -58,14 +58,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="chatroom",
-            index=models.Index(
-                fields=["type", "enrollment_id"], name="chat_type_enrollment_idx"
-            ),
+            index=models.Index(fields=["type", "enrollment_id"], name="chat_type_enrollment_idx"),
         ),
         migrations.AddIndex(
             model_name="chatroom",
-            index=models.Index(
-                fields=["type", "is_active"], name="chat_type_active_idx"
-            ),
+            index=models.Index(fields=["type", "is_active"], name="chat_type_active_idx"),
         ),
     ]

@@ -35,14 +35,20 @@ if [ ! -f "$CONFIG_FILE" ]; then
     echo "ERROR: Configuration file not found: $CONFIG_FILE"
     exit 1
 fi
-source "$CONFIG_FILE"
+if ! source "$CONFIG_FILE"; then
+    echo "ERROR: Failed to load configuration from: $CONFIG_FILE"
+    exit 1
+fi
 
 # Load shared library
 if [ ! -f "$LIB_DIR/shared.sh" ]; then
     echo "ERROR: Shared library not found: $LIB_DIR/shared.sh"
     exit 1
 fi
-source "$LIB_DIR/shared.sh"
+if ! source "$LIB_DIR/shared.sh"; then
+    echo "ERROR: Failed to load shared library from: $LIB_DIR/shared.sh"
+    exit 1
+fi
 
 # ===== CONFIGURATION DEFAULTS =====
 PROD_HOME="${PROD_HOME:-/home/mg/THE_BOT_platform}"
@@ -55,6 +61,7 @@ SERVICES_ARRAY=("thebot-daphne.service" "thebot-celery-worker.service" "thebot-c
 # Export as space-separated string (bash can't export arrays)
 SERVICES="${SERVICES_ARRAY[*]}"
 export SERVICES
+export PROD_HOME PROD_SERVER VENV_PATH BACKUP_DIR
 
 # Deployment options
 DRY_RUN=false
@@ -161,8 +168,9 @@ call_phase() {
 
     # Export environment for subprocess
     export DRY_RUN FORCE_DEPLOY SKIP_MIGRATIONS SKIP_FRONTEND VERBOSE
-    export PROD_HOME PROD_SERVER VENV_PATH BACKUP_DIR DEPLOY_LOG
+    export PROD_HOME="$PROD_HOME" PROD_SERVER="$PROD_SERVER" VENV_PATH="$VENV_PATH" BACKUP_DIR="$BACKUP_DIR" DEPLOY_LOG="$DEPLOY_LOG"
     export TIMESTAMP SERVICES SUDO_PASSWORD
+    export CONFIG_FILE="$CONFIG_FILE" DEPLOY_DIR="$DEPLOY_DIR" LIB_DIR="$LIB_DIR"
 
     # Execute phase script
     if bash "$script_path"; then
@@ -182,6 +190,8 @@ run_deployment() {
     log_info "Configuration: $CONFIG_FILE"
     log_info "Target: $PROD_SERVER:$PROD_HOME"
     log_info "Log: $DEPLOY_LOG"
+    log_info "Venv: $VENV_PATH"
+    log_info "Backup dir: $BACKUP_DIR"
 
     # Display options
     echo ""
@@ -200,7 +210,7 @@ run_deployment() {
         echo
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
             log_info "Deployment cancelled by user"
-            exit 0
+            return 0
         fi
     fi
 
@@ -392,17 +402,19 @@ parse_arguments "$@"
 
 # Run deployment
 if run_deployment | tee -a "$DEPLOY_LOG"; then
-    log_success "✅ DEPLOYMENT SUCCESSFUL"
+    result=$?
+    log_success "DEPLOYMENT SUCCESSFUL"
     {
         log_info "=== Deployment End ==="
         log_info "Exit code: 0"
     } | tee -a "$DEPLOY_LOG"
     exit 0
 else
-    log_error "❌ DEPLOYMENT FAILED"
+    result=$?
+    log_error "DEPLOYMENT FAILED"
     {
         log_info "=== Deployment End ==="
-        log_info "Exit code: $?"
+        log_info "Exit code: $result"
         log_error "Check rollback status above"
     } | tee -a "$DEPLOY_LOG"
     exit 1

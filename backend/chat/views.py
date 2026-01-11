@@ -1,9 +1,11 @@
 import logging
+import time
 from django.utils import timezone
 from rest_framework import status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.throttling import UserRateThrottle
 from django.db.models import Count
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -15,9 +17,13 @@ from chat.serializers import (
     MessageSerializer,
 )
 from chat.services.chat_service import ChatService
-from chat.permissions import can_initiate_chat
 
 User = get_user_model()
+
+
+class ChatCreateThrottle(UserRateThrottle):
+    scope = "chat_create"
+    rate = "10/hour"
 
 
 class ChatListCreateView(APIView):
@@ -27,6 +33,7 @@ class ChatListCreateView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ChatCreateThrottle]
 
     def get(self, request):
         """
@@ -77,14 +84,6 @@ class ChatListCreateView(APIView):
         except User.DoesNotExist:
             raise ValidationError({"recipient_id": "User not found"})
 
-        # Проверить права
-        if not can_initiate_chat(user, recipient):
-            raise PermissionDenied(
-                f"You cannot initiate chat with this user. "
-                f"Check enrollment status, tutor assignments, etc."
-            )
-
-        # Получить или создать чат
         try:
             chat_room = ChatService.get_or_create_direct_chat(user, recipient)
         except PermissionDenied:
@@ -173,23 +172,28 @@ class MessageListCreateView(APIView):
 
         Returns: список сообщений (новые первыми, sorted old-to-new)
         """
-        chat = self.get_chat_or_404(room_id, request.user)
+        start = time.time()
+        try:
+            chat = self.get_chat_or_404(room_id, request.user)
 
-        limit = int(request.query_params.get("limit", 50))
-        before_id = request.query_params.get("before_id")
+            limit = int(request.query_params.get("limit", 50))
+            before_id = request.query_params.get("before_id")
 
-        messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
+            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
 
-        # Отсортировать по created_at (старые первыми)
-        messages = list(reversed(messages))
+            # Отсортировать по created_at (старые первыми)
+            messages = list(reversed(messages))
 
-        serializer = MessageSerializer(messages, many=True)
-        return Response(
-            {
-                "count": chat.messages.filter(is_deleted=False).count(),
-                "results": serializer.data,
-            }
-        )
+            serializer = MessageSerializer(messages, many=True)
+            return Response(
+                {
+                    "count": chat.messages.filter(is_deleted=False).count(),
+                    "results": serializer.data,
+                }
+            )
+        finally:
+            duration = (time.time() - start) * 1000
+            ChatService.track_metric("api.messages.list", duration)
 
     def post(self, request, room_id):
         """
@@ -352,42 +356,42 @@ class ContactsListView(APIView):
 
         Returns: список контактов с информацией (id, name, role, has_existing_chat, chat_id)
         """
-        user = request.user
+        start = time.time()
+        try:
+            user = request.user
 
-        # Получить всех пользователей кроме текущего
-        all_users = User.objects.exclude(id=user.id)
+            contacts_dict = ChatService.batch_get_accessible_contacts(user)
 
-        contacts = []
+            if not contacts_dict:
+                logger = logging.getLogger("chat")
+                logger.info(f"User {user.id} requested contacts list - found 0 available")
+                return Response({"count": 0, "results": []})
 
-        for contact in all_users:
-            # Проверить можно ли инициировать чат
-            if can_initiate_chat(user, contact):
-                # Проверить есть ли existing чат
-                existing_chat = (
-                    ChatRoom.objects.filter(
-                        participants__user__in=[user, contact],
-                        is_active=True,
-                    )
-                    .annotate(participant_count=Count("participants"))
-                    .filter(participant_count=2)
-                    .first()
-                )
+            accessible_ids = contacts_dict.keys()
+            accessible_users = User.objects.filter(id__in=accessible_ids).values(
+                "id", "first_name", "last_name", "username", "role"
+            )
+
+            contacts = []
+            for contact in accessible_users:
+                full_name = f"{contact['first_name']} {contact['last_name']}".strip() or contact["username"]
+                chat_info = contacts_dict[contact["id"]]
 
                 contact_data = {
-                    "id": contact.id,
-                    "full_name": contact.get_full_name() or contact.username,
-                    "role": getattr(contact, "role", "unknown"),
-                    "has_existing_chat": existing_chat is not None,
-                    "chat_id": existing_chat.id if existing_chat else None,
+                    "id": contact["id"],
+                    "full_name": full_name,
+                    "role": contact.get("role", "unknown"),
+                    "has_existing_chat": chat_info["has_chat"],
+                    "chat_id": chat_info["chat_id"],
                 }
                 contacts.append(contact_data)
 
-        # Сортировать по имени
-        contacts.sort(key=lambda x: x["full_name"])
+            contacts.sort(key=lambda x: x["full_name"])
 
-        logger = logging.getLogger("chat")
-        logger.info(
-            f"User {user.id} requested contacts list - found {len(contacts)} available"
-        )
+            logger = logging.getLogger("chat")
+            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
 
-        return Response({"count": len(contacts), "results": contacts})
+            return Response({"count": len(contacts), "results": contacts})
+        finally:
+            duration = (time.time() - start) * 1000
+            ChatService.track_metric("api.contacts.list", duration)

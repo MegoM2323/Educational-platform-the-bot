@@ -14,16 +14,16 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LIB_DIR="$SCRIPT_DIR/lib"
+LIB_DIR="${SCRIPT_DIR}/lib"
 
-source "$LIB_DIR/shared.sh"
+source "${LIB_DIR}/shared.sh"
 
 # Validate required variables
 validate_required_vars PROD_SERVER PROD_HOME DEPLOY_LOG
 
 # Convert SERVICES string to array if provided
 if [ -n "${SERVICES:-}" ]; then
-    read -ra SERVICES <<< "$SERVICES"
+    read -ra SERVICES <<< "${SERVICES}"
 fi
 
 # ===== CHECKS =====
@@ -45,10 +45,10 @@ fi
 # Check systemd services exist
 log_info "Checking systemd services..."
 for service in "${SERVICES[@]}"; do
-    if ssh "${PROD_SERVER}" "systemctl list-unit-files | grep -q \"$service\"" 2>/dev/null; then
-        log_success "Service exists: $service"
+    if ssh "${PROD_SERVER}" "systemctl list-unit-files | grep -q \"${service}\"" 2>/dev/null; then
+        log_success "Service exists: ${service}"
     else
-        log_warning "Service not found: $service (will be created during deployment)"
+        log_warning "Service not found: ${service} (will be created during deployment)"
     fi
 done
 
@@ -62,13 +62,13 @@ fi
 
 # Check Redis service
 log_info "Checking Redis service..."
-redis_active=$(ssh "$PROD_SERVER" "systemctl is-active redis-server 2>/dev/null || systemctl is-active redis 2>/dev/null || echo 'unknown'" 2>/dev/null)
-if [ "$redis_active" = "active" ]; then
+redis_active=$(ssh "${PROD_SERVER}" "systemctl is-active redis-server 2>/dev/null || systemctl is-active redis 2>/dev/null || echo 'unknown'" 2>/dev/null)
+if [ "${redis_active}" = "active" ]; then
     log_success "Redis is active"
 
     # Check Redis connectivity
     log_info "Testing Redis connectivity..."
-    if ssh "$PROD_SERVER" "redis-cli ping 2>/dev/null | grep -q PONG" 2>/dev/null; then
+    if ssh "${PROD_SERVER}" "redis-cli ping 2>/dev/null | grep -q PONG" 2>/dev/null; then
         log_success "Redis connectivity OK"
     else
         log_warning "Redis connectivity test failed. Verify Redis configuration."
@@ -78,9 +78,9 @@ else
 fi
 
 # Check local git status
-if [ -d "$SCRIPT_DIR/../../.git" ]; then
+if [ -d "${SCRIPT_DIR}/../../.git" ]; then
     log_info "Checking git status..."
-    if git -C "$SCRIPT_DIR/../.." status --porcelain | grep -q .; then
+    if git -C "${SCRIPT_DIR}/../.." status --porcelain | grep -q .; then
         log_warning "Uncommitted changes detected"
     else
         log_success "Git working directory clean"

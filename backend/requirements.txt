@@ -68,3 +68,6 @@ drf-spectacular>=0.27.0
 
 # JWT Authentication
 djangorestframework-simplejwt>=5.3.0
+
+# XSS Protection
+bleach>=6.0.0

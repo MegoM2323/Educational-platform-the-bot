@@ -14,31 +14,27 @@ EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 # Ensure PATH includes venv bin directory and full system paths
 Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Kill any lingering celery beat processes before starting (using full paths)
-ExecStartPre=-/usr/bin/pkill -9 -f "celery.*beat"
-ExecStartPre=-/bin/sleep 1
-
 ExecStart=/home/mg/.venv/bin/celery \
     -A core \
     beat \
     --loglevel=info
 
-# Kill process group on stop
-ExecStop=-/usr/bin/pkill -9 -f "celery.*beat"
+ExecStop=/bin/kill -TERM $MAINPID
 
 Restart=always
 RestartSec=10
 StartLimitInterval=60s
 StartLimitBurst=5
 
+Environment="PYTHONUNBUFFERED=1"
+
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=thebot-celery-beat
 
-# Aggressive process termination
-KillMode=mixed
+KillMode=process
 KillSignal=SIGTERM
-TimeoutStopSec=3
+TimeoutStopSec=30
 TimeoutStartSec=30
 
 [Install]

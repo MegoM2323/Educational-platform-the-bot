@@ -724,6 +724,7 @@ REST_FRAMEWORK = {
         "analytics": "100/h",  # Analytics/reports: 100 per hour per user
         "chat_message": "60/m",  # Chat messages: 60 per minute per user
         "chat_room": "5/h",  # Chat room creation: 5 per hour per user
+        "chat_create": "10/hour",  # New chat creation: 10 per hour per user
         "assignment_submission": "10/h",  # Assignment submissions: 10 per hour per user
         "report_generation": "10/h",  # Report generation: 10 per hour per user
         "admin_endpoint": "1000/h",  # Admin endpoints: 1000 per hour per admin

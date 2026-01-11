@@ -11,7 +11,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('materials', '0016_add_progress_message'),
+        ('materials', '0008_studyplan'),
         ('scheduling', '0015_optimize_indexes'),
     ]
 

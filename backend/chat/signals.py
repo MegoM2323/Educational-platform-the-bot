@@ -5,6 +5,7 @@ from weakref import WeakSet
 from typing import Any
 
 from django.db.models.signals import post_save, post_delete
+from django.db.models import Prefetch
 from django.dispatch import receiver
 
 logger = logging.getLogger("chat.websocket")
@@ -37,9 +38,7 @@ async def shutdown_all_connections():
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     failed = sum(1 for r in results if isinstance(r, Exception))
-    logger.info(
-        f"Graceful shutdown completed: total={len(active_consumers)}, failed={failed}"
-    )
+    logger.info(f"Graceful shutdown completed: total={len(active_consumers)}, failed={failed}")
 
 
 @receiver(post_save, sender="materials.SubjectEnrollment")
@@ -67,9 +66,7 @@ def on_subject_enrollment_change(sender, instance, created, **kwargs):
             f"student={student_user_id}, teacher={teacher_id}, status={instance.status}"
         )
     except Exception as e:
-        logger.error(
-            f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}"
-        )
+        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}")
 
 
 @receiver(post_delete, sender="materials.SubjectEnrollment")
@@ -88,13 +85,10 @@ def on_subject_enrollment_delete(sender, instance, **kwargs):
 
         invalidate_permission_cache(student_user_id, teacher_id)
         logger.debug(
-            f"[T007_cache_invalidation] SubjectEnrollment deleted: "
-            f"student={student_user_id}, teacher={teacher_id}"
+            f"[T007_cache_invalidation] SubjectEnrollment deleted: " f"student={student_user_id}, teacher={teacher_id}"
         )
     except Exception as e:
-        logger.error(
-            f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}"
-        )
+        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}")
 
 
 @receiver(post_save, sender="accounts.StudentProfile")
@@ -131,9 +125,7 @@ def on_student_profile_change(sender, instance, created, **kwargs):
                 f"student={student_user_id}, parent={parent_id}"
             )
     except Exception as e:
-        logger.error(
-            f"[T007_cache_invalidation] Error in on_student_profile_change: {e}"
-        )
+        logger.error(f"[T007_cache_invalidation] Error in on_student_profile_change: {e}")
 
 
 @receiver(post_save, sender="accounts.User")
@@ -156,14 +148,15 @@ def on_user_deactivation(sender, instance, created, **kwargs):
 
     try:
         if not instance.is_active:
-            participant_rooms = ChatParticipant.objects.filter(
-                user=instance
-            ).select_related("room__participants__user")
+            participant_rooms = ChatParticipant.objects.filter(user=instance).prefetch_related(
+                Prefetch(
+                    "room__participants",
+                    queryset=ChatParticipant.objects.select_related("user"),
+                )
+            )
 
             for participant in participant_rooms:
-                other_participants = participant.room.participants.exclude(
-                    user=instance
-                )
+                other_participants = participant.room.participants.exclude(user=instance)
                 for other in other_participants:
                     invalidate_permission_cache(instance.id, other.user.id)
 

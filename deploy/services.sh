@@ -51,7 +51,7 @@ fi
 
 log_info "Ensuring Python dependencies are installed..."
 
-if ! ssh "$PROD_SERVER" "bash -c 'source $VENV_PATH/bin/activate && pip install -q -r $PROD_HOME/backend/requirements.txt'" 2>/dev/null; then
+if ! ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH\"/bin/activate && pip install -q -r \"$PROD_HOME\"/backend/requirements.txt'" 2>/dev/null; then
     log_warning "Python dependencies installation had issues (may be OK if already installed)"
 fi
 
@@ -83,7 +83,7 @@ for service in "${SERVICES[@]}"; do
     fi
 
     # Copy unit file to systemd directory with sudo
-    if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S cp '$template_path' '$target_path' && echo '$SUDO_PASSWORD' | sudo -S chmod 644 '$target_path'" 2>/dev/null; then
+    if ! ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S cp '$template_path' '$target_path' && echo \"$SUDO_PASSWORD\" | sudo -S chmod 644 '$target_path'" 2>/dev/null; then
         log_error "Failed to install: $service_file"
         exit 1
     fi
@@ -93,7 +93,7 @@ done
 
 # Reload systemd daemon
 log_info "Reloading systemd daemon..."
-if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl daemon-reload" 2>/dev/null; then
+if ! ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S systemctl daemon-reload" 2>/dev/null; then
     log_error "Failed to reload systemd"
     exit 1
 fi
@@ -105,7 +105,7 @@ log_section "Stopping systemd services gracefully..."
 
 for service in "${SERVICES[@]}"; do
     log_info "Stopping: $service"
-    ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl stop '$service' 2>/dev/null || true" 2>/dev/null || true
+    ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S systemctl stop '$service' 2>/dev/null || true" 2>/dev/null || true
 done
 
 sleep 2
@@ -115,11 +115,11 @@ sleep 2
 log_section "Force killing any lingering processes..."
 
 log_info "Killing lingering daphne processes..."
-ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f daphne || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f daphne || true" 2>/dev/null || true
 
 log_info "Killing lingering celery processes..."
-ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f 'celery.*worker' || true" 2>/dev/null || true
-ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f 'celery.*beat' || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f 'celery.*worker' || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S pkill -9 -f 'celery.*beat' || true" 2>/dev/null || true
 
 sleep 3
 
@@ -128,7 +128,7 @@ sleep 3
 log_section "Verifying ports are free..."
 
 log_info "Checking port 8000..."
-if ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S lsof -i :8000 2>/dev/null | grep -q LISTEN" 2>/dev/null; then
+if ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S lsof -i :8000 2>/dev/null | grep -q LISTEN; [ $? -eq 0 ]" 2>/dev/null; then
     log_error "Port 8000 is still in use!"
     exit 1
 fi
@@ -145,7 +145,7 @@ failed=false
 for service in "${SERVICES[@]}"; do
     log_info "Starting service: $service"
 
-    if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl start '$service'" 2>/dev/null; then
+    if ! ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S systemctl start '$service'" 2>/dev/null; then
         log_error "Failed to start: $service"
         failed=true
         continue
@@ -173,12 +173,12 @@ log_section "Restarting nginx..."
 log_info "Verifying nginx configuration..."
 
 # Test nginx config
-if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S nginx -t" 2>&1 | grep -q "successful\|test is successful" 2>/dev/null; then
+if ! ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S nginx -t" 2>&1 | grep -q "successful\|test is successful" 2>/dev/null; then
     log_warning "nginx config test output was unclear, attempting reload anyway"
 fi
 
 log_info "Reloading nginx..."
-if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl reload nginx" 2>/dev/null; then
+if ! ssh "$PROD_SERVER" "echo \"$SUDO_PASSWORD\" | sudo -S systemctl reload nginx" 2>/dev/null; then
     log_error "Failed to reload nginx"
     exit 1
 fi

@@ -3,8 +3,11 @@
 
 ОПРЕДЕЛЕНИЕ КОМАНДЫ:
 ===================
-backend/core/management/commands/cleanup_database.py:1-594
-  Основная Django management команда для очистки БД
+ФАЙЛ УДАЛЁН: backend/core/management/commands/cleanup_database.py
+  Размер при удалении: 25489 байт
+  Дата удаления: 2026-01-11
+
+Команда была Django management команда для очистки БД с функциями:
   - Удаление тестовых пользователей
   - Удаление старых заявок (applications)
   - Удаление старых сообщений и пустых чатов
@@ -98,20 +101,20 @@ backend/core/management/commands/cleanup_database.py:1-594
 
 ЗАКЛЮЧЕНИЕ:
 ===========
-СТАТУС: НЕ ИСПОЛЬЗУЕТСЯ
+СТАТУС: ФАЙЛ УДАЛЁН (2026-01-11)
 
-Команда cleanup_database определена полностью, но:
-1. Нигде не вызывается в production коде
-2. Не используется в Celery tasks
-3. Не упоминается в CI/CD и shell скриптах
-4. Существует как standalone utility для ручного использования
+Команда cleanup_database была определена полностью, но:
+1. Никогда не вызывалась в production коде
+2. Не использовалась в Celery tasks
+3. Не упоминалась в CI/CD и shell скриптах
+4. Существовала как standalone utility для ручного использования
 5. Похожий функционал для очистки реализован через Celery tasks
 
-Для использования команда запускается вручную через:
-  python manage.py cleanup_database --all
-  python manage.py cleanup_database --all --dry-run
-  python manage.py cleanup_database --users --days=180
+ДЕЙСТВИЯ ВЫПОЛНЕНЫ:
+1. Удалён файл: backend/core/management/commands/cleanup_database.py (25489 байт)
+2. Обновлен отчет T2_cleanup_database_usage.txt в этом документе
+3. Проверены все ссылки на команду в проекте - других ссылок не найдено
 
-
-ОБЩЕЕ КОЛИЧЕСТВО УПОМИНАНИЙ cleanup_database (точно): 1 файл определения + 0 вызовов = 1
-ОБЩЕЕ КОЛИЧЕСТВО cleanup* операций в проекте: 15+
+ИТОГОВАЯ СТАТИСТИКА:
+ОБЩЕЕ КОЛИЧЕСТВО УПОМИНАНИЙ cleanup_database: 0 (было 1 файл определения + 0 вызовов)
+ОБЩЕЕ КОЛИЧЕСТВО cleanup* операций в проекте: 15+ (они остаются, используются для других целей)

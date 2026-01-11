@@ -43464,3 +43464,4 @@ AttributeError: type object 'ChatRoom' has no attribute 'Type'
 [AUDIT] 2026-01-11 09:25:42 action=create_profile type=StudentProfile user_id=123513 email=student_75c743c658c3@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
 [AUDIT] 2026-01-11 09:25:42 action=create_user user_id=123514 email=teacher_4a268e141125@example.com role=teacher first_name=Craig last_name=Bray is_active=True is_staff=False
 [AUDIT] 2026-01-11 09:25:42 action=create_profile type=TeacherProfile user_id=123514 email=teacher_4a268e141125@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 09:27:39 [login] VALIDATION_ERROR - reason: non_field_errors, ip: 127.0.0.1, timestamp: 2026-01-11 09:27:39

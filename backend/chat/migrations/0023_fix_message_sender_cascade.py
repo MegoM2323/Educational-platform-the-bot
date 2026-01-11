@@ -12,11 +12,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="chatparticipant",
-            name="is_muted",
-            field=models.BooleanField(default=False, verbose_name="Заглушен"),
-        ),
+        # NOTE: is_muted field already exists in production, skipping AddField
         migrations.AlterField(
             model_name="message",
             name="content",

@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError
 from .models import StudentProfile, TeacherProfile, TutorProfile, ParentProfile
 from .services import ProfileCreationService
+from .signal_registry import SignalRegistry, SignalPriority
 
 User = get_user_model()
 
@@ -188,7 +189,7 @@ class AuditLogMessage:
         )
 
 
-@receiver(post_save, sender=User)
+@receiver(post_save, sender=User, dispatch_uid="accounts_auto_create_user_profile")
 def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) -> None:
     """
     Signal обработчик для автоматического создания профилей при создании пользователя.
@@ -222,7 +223,11 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
         )
 
 
-@receiver(post_save, sender=User)
+@receiver(
+    post_save,
+    sender=User,
+    dispatch_uid="accounts_auto_create_profile_on_role_change_to_parent",
+)
 def auto_create_profile_on_role_change_to_parent(
     sender, instance: User, created: bool, update_fields, **kwargs
 ) -> None:
@@ -271,7 +276,7 @@ def auto_create_profile_on_role_change_to_parent(
             )
 
 
-@receiver(post_save, sender=User)
+@receiver(post_save, sender=User, dispatch_uid="accounts_auto_create_notification_settings")
 def auto_create_notification_settings(sender, instance: User, created: bool, **kwargs) -> None:
     """
     Signal обработчик для автоматического создания настроек уведомлений при создании пользователя.
@@ -306,7 +311,7 @@ def auto_create_notification_settings(sender, instance: User, created: bool, **k
         logger.warning(f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}")
 
 
-@receiver(post_save, sender=User)
+@receiver(post_save, sender=User, dispatch_uid="accounts_log_user_creation_or_update")
 def log_user_creation_or_update(sender, instance: User, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления пользователей.
@@ -378,7 +383,11 @@ def log_user_creation_or_update(sender, instance: User, created: bool, **kwargs)
         logger.error(f"[Signal] Error logging user change for {instance.email}: {exc}")
 
 
-@receiver(post_save, sender=StudentProfile)
+@receiver(
+    post_save,
+    sender=StudentProfile,
+    dispatch_uid="accounts_log_student_profile_creation",
+)
 def log_student_profile_creation(sender, instance: StudentProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей студентов.
@@ -436,7 +445,11 @@ def log_student_profile_creation(sender, instance: StudentProfile, created: bool
         logger.error(f"[Signal] Error logging StudentProfile creation: {exc}")
 
 
-@receiver(post_save, sender=StudentProfile)
+@receiver(
+    post_save,
+    sender=StudentProfile,
+    dispatch_uid="accounts_create_tutor_chats_on_tutor_assignment",
+)
 def create_tutor_chats_on_tutor_assignment(
     sender, instance: StudentProfile, created: bool, update_fields, **kwargs
 ) -> None:
@@ -534,70 +547,86 @@ def create_tutor_chats_on_tutor_assignment(
                         exc_info=True,
                     )
 
-        for enrollment in enrollments:
-            try:
-                # Check if FORUM_TUTOR chat already exists for this enrollment
-                existing_chat = ChatRoom.objects.filter(
-                    type=ChatRoom.Type.FORUM_TUTOR, enrollment=enrollment
-                ).first()
+        from django.db import transaction
 
-                if existing_chat:
-                    # When tutor is changed, add new tutor to existing chat
-                    # Check if new tutor is already a participant
-                    if not existing_chat.participants.filter(id=instance.tutor.id).exists():
-                        # Add new tutor as participant (M2M)
-                        existing_chat.participants.add(instance.tutor)
+        try:
+            with transaction.atomic():
+                for enrollment in enrollments:
+                    try:
+                        # Check if FORUM_TUTOR chat already exists for this enrollment
+                        existing_chat = ChatRoom.objects.filter(
+                            type="forum_tutor", enrollment_id=enrollment.id
+                        ).first()
 
-                        ChatParticipant.objects.get_or_create(
-                            room=existing_chat, user=instance.tutor
-                        )
+                        if existing_chat:
+                            # When tutor is changed, add new tutor to existing chat
+                            # Check if new tutor is already a participant
+                            if not ChatParticipant.objects.filter(
+                                room=existing_chat, user=instance.tutor
+                            ).exists():
+                                # Add new tutor as participant
+                                ChatParticipant.objects.get_or_create(
+                                    room=existing_chat, user=instance.tutor
+                                )
 
-                        # Update chat name to reflect new tutor
+                                # Update chat name to reflect new tutor
+                                subject_name = enrollment.get_subject_name()
+                                student_name = instance.user.get_full_name()
+                                tutor_name = instance.tutor.get_full_name()
+                                existing_chat.name = (
+                                    f"{subject_name} - {student_name} <-> {tutor_name}"
+                                )
+                                existing_chat.save(update_fields=["name"])
+
+                                logger.info(
+                                    f"[Signal] Added new tutor {instance.tutor.id} to existing FORUM_TUTOR chat {existing_chat.id} "
+                                    f"for enrollment {enrollment.id}"
+                                )
+                            else:
+                                skipped_count += 1
+                                logger.debug(
+                                    f"[Signal] Tutor {instance.tutor.id} already in FORUM_TUTOR chat for enrollment {enrollment.id}, skipping"
+                                )
+                            continue
+
+                        # Create FORUM_TUTOR chat
                         subject_name = enrollment.get_subject_name()
                         student_name = instance.user.get_full_name()
                         tutor_name = instance.tutor.get_full_name()
-                        existing_chat.name = f"{subject_name} - {student_name} <-> {tutor_name}"
-                        existing_chat.save(update_fields=["name"])
 
+                        tutor_chat_name = f"{subject_name} - {student_name} ↔ {tutor_name}"
+
+                        tutor_chat = ChatRoom.objects.create(
+                            name=tutor_chat_name,
+                            type="forum_tutor",
+                            enrollment_id=enrollment.id,
+                            created_by=instance.user,
+                            description=f"Chat for {subject_name} between {student_name} and {tutor_name}",
+                        )
+
+                        # Add student and tutor as participants
+                        # This operation must succeed or entire transaction rolls back
+                        ChatParticipant.objects.get_or_create(room=tutor_chat, user=instance.user)
+                        ChatParticipant.objects.get_or_create(room=tutor_chat, user=instance.tutor)
+
+                        created_count += 1
                         logger.info(
-                            f"[Signal] Added new tutor {instance.tutor.id} to existing FORUM_TUTOR chat {existing_chat.id} "
-                            f"for enrollment {enrollment.id}"
+                            f"[Signal] Created FORUM_TUTOR chat '{tutor_chat.name}' for enrollment {enrollment.id}"
                         )
-                    else:
-                        skipped_count += 1
-                        logger.debug(
-                            f"[Signal] Tutor {instance.tutor.id} already in FORUM_TUTOR chat for enrollment {enrollment.id}, skipping"
+
+                    except Exception as chat_error:
+                        logger.error(
+                            f"[Signal] Error creating FORUM_TUTOR chat for enrollment {enrollment.id}: {str(chat_error)}",
+                            exc_info=True,
                         )
-                    continue
+                        # Re-raise to trigger atomic transaction rollback
+                        raise
 
-                # Create FORUM_TUTOR chat
-                subject_name = enrollment.get_subject_name()
-                student_name = instance.user.get_full_name()
-                tutor_name = instance.tutor.get_full_name()
-
-                tutor_chat_name = f"{subject_name} - {student_name} ↔ {tutor_name}"
-
-                tutor_chat = ChatRoom.objects.create(
-                    name=tutor_chat_name,
-                    type=ChatRoom.Type.FORUM_TUTOR,
-                    enrollment=enrollment,
-                    created_by=instance.user,
-                    description=f"Chat for {subject_name} between {student_name} and {tutor_name}",
-                )
-
-                # Add student and tutor as participants
-                tutor_chat.participants.add(instance.user, instance.tutor)
-
-                created_count += 1
-                logger.info(
-                    f"[Signal] Created FORUM_TUTOR chat '{tutor_chat.name}' for enrollment {enrollment.id}"
-                )
-
-            except Exception as chat_error:
-                logger.error(
-                    f"[Signal] Error creating FORUM_TUTOR chat for enrollment {enrollment.id}: {str(chat_error)}",
-                    exc_info=True,
-                )
+        except Exception as atomic_error:
+            logger.error(
+                f"[Signal] Chat creation transaction failed for student {instance.user.id}, rolling back all changes: {str(atomic_error)}",
+                exc_info=True,
+            )
 
         # Trigger async notification task for student about tutor assignment
         # FIX #4: Async notification - uses Celery task with exponential backoff
@@ -642,7 +671,11 @@ def create_tutor_chats_on_tutor_assignment(
         # Signal failures are logged for audit but don't block user creation
 
 
-@receiver(post_save, sender=StudentProfile)
+@receiver(
+    post_save,
+    sender=StudentProfile,
+    dispatch_uid="accounts_sync_invoices_on_parent_change",
+)
 def sync_invoices_on_parent_change(
     sender, instance: StudentProfile, created: bool, **kwargs
 ) -> None:
@@ -703,7 +736,11 @@ def sync_invoices_on_parent_change(
         )
 
 
-@receiver(post_save, sender=TeacherProfile)
+@receiver(
+    post_save,
+    sender=TeacherProfile,
+    dispatch_uid="accounts_log_teacher_profile_creation",
+)
 def log_teacher_profile_creation(sender, instance: TeacherProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей преподавателей.
@@ -760,7 +797,7 @@ def log_teacher_profile_creation(sender, instance: TeacherProfile, created: bool
         logger.error(f"[Signal] Error logging TeacherProfile creation: {exc}")
 
 
-@receiver(post_save, sender=TutorProfile)
+@receiver(post_save, sender=TutorProfile, dispatch_uid="accounts_log_tutor_profile_creation")
 def log_tutor_profile_creation(sender, instance: TutorProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей тьюторов.
@@ -817,7 +854,7 @@ def log_tutor_profile_creation(sender, instance: TutorProfile, created: bool, **
         logger.error(f"[Signal] Error logging TutorProfile creation: {exc}")
 
 
-@receiver(post_save, sender=ParentProfile)
+@receiver(post_save, sender=ParentProfile, dispatch_uid="accounts_log_parent_profile_creation")
 def log_parent_profile_creation(sender, instance: ParentProfile, created: bool, **kwargs) -> None:
     """
     Signal обработчик для логирования создания и обновления профилей родителей.
@@ -844,7 +881,11 @@ def log_parent_profile_creation(sender, instance: ParentProfile, created: bool, 
         logger.error(f"[Signal] Error logging ParentProfile creation: {exc}")
 
 
-@receiver(post_delete, sender=StudentProfile)
+@receiver(
+    post_delete,
+    sender=StudentProfile,
+    dispatch_uid="accounts_log_student_profile_deletion",
+)
 def log_student_profile_deletion(sender, instance: StudentProfile, **kwargs) -> None:
     """
     Signal обработчик для логирования удаления профилей студентов.
@@ -869,7 +910,11 @@ def log_student_profile_deletion(sender, instance: StudentProfile, **kwargs) -> 
         logger.error(f"[Signal] Error logging StudentProfile deletion: {exc}")
 
 
-@receiver(post_delete, sender=StudentProfile)
+@receiver(
+    post_delete,
+    sender=StudentProfile,
+    dispatch_uid="accounts_cascade_delete_student_user",
+)
 def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> None:
     """
     Signal обработчик для CASCADE удаления User при удалении StudentProfile.
@@ -913,7 +958,11 @@ def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> N
         )
 
 
-@receiver(post_delete, sender=TeacherProfile)
+@receiver(
+    post_delete,
+    sender=TeacherProfile,
+    dispatch_uid="accounts_log_teacher_profile_deletion",
+)
 def log_teacher_profile_deletion(sender, instance: TeacherProfile, **kwargs) -> None:
     """
     Signal обработчик для логирования удаления профилей преподавателей.
@@ -938,7 +987,7 @@ def log_teacher_profile_deletion(sender, instance: TeacherProfile, **kwargs) -> 
         logger.error(f"[Signal] Error logging TeacherProfile deletion: {exc}")
 
 
-@receiver(post_delete, sender=TutorProfile)
+@receiver(post_delete, sender=TutorProfile, dispatch_uid="accounts_log_tutor_profile_deletion")
 def log_tutor_profile_deletion(sender, instance: TutorProfile, **kwargs) -> None:
     """
     Signal обработчик для логирования удаления профилей тьюторов.
@@ -963,7 +1012,11 @@ def log_tutor_profile_deletion(sender, instance: TutorProfile, **kwargs) -> None
         logger.error(f"[Signal] Error logging TutorProfile deletion: {exc}")
 
 
-@receiver(post_delete, sender=ParentProfile)
+@receiver(
+    post_delete,
+    sender=ParentProfile,
+    dispatch_uid="accounts_log_parent_profile_deletion",
+)
 def log_parent_profile_deletion(sender, instance: ParentProfile, **kwargs) -> None:
     """
     Signal обработчик для логирования удаления профилей родителей.
@@ -988,7 +1041,7 @@ def log_parent_profile_deletion(sender, instance: ParentProfile, **kwargs) -> No
         logger.error(f"[Signal] Error logging ParentProfile deletion: {exc}")
 
 
-@receiver(pre_delete, sender=User)
+@receiver(pre_delete, sender=User, dispatch_uid="accounts_log_user_deletion")
 def log_user_deletion(sender, instance: User, **kwargs) -> None:
     """
     Signal обработчик для логирования удаления пользователей.
@@ -1017,7 +1070,11 @@ def log_user_deletion(sender, instance: User, **kwargs) -> None:
         logger.error(f"[Signal] Error logging user deletion: {exc}")
 
 
-@receiver(post_save, sender=User)
+@receiver(
+    post_save,
+    sender=User,
+    dispatch_uid="accounts_invalidate_chat_cache_on_deactivation",
+)
 def invalidate_chat_cache_on_deactivation(
     sender, instance: User, created: bool, update_fields, **kwargs
 ) -> None:

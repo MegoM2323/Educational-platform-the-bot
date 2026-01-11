@@ -28,11 +28,19 @@ class ChatBlockedUser(models.Model):
 
 
 class ChatRoom(models.Model):
+    class Type(models.TextChoices):
+        DIRECT = "direct", "Личный чат"
+        GROUP = "group", "Групповой чат"
+        SUPPORT = "support", "Поддержка"
+        CLASS = "class", "Класс"
+        FORUM_TUTOR = "forum_tutor", "Форум с тьютором"
+
     CHAT_TYPE_CHOICES = [
         ("direct", "Личный чат"),
         ("group", "Групповой чат"),
         ("support", "Поддержка"),
         ("class", "Класс"),
+        ("forum_tutor", "Форум с тьютором"),
     ]
 
     name = models.CharField(

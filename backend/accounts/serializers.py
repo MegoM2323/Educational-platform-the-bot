@@ -1316,8 +1316,19 @@ class UserCreateSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         """
-        Дополнительная валидация в зависимости от роли
+        Дополнительная валидация в зависимости от роли.
+        FIX #5: Защита от override защищённых полей (is_active, is_staff, is_superuser).
         """
+        # FIX #5: Check for protected fields in request data
+        protected_fields = ["is_active", "is_staff", "is_superuser"]
+        for field in protected_fields:
+            if field in self.initial_data:
+                raise serializers.ValidationError(
+                    {
+                        field: f"Поле '{field}' защищено и не может быть установлено при создании пользователя"
+                    }
+                )
+
         role = attrs.get("role")
 
         # Для студента проверяем обязательные поля
@@ -1691,7 +1702,10 @@ class StudentCreateSerializer(serializers.Serializer):
         return value
 
     def validate(self, data):
-        """Валидация на уровне объекта"""
+        """
+        Валидация на уровне объекта.
+        FIX #5: Защита от override protected fields (role, email, is_active).
+        """
         tutor_id = data.get("tutor_id")
         parent_id = data.get("parent_id")
 
@@ -1699,6 +1713,16 @@ class StudentCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 "Тьютор и родитель не могут быть одним и тем же пользователем"
             )
+
+        # FIX #5: Check for protected fields in request data
+        protected_fields = ["role", "is_active", "is_staff", "is_superuser"]
+        for field in protected_fields:
+            if field in self.initial_data:
+                raise serializers.ValidationError(
+                    {
+                        field: f"Поле '{field}' защищено и не может быть установлено при создании студента"
+                    }
+                )
 
         return data
 
@@ -1815,6 +1839,57 @@ class ParentCreateSerializer(serializers.Serializer):
         if value:
             validate_password(value)
         return value
+
+    def validate(self, data):
+        """
+        Валидация на уровне объекта.
+        FIX #5: Защита от override protected fields (role, email, is_active).
+        """
+        # FIX #5: Check for protected fields in request data
+        protected_fields = ["role", "is_active", "is_staff", "is_superuser"]
+        for field in protected_fields:
+            if field in self.initial_data:
+                raise serializers.ValidationError(
+                    {
+                        field: f"Поле '{field}' защищено и не может быть установлено при создании родителя"
+                    }
+                )
+
+        return data
+
+    def create(self, validated_data):
+        """
+        Create parent with atomic transaction.
+        Calls full_clean() on ParentProfile before save.
+        """
+        from django.db import transaction
+
+        email = validated_data.get("email")
+        password = validated_data.get("password")
+
+        with transaction.atomic():
+            existing = User.objects.select_for_update().filter(email=email)
+            if existing.exists():
+                raise serializers.ValidationError(
+                    {"email": "Пользователь с таким email уже существует"}
+                )
+
+            user = User.objects.create_user(
+                email=email,
+                username=email,
+                first_name=validated_data.get("first_name"),
+                last_name=validated_data.get("last_name"),
+                phone=validated_data.get("phone", ""),
+                password=password,
+                role=User.Role.PARENT,
+                is_active=True,
+            )
+
+            profile = ParentProfile(user=user)
+            profile.full_clean()
+            profile.save()
+
+            return user
 
 
 # ============= UNIFIED PROFILE SERIALIZERS FOR CURRENT USER =============

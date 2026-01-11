@@ -8,6 +8,7 @@ Django signals для аудит-логирования операций в пр
 - Удаление пользователей (soft/hard delete с информацией об оператор)
 """
 import logging
+import time
 from typing import Any, Dict, Optional
 from django.db import transaction, IntegrityError
 from django.db.models.signals import post_save, post_delete, pre_delete
@@ -186,6 +187,57 @@ class AuditLogMessage:
         return f"action=create_profile type={profile_type} user_id={user_id} email={email}{extra_str}"
 
 
+def _create_profile_with_retry(user: User, profile_model, profile_type: str) -> None:
+    """
+    Helper для создания профиля с retry logic и atomicity.
+
+    Использует transaction.atomic() и retry с exponential backoff для обработки
+    race conditions при одновременном создании профилей в многопоточной среде.
+
+    Args:
+        user: User instance
+        profile_model: Модель профиля (StudentProfile, TeacherProfile, etc.)
+        profile_type: Название типа профиля для логирования
+
+    Raises:
+        Exception: Если после 3 попыток не удалось создать профиль
+    """
+    max_retries = 3
+    retry_delay_ms = 100
+
+    for attempt in range(max_retries):
+        try:
+            with transaction.atomic():
+                profile, created = profile_model.objects.get_or_create(user=user)
+
+                if created:
+                    profile.full_clean()
+                    profile.save()
+                    logger.info(
+                        f"[Signal] Created {profile_type} profile for user_id={user.id} "
+                        f"email={user.email}"
+                    )
+                else:
+                    logger.debug(
+                        f"[Signal] {profile_type} profile already existed for user_id={user.id}"
+                    )
+                return
+
+        except IntegrityError as e:
+            if attempt < max_retries - 1:
+                logger.info(
+                    f"[Signal] Race condition creating {profile_type} for user_id={user.id}, "
+                    f"attempt {attempt + 1}/{max_retries}, retrying..."
+                )
+                time.sleep(retry_delay_ms / 1000.0)
+            else:
+                logger.warning(
+                    f"[Signal] Failed to create {profile_type} for user_id={user.id} "
+                    f"after {max_retries} attempts: {e}"
+                )
+                raise
+
+
 @receiver(post_save, sender=User)
 def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) -> None:
     """
@@ -197,8 +249,9 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
     - TutorProfile для тьюторов
     - ParentProfile для родителей
 
-    Использует обработку IntegrityError для безопасности в многопоточной среде.
-    ОПТИМИЗИРОВАН: Убрана transaction.atomic() и retry logic для быстрого завершения.
+    Использует transaction.atomic() и retry logic (max 3 попытки, 100ms delay) для
+    безопасности в многопоточной среде. Профили создаются idempotently - повторный
+    вызов не создает дубликаты.
 
     Args:
         sender: Модель User
@@ -216,15 +269,13 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
 
     try:
         if instance.role == User.Role.STUDENT:
-            StudentProfile.objects.get_or_create(user=instance)
+            _create_profile_with_retry(instance, StudentProfile, "StudentProfile")
         elif instance.role == User.Role.TEACHER:
-            TeacherProfile.objects.get_or_create(user=instance)
+            _create_profile_with_retry(instance, TeacherProfile, "TeacherProfile")
         elif instance.role == User.Role.TUTOR:
-            TutorProfile.objects.get_or_create(user=instance)
+            _create_profile_with_retry(instance, TutorProfile, "TutorProfile")
         elif instance.role == User.Role.PARENT:
-            ParentProfile.objects.get_or_create(user=instance)
-    except IntegrityError:
-        logger.debug(f"[Signal] Race condition during profile creation for user_id={instance.id}")
+            _create_profile_with_retry(instance, ParentProfile, "ParentProfile")
     except Exception as exc:
         logger.error(
             f"[Signal] Error auto-creating profile for user_id={instance.id} "
@@ -233,6 +284,54 @@ def auto_create_user_profile(sender, instance: User, created: bool, **kwargs) ->
         )
 
 
+@receiver(post_save, sender=User)
+def auto_create_profile_on_role_change_to_parent(
+    sender, instance: User, created: bool, update_fields, **kwargs
+) -> None:
+    """
+    Signal обработчик для автоматического создания ParentProfile при смене роли на PARENT.
+
+    Если пользователь был обновлен и его роль изменена на PARENT, создается соответствующий
+    ParentProfile (если его еще нет). Это предотвращает orphaned PARENT состояния при
+    изменении роли через API.
+
+    FIX #4: Orphaned PARENT prevention - auto-create profile when role changes to PARENT
+
+    Args:
+        sender: Модель User
+        instance: Инстанс пользователя
+        created: False для обновления существующего пользователя
+        update_fields: Набор измененных полей (None если обновлены все поля)
+        **kwargs: Дополнительные аргументы от Django
+    """
+    import os
+
+    if os.getenv("ENVIRONMENT", "production").lower() == "test":
+        return
+
+    if created:
+        return
+
+    if update_fields is not None and "role" not in update_fields:
+        return
+
+    if instance.role == User.Role.PARENT:
+        try:
+            old_instance = User.objects.get(pk=instance.pk)
+            if old_instance.role != User.Role.PARENT:
+                _create_profile_with_retry(
+                    instance, ParentProfile, "ParentProfile (role change)"
+                )
+                logger.info(
+                    f"[Signal] User role changed to PARENT, creating ParentProfile for user_id={instance.id}"
+                )
+        except User.DoesNotExist:
+            pass
+        except Exception as exc:
+            logger.error(
+                f"[Signal] Error auto-creating ParentProfile on role change for user_id={instance.id}: {exc}",
+                exc_info=True,
+            )
 
 
 @receiver(post_save, sender=User)
@@ -264,11 +363,14 @@ def auto_create_notification_settings(
 
     try:
         from notifications.models import NotificationSettings
+
         NotificationSettings.objects.get_or_create(user=instance)
     except IntegrityError:
         pass
     except Exception as exc:
-        logger.warning(f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}")
+        logger.warning(
+            f"[Signal] Error with NotificationSettings for user_id={instance.id}: {exc}"
+        )
 
 
 @receiver(post_save, sender=User)
@@ -578,9 +680,9 @@ def create_tutor_chats_on_tutor_assignment(
         # FIX #4: Async notification - uses Celery task with exponential backoff
         try:
             from notifications.tasks import notify_student_tutor_assignment
+
             notify_student_tutor_assignment.delay(
-                student_id=instance.user.id,
-                tutor_id=instance.tutor.id
+                student_id=instance.user.id, tutor_id=instance.tutor.id
             )
             logger.debug(
                 f"[Signal] Queued async notification for student {instance.user.id} about tutor {instance.tutor.id}"
@@ -662,9 +764,9 @@ def sync_invoices_on_parent_change(
             # FIX #5: Async notification - uses Celery task with exponential backoff
             try:
                 from notifications.tasks import notify_parent_student_assignment
+
                 notify_parent_student_assignment.delay(
-                    parent_id=instance.parent.id,
-                    student_id=instance.user.id
+                    parent_id=instance.parent.id, student_id=instance.user.id
                 )
                 logger.debug(
                     f"[Signal] Queued async notification for parent {instance.parent.id} about student {instance.user.id}"

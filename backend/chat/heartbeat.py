@@ -29,6 +29,18 @@ class HeartbeatManager:
         self._failures = 0
         self._start_lock = asyncio.Lock()
 
+    @property
+    def consumer(self):
+        """Get consumer from weak reference
+
+        Raises:
+            RuntimeError: If consumer was garbage collected
+        """
+        consumer = self._consumer_ref()
+        if consumer is None:
+            raise RuntimeError("Consumer was garbage collected")
+        return consumer
+
     async def start(self):
         """Start heartbeat task with double-start protection and state validation
 

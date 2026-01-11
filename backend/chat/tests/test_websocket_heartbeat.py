@@ -7,6 +7,7 @@ import pytest
 from channels.testing import WebsocketCommunicator
 from chat.consumers import ChatConsumer
 from chat.models import ChatParticipant, ChatRoom
+from chat.state import ConnectionState
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -19,7 +20,9 @@ def create_mocks():
         "register": patch("chat.consumers.register_consumer"),
         "unregister": patch("chat.consumers.unregister_consumer"),
         "heartbeat_mgr": patch("chat.heartbeat.HeartbeatManager"),
-        "check_access": patch("chat.operations.ChatOperations.check_access", return_value=True),
+        "check_access": patch(
+            "chat.operations.ChatOperations.check_access", return_value=True
+        ),
     }
 
 
@@ -73,7 +76,9 @@ async def test_heartbeat_task_created_on_connect(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
         logger.info("WebSocket connected, heartbeat task should be created")
@@ -96,7 +101,9 @@ async def test_heartbeat_message_format(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
         logger.info("WebSocket connected, checking heartbeat message format")
@@ -125,10 +132,14 @@ async def test_heartbeat_stops_on_disconnect(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
-        logger.info("WebSocket connected, disconnecting and waiting for heartbeat task cancellation")
+        logger.info(
+            "WebSocket connected, disconnecting and waiting for heartbeat task cancellation"
+        )
 
         await communicator.disconnect()
         await asyncio.sleep(0.1)
@@ -149,7 +160,9 @@ async def test_heartbeat_failure_counter(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
         logger.info("WebSocket connected, consumer heartbeat_failures initialized to 0")
@@ -172,7 +185,9 @@ async def test_heartbeat_idempotent_disconnect(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
         logger.info("WebSocket connected, testing idempotent disconnect")
@@ -195,7 +210,9 @@ async def test_heartbeat_with_mock_channel_layer(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
         logger.info("WebSocket connected with mocked channel layer")
@@ -218,10 +235,14 @@ async def test_heartbeat_failure_closes_connection(chat_with_participants):
     communicator.scope["url_route"] = {"kwargs": {"room_id": str(chat.id)}}
 
     mocks = create_mocks()
-    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks["check_access"]:
+    with mocks["register"], mocks["unregister"], mocks["heartbeat_mgr"], mocks[
+        "check_access"
+    ]:
         connected, subprotocol = await communicator.connect()
         assert connected
-        logger.info("WebSocket connected, heartbeat mechanism should close after 3 failures")
+        logger.info(
+            "WebSocket connected, heartbeat mechanism should close after 3 failures"
+        )
 
         await communicator.disconnect()
         logger.info("Test: heartbeat_failure_closes_connection passed")
@@ -235,12 +256,13 @@ async def test_concurrent_start_calls_create_single_task():
     one heartbeat task, preventing race condition duplicate task creation.
     """
     consumer = MagicMock()
-    consumer._disconnected = False
+    consumer._state = ConnectionState.CONNECTED
     consumer.send_json = AsyncMock()
     consumer.close = AsyncMock()
     consumer.user = MagicMock(id=123)
 
     from chat.heartbeat import HeartbeatManager
+
     manager = HeartbeatManager(consumer, interval=30)
 
     tasks = [manager.start() for _ in range(10)]
@@ -261,12 +283,13 @@ async def test_start_is_idempotent_with_concurrent_calls():
     Verifies task identity is preserved across concurrent calls.
     """
     consumer = MagicMock()
-    consumer._disconnected = False
+    consumer._state = ConnectionState.CONNECTED
     consumer.send_json = AsyncMock()
     consumer.close = AsyncMock()
     consumer.user = MagicMock(id=123)
 
     from chat.heartbeat import HeartbeatManager
+
     manager = HeartbeatManager(consumer, interval=30)
 
     await manager.start()
@@ -288,12 +311,13 @@ async def test_start_after_stop_creates_new_task():
     Verifies proper lifecycle: first task cleaned up, new task created.
     """
     consumer = MagicMock()
-    consumer._disconnected = False
+    consumer._state = ConnectionState.CONNECTED
     consumer.send_json = AsyncMock()
     consumer.close = AsyncMock()
     consumer.user = MagicMock(id=123)
 
     from chat.heartbeat import HeartbeatManager
+
     manager = HeartbeatManager(consumer, interval=30)
 
     await manager.start()

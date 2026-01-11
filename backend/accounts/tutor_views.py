@@ -28,7 +28,7 @@ from .tutor_serializers import (
     SubjectBulkAssignSerializer,
 )
 from .serializers import UserSerializer
-from .permissions import IsTutor
+from .permissions import IsTutor, IsTutorOrParent
 
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         TokenAuthentication,
         SessionAuthentication,
     ]
-    permission_classes = [permissions.IsAuthenticated, IsTutor]
+    permission_classes = [permissions.IsAuthenticated, IsTutorOrParent]
 
     def list(self, request):
         logger.info(f"TutorStudentsViewSet.list started")
@@ -56,15 +56,28 @@ class TutorStudentsViewSet(viewsets.ViewSet):
             to_attr="active_enrollments",
         )
 
-        students_queryset = (
-            StudentProfile.objects.filter(
-                Q(tutor=request.user) | Q(user__created_by_tutor=request.user)
+        # Проверяем роль пользователя и фильтруем студентов соответственно
+        if request.user.role == User.Role.PARENT:
+            # Родители видят только своих детей
+            students_queryset = (
+                StudentProfile.objects.filter(parent=request.user)
+                .select_related("user", "tutor", "parent")
+                .prefetch_related(enrollments_prefetch)
+                .order_by("-user__date_joined")
             )
-            .select_related("user", "tutor", "parent")
-            .prefetch_related(enrollments_prefetch)
-            .distinct()
-            .order_by("-user__date_joined")
-        )
+            logger.info(f"TutorStudentsViewSet.list: parent_id={request.user.id}, filtering by parent")
+        else:
+            # Тьюторы видят своих студентов
+            students_queryset = (
+                StudentProfile.objects.filter(
+                    Q(tutor=request.user) | Q(user__created_by_tutor=request.user)
+                )
+                .select_related("user", "tutor", "parent")
+                .prefetch_related(enrollments_prefetch)
+                .distinct()
+                .order_by("-user__date_joined")
+            )
+            logger.info(f"TutorStudentsViewSet.list: tutor_id={request.user.id}, filtering by tutor")
 
         is_active = request.query_params.get("is_active")
         if is_active is not None:
@@ -115,6 +128,13 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
     def create(self, request):
         logger.info(f"TutorStudentsViewSet.create started")
+
+        # Только тьюторы и админы могут создавать студентов, не родители
+        if request.user.role == User.Role.PARENT:
+            return Response(
+                {"detail": "Родители не могут создавать студентов"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = TutorStudentCreateSerializer(data=request.data)
         try:
@@ -219,12 +239,35 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         return Response(response, status=status.HTTP_201_CREATED)
 
     def retrieve(self, request, pk=None):
+        logger.info(f"TutorStudentsViewSet.retrieve started: user_role={request.user.role}, pk={pk}")
         try:
-            # Проверяем, что ученик принадлежит тьютору
-            # Проверяем через tutor в профиле или через created_by_tutor в User
-            profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-            )
+            from .serializers import StudentProfileSerializer
+            from .permissions import ParentCanViewChild, TutorCanViewStudentData
+
+            # pk может быть либо StudentProfile ID, либо User ID
+            # Сначала пытаемся найти по User ID (self.student.id в тестах)
+            try:
+                # Проверяем принадлежность студента текущему пользователю
+                if request.user.role == User.Role.PARENT:
+                    # Родители видят только своих детей
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(user_id=pk) & Q(parent=request.user)
+                    )
+                else:
+                    # Тьюторы видят только своих студентов
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    )
+            except StudentProfile.DoesNotExist:
+                # Если не найдено по User ID, пытаемся по StudentProfile ID
+                if request.user.role == User.Role.PARENT:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & Q(parent=request.user)
+                    )
+                else:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    )
         except StudentProfile.DoesNotExist:
             return Response(
                 {"detail": "Ученик не найден или не принадлежит вам"},
@@ -236,7 +279,27 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 {"detail": f"Ошибка получения ученика: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(TutorStudentSerializer(profile).data)
+
+        # Проверяем объект-уровень permissions для родителей
+        if request.user.role == User.Role.PARENT:
+            permission = ParentCanViewChild()
+            if not permission.has_object_permission(request, self, profile):
+                return Response(
+                    {"detail": "Вы не можете просматривать этого студента"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            serializer = StudentProfileSerializer(profile, context={"request": request})
+        else:
+            # Проверяем object-уровень permissions для тьюторов
+            permission = TutorCanViewStudentData()
+            if not permission.has_object_permission(request, self, profile):
+                return Response(
+                    {"detail": "Вы не можете просматривать этого студента"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            serializer = TutorStudentSerializer(profile)
+
+        return Response(serializer.data)
 
     @action(detail=True, methods=["post", "get"], url_path="subjects")
     def subjects(self, request, pk=None):

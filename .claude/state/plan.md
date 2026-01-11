@@ -1,75 +1,94 @@
-# Task Plan: Fix Duplicate Username Errors in Test Fixtures
+# Task Plan: Add Protected Field Validation in Serializers
 
-## Task Group 1 (Single Independent Task)
+## Task Group 1 (Single Task - Independent)
 
-### Task t_fix_duplicate_usernames: Fix duplicate username errors in factories and conftest
+### Task t_protected_field_validation: Add protected field validation to profile update serializers
 
-**Objective**: Replace simple `factory.Sequence` with UUID-based unique generation to prevent IntegrityError on repeated test runs
+**Objective**: Implement protected field validation in StudentProfileUpdateSerializer, TeacherProfileUpdateSerializer, TutorProfileUpdateSerializer, and ParentProfileUpdateSerializer to prevent non-admin users from modifying critical fields.
+
+**Protected fields (cannot be changed by non-admin)**:
+- role
+- email
+- is_active
+- is_staff
+- is_superuser
+- username
+- created_at
+- updated_at
 
 **Files to modify**:
-1. `/home/mego/Python Projects/THE_BOT_platform/backend/accounts/factories.py`
-2. `/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tests/conftest.py`
+1. `/home/mego/Python Projects/THE_BOT_platform/backend/accounts/serializers.py` - Profile update serializers
 
-**Changes required in factories.py**:
+**Implementation Pattern**:
 
-1. Add UUID import at top:
-   - `import uuid`
-
-2. Replace all `factory.Sequence` calls with UUID-based approach:
-   - Current: `username = factory.Sequence(lambda n: f"user{n}")`
-   - New: `username = factory.LazyFunction(lambda: f"user_{uuid.uuid4().hex[:12]}")`
-   - Similar for email fields
-
-3. Apply to all factory classes:
-   - UserFactory
-   - StudentFactory
-   - TeacherFactory
-   - TutorFactory
-   - ParentFactory
-   - AdminFactory
-
-4. Email pattern:
-   - From: `email = factory.Sequence(lambda n: f"student{n}@example.com")`
-   - To: `email = factory.LazyFunction(lambda: f"student_{uuid.uuid4().hex[:12]}@example.com")`
-
-**Changes required in conftest.py**:
-- Verify fixtures use factories correctly (they already do)
-- No changes needed if factories are fixed
-
-**Implementation pattern for each factory**:
+For each ProfileUpdateSerializer (Student, Teacher, Tutor, Parent):
 ```python
-class StudentFactory(DjangoModelFactory):
-    class Meta:
-        model = _get_user_model()
+class StudentProfileUpdateSerializer(serializers.ModelSerializer):
+    # ... existing code ...
 
-    username = factory.LazyFunction(lambda: f"student_{uuid.uuid4().hex[:12]}")
-    email = factory.LazyFunction(lambda: f"student_{uuid.uuid4().hex[:12]}@example.com")
-    # rest remains same
+    def validate(self, data):
+        """Protect fields that only ADMIN can modify"""
+        user = self.context['request'].user
+
+        # Define protected User fields
+        protected_user_fields = ['role', 'email', 'is_active', 'is_staff', 'is_superuser', 'username', 'created_at', 'updated_at']
+
+        # Check if attempting to modify protected fields
+        for field in protected_user_fields:
+            if field in self.initial_data:
+                if not user.is_superuser:
+                    raise serializers.ValidationError({
+                        field: f"Это поле защищено и может быть изменено только администратором."
+                    })
+
+        return data
 ```
 
+**Changes required**:
+
+1. **StudentProfileUpdateSerializer** (line ~776):
+   - Add validate() method that checks for protected fields
+   - Raise ValidationError for non-admin users
+   - Allow admins to modify any field
+
+2. **TeacherProfileUpdateSerializer** (line ~834):
+   - Add validate() method with same protection logic
+   - Profile fields (experience_years, bio) remain editable by owner
+
+3. **TutorProfileUpdateSerializer** (line ~865):
+   - Add validate() method with same protection logic
+   - Profile fields (specialization, experience_years, bio) remain editable by owner
+
+4. **ParentProfileUpdateSerializer** (line ~961):
+   - Add validate() method with same protection logic
+   - Currently has no fields, but add protection for future
+
 **Testing**:
-- Run: `pytest backend/accounts/tests/test_roles_tutor_create_student.py -xvs --tb=short`
-- Expected: All tests pass without IntegrityError
-- Verify: Run test 3 times in sequence to confirm no username collisions
+- Run: `pytest backend/accounts/tests/test_roles_protected_fields.py -xvs --tb=short`
+- Expected: All 45 tests pass
+- Verify: Protected fields cannot be modified by non-admin users
 
 **Success Criteria**:
-- IntegrityError on duplicate username GONE
-- All tests in test_roles_tutor_create_student.py pass
-- No usernames collide on repeated test runs
-- All 6 factory classes updated (User, Student, Teacher, Tutor, Parent, Admin)
-- Email also uses UUID-based generation
+- All 45 tests in test_roles_protected_fields.py pass
+- Non-admin users cannot modify protected fields
+- Admin/superuser CAN modify protected fields
+- ValidationError returned with Russian error message
 - Code formatted with black
+- No mypy errors
 
-**Duration**: 10-15 minutes
+**Duration**: 15-20 minutes
 
 ---
 
 ## Dependencies:
-- None (no dependencies between tasks)
-- No changes to models or other modules needed
-- Pure fixture cleanup
+- None (independent task)
+- No model changes needed
+- No view changes needed
+- Pure serializer-level validation
 
 ## Notes:
-- UUID hex[:12] gives 12 hex chars = 48 bits of entropy, sufficient for test data
-- LazyFunction ensures each instance gets unique UUID (not computed once per session)
-- conftest.py already uses factories correctly, just needs working factories
+- Tests are at model level (User.save() level) but specification asks for serializer validation
+- This task implements serializer-level validation
+- Model-level protection for is_staff/is_superuser already exists in User.save()
+- Serializer validation adds API-level protection
+- is_superuser and is_staff synced with role in User.save(), so main concern is role/email/username/is_active

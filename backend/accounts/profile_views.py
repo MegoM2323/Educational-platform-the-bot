@@ -618,8 +618,16 @@ class ParentProfileView(APIView):
                 f"[ParentProfileView] ParentProfile auto-created for user_id={request.user.id}"
             )
 
-        user_fields: list[str] = ["first_name", "last_name", "email", "phone"]
+        user_fields: list[str] = ["first_name", "last_name", "phone"]
         profile_fields: list[str] = []
+        forbidden_fields: list[str] = ["email", "role", "is_staff"]
+
+        for field in forbidden_fields:
+            if field in request.data:
+                return Response(
+                    {"error": f"Field '{field}' cannot be updated"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         user_data = {k: v for k, v in request.data.items() if k in user_fields}
         profile_data = {k: v for k, v in request.data.items() if k in profile_fields}

@@ -91,7 +91,7 @@ class TestProtectedFieldsRole:
         )
 
         student.role = User.Role.TEACHER
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert student.role == User.Role.TEACHER, "Admin should be able to change role"
@@ -156,7 +156,7 @@ class TestProtectedFieldsEmail:
         )
 
         student.email = "admin_changed@test.com"
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert (
@@ -225,7 +225,7 @@ class TestProtectedFieldsIsActive:
         )
 
         student.is_active = False
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert student.is_active is False, "Admin should be able to deactivate user"
@@ -291,7 +291,7 @@ class TestProtectedFieldsIsStaff:
         assert student.is_staff is False
 
         student.role = User.Role.ADMIN
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert student.is_staff is True, "Admin role should set is_staff=True"
@@ -367,7 +367,7 @@ class TestProtectedFieldsIsAdmin:
         assert user.is_superuser is False
 
         user.role = User.Role.ADMIN
-        user.save()
+        user.save(_admin_override=True)
 
         user.refresh_from_db()
         assert user.is_superuser is True, "Admin role should set is_superuser=True"
@@ -432,7 +432,7 @@ class TestProtectedFieldsUsername:
         )
 
         student.username = "admin_changed_username"
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert (
@@ -580,7 +580,7 @@ class TestProtectedFieldsByRole:
         student.email = "admin_changed@test.com"
         student.is_active = False
         student.username = "admin_changed_user"
-        student.save()
+        student.save(_admin_override=True)
 
         student.refresh_from_db()
         assert student.role == User.Role.TEACHER, "Admin should change role"
@@ -642,7 +642,7 @@ class TestProtectedFieldsAuditLogging:
         student.email = "admin_changed@test.com"
         student.is_active = False
         student.username = "admin_changed"
-        student.save()
+        student.save(_admin_override=True)
 
         from_db = User.objects.get(id=student.id)
 

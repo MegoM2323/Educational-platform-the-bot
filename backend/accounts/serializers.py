@@ -463,9 +463,7 @@ class StudentUserListSerializer(serializers.Serializer):
             return {
                 "id": profile.tutor.id,
                 "name": profile.tutor.get_full_name(),
-                "avatar": getattr(profile.tutor.avatar, "url", None)
-                if profile.tutor.avatar
-                else None,
+                "avatar": getattr(profile.tutor.avatar, "url", None) if profile.tutor.avatar else None,
             }
         return None
 
@@ -478,9 +476,7 @@ class StudentUserListSerializer(serializers.Serializer):
             return {
                 "id": profile.parent.id,
                 "name": profile.parent.get_full_name(),
-                "avatar": getattr(profile.parent.avatar, "url", None)
-                if profile.parent.avatar
-                else None,
+                "avatar": getattr(profile.parent.avatar, "url", None) if profile.parent.avatar else None,
             }
         return None
 
@@ -617,9 +613,7 @@ class StudentDetailSerializer(serializers.ModelSerializer):
         result = []
         for enrollment in enrollments:
             # Подсчет материалов
-            materials_count = Material.objects.filter(
-                subject=enrollment.subject, status="active"
-            ).count()
+            materials_count = Material.objects.filter(subject=enrollment.subject, status="active").count()
 
             # Подсчет завершенных материалов
             completed_materials = MaterialProgress.objects.filter(
@@ -700,21 +694,15 @@ class StudentDetailSerializer(serializers.ModelSerializer):
 
         # Статистика по материалам
         total_materials = MaterialProgress.objects.filter(student=obj.user).count()
-        completed_materials = MaterialProgress.objects.filter(
-            student=obj.user, is_completed=True
-        ).count()
+        completed_materials = MaterialProgress.objects.filter(student=obj.user, is_completed=True).count()
 
         # Статистика по заданиям
         total_assignments = AssignmentSubmission.objects.filter(student=obj.user).count()
-        reviewed_assignments = AssignmentSubmission.objects.filter(
-            student=obj.user, status="reviewed"
-        ).count()
+        reviewed_assignments = AssignmentSubmission.objects.filter(student=obj.user, status="reviewed").count()
 
         # Средний прогресс
         avg_progress = (
-            MaterialProgress.objects.filter(student=obj.user).aggregate(
-                avg=models.Avg("progress_percentage")
-            )["avg"]
+            MaterialProgress.objects.filter(student=obj.user).aggregate(avg=models.Avg("progress_percentage"))["avg"]
             or 0
         )
 
@@ -799,6 +787,30 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
         model = StudentProfile
         fields = ("grade", "goal", "tutor", "parent")
 
+    def validate(self, data):
+        """Защита protected полей - только админ может менять поля User"""
+        user = self.context.get("request").user if self.context.get("request") else None
+
+        protected_user_fields = [
+            "role",
+            "email",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "username",
+            "created_at",
+            "updated_at",
+        ]
+
+        for field in protected_user_fields:
+            if field in self.initial_data:
+                if not user.is_superuser:
+                    raise serializers.ValidationError(
+                        {field: "Это поле защищено и может быть изменено только администратором."}
+                    )
+
+        return data
+
     def validate_tutor(self, value):
         """Валидация что tutor является активным тьютором и не является самим студентом."""
         _validate_role_for_assignment(value, User.Role.TUTOR, "тьютор")
@@ -847,6 +859,30 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
         model = TeacherProfile
         fields = ("experience_years", "bio")
 
+    def validate(self, data):
+        """Защита protected полей - только админ может менять поля User"""
+        user = self.context.get("request").user if self.context.get("request") else None
+
+        protected_user_fields = [
+            "role",
+            "email",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "username",
+            "created_at",
+            "updated_at",
+        ]
+
+        for field in protected_user_fields:
+            if field in self.initial_data:
+                if not user.is_superuser:
+                    raise serializers.ValidationError(
+                        {field: "Это поле защищено и может быть изменено только администратором."}
+                    )
+
+        return data
+
     def validate_experience_years(self, value):
         """Валидация опыта работы (не может быть отрицательным)"""
         if value is not None and value < 0:
@@ -875,6 +911,30 @@ class TutorProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = TutorProfile
         fields = ("specialization", "experience_years", "bio")
+
+    def validate(self, data):
+        """Защита protected полей - только админ может менять поля User"""
+        user = self.context.get("request").user if self.context.get("request") else None
+
+        protected_user_fields = [
+            "role",
+            "email",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "username",
+            "created_at",
+            "updated_at",
+        ]
+
+        for field in protected_user_fields:
+            if field in self.initial_data:
+                if not user.is_superuser:
+                    raise serializers.ValidationError(
+                        {field: "Это поле защищено и может быть изменено только администратором."}
+                    )
+
+        return data
 
     def validate_experience_years(self, value):
         """Валидация опыта работы (не может быть отрицательным)"""
@@ -931,9 +991,7 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
         """Валидация профиля при обновлении"""
         if "experience_years" in attrs and attrs["experience_years"] is not None:
             if attrs["experience_years"] < 0:
-                raise serializers.ValidationError(
-                    {"experience_years": "Опыт работы не может быть отрицательным"}
-                )
+                raise serializers.ValidationError({"experience_years": "Опыт работы не может быть отрицательным"})
 
         return attrs
 
@@ -969,6 +1027,30 @@ class ParentProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = ParentProfile
         fields = ()
+
+    def validate(self, data):
+        """Защита protected полей - только админ может менять поля User"""
+        user = self.context.get("request").user if self.context.get("request") else None
+
+        protected_user_fields = [
+            "role",
+            "email",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "username",
+            "created_at",
+            "updated_at",
+        ]
+
+        for field in protected_user_fields:
+            if field in self.initial_data:
+                if not user.is_superuser:
+                    raise serializers.ValidationError(
+                        {field: "Это поле защищено и может быть изменено только администратором."}
+                    )
+
+        return data
 
 
 class UserCreateSerializer(serializers.Serializer):
@@ -1068,9 +1150,7 @@ class UserCreateSerializer(serializers.Serializer):
             try:
                 parent = User.objects.get(id=value, is_active=True)
                 if parent.role != User.Role.PARENT:
-                    raise serializers.ValidationError(
-                        "Указанный пользователь не является родителем"
-                    )
+                    raise serializers.ValidationError("Указанный пользователь не является родителем")
             except User.DoesNotExist:
                 raise serializers.ValidationError("Родитель не найден")
 
@@ -1098,9 +1178,7 @@ class UserCreateSerializer(serializers.Serializer):
         # Для тьютора проверяем обязательные поля
         elif role == User.Role.TUTOR:
             if not attrs.get("specialization"):
-                raise serializers.ValidationError(
-                    {"specialization": "Поле обязательно для тьютора"}
-                )
+                raise serializers.ValidationError({"specialization": "Поле обязательно для тьютора"})
 
         return attrs
 
@@ -1438,9 +1516,7 @@ class StudentCreateSerializer(serializers.Serializer):
         parent_id = data.get("parent_id")
 
         if tutor_id and parent_id and tutor_id == parent_id:
-            raise serializers.ValidationError(
-                "Тьютор и родитель не могут быть одним и тем же пользователем"
-            )
+            raise serializers.ValidationError("Тьютор и родитель не могут быть одним и тем же пользователем")
 
         return data
 

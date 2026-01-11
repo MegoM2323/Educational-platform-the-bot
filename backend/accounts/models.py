@@ -87,13 +87,34 @@ class User(AbstractUser):
         if errors:
             raise ValidationError(errors)
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, _admin_override=False, **kwargs):
         """
-        Синхронизация role и is_staff/is_superuser.
+        Protected fields enforcement and role/is_staff/is_superuser synchronization.
 
-        Если role="admin" → устанавливаются is_staff=True и is_superuser=True.
-        Если role != "admin" → убираются оба флага (security при смене роли).
+        Protected fields (cannot be changed by non-admin users):
+        - role: User role (student, teacher, tutor, parent, admin)
+        - email: Email address (unique identifier)
+        - is_active: Account active status
+        - username: Username (unique identifier)
+
+        Model-level protection: if instance already exists in DB, preserve protected fields
+        unless _admin_override=True is passed (for admin API operations).
+
+        Role/is_staff/is_superuser synchronization:
+        - If role="admin" → set is_staff=True and is_superuser=True
+        - If role != "admin" → clear both flags (security on role change)
+
+        Args:
+            _admin_override: If True, allows changes to protected fields (use only for admin operations)
         """
+        if self.pk and not _admin_override:
+            original = User.objects.get(pk=self.pk)
+
+            protected_fields = ["role", "email", "is_active", "username"]
+
+            for field in protected_fields:
+                setattr(self, field, getattr(original, field))
+
         if self.role == self.Role.ADMIN:
             if not self.is_staff or not self.is_superuser:
                 logger.debug(f"User {self.username}: role=admin, syncing is_staff=True, is_superuser=True")

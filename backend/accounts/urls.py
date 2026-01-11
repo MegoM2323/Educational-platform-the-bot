@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
 from .tutor_views import TutorStudentsViewSet, list_teachers
+from .parent_views import ParentStudentsViewSet
 from .staff_views import (
     list_staff,
     create_staff,
@@ -52,6 +53,8 @@ router = DefaultRouter()
 # Tutor-specific endpoints через роутер (будет доступен как /api/accounts/my-students/ и /api/accounts/students/)
 router.register(r"students", TutorStudentsViewSet, basename="tutor-students")
 router.register(r"my-students", TutorStudentsViewSet, basename="tutor-my-students")
+# Parent-specific endpoints
+router.register(r"my-children", ParentStudentsViewSet, basename="parent-children")
 # Bulk operations endpoints
 router.register(
     r"bulk-operations", BulkUserOperationsViewSet, basename="bulk-operations"

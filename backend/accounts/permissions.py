@@ -532,6 +532,46 @@ class IsParent(BasePermission):
         return request.user.role == User.Role.PARENT
 
 
+class IsTutorOrParent(BasePermission):
+    """
+    Разрешение для тьюторов, родителей и администраторов.
+
+    Требует:
+    - Пользователь активен (is_active=True)
+    - Пользователь аутентифицирован
+    - role=TUTOR или role=PARENT или is_staff=True
+
+    Права по ролям:
+    - Tutor (role=TUTOR, active): полный доступ
+    - Parent (role=PARENT, active): полный доступ
+    - Admin (is_staff=True, active): полный доступ
+    - Все остальные (Student, Teacher): запрещено
+    - Неактивные: запрещено
+
+    Используется для:
+    - Shared endpoints для тьюторов и родителей (например, список студентов)
+    """
+
+    def has_permission(self, request, view) -> bool:
+        """Проверяет что пользователь тьютор, родитель или администратор"""
+        if not request.user or not request.user.is_authenticated:
+            audit_logger.warning(f"IsTutorOrParent: user not authenticated")
+            return False
+
+        if not request.user.is_active:
+            audit_logger.warning(f"IsTutorOrParent: user {request.user.id} not active")
+            return False
+
+        result = (
+            request.user.role == User.Role.TUTOR
+            or request.user.role == User.Role.PARENT
+            or request.user.is_staff
+            or request.user.is_superuser
+        )
+        audit_logger.info(f"IsTutorOrParent: user_id={request.user.id}, role={request.user.role}, result={result}")
+        return result
+
+
 class TutorCanViewStudentData(BasePermission):
     """
     Тьютор может видеть только данные своих студентов.

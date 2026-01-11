@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import weakref
 
 from django.utils import timezone
 from chat.state import ConnectionState
@@ -21,7 +22,7 @@ class HeartbeatManager:
             interval: Seconds between heartbeats (default 30)
             max_failures: Max failures before closing connection (default 3)
         """
-        self.consumer = consumer
+        self._consumer_ref = weakref.ref(consumer)
         self.interval = interval
         self.max_failures = max_failures
         self._task = None
@@ -39,10 +40,11 @@ class HeartbeatManager:
             ValueError: If consumer not available or already disconnected
             RuntimeError: If task creation fails
         """
-        if not self.consumer or not hasattr(self.consumer, "_state"):
+        consumer = self._consumer_ref()
+        if not consumer or not hasattr(consumer, "_state"):
             raise ValueError("Consumer not available for heartbeat start")
 
-        if self.consumer._state == ConnectionState.DISCONNECTED:
+        if consumer._state == ConnectionState.DISCONNECTED:
             raise ValueError("Cannot start heartbeat: consumer already disconnected")
 
         async with self._start_lock:
@@ -93,12 +95,16 @@ class HeartbeatManager:
         exceptions, or cancellation) - prevents resource leaks.
         """
         try:
-            while self.consumer._state != ConnectionState.DISCONNECTED:
+            while True:
+                consumer = self._consumer_ref()
+                if not consumer or consumer._state == ConnectionState.DISCONNECTED:
+                    break
                 try:
                     await asyncio.sleep(self.interval)
-                    if self.consumer._state == ConnectionState.DISCONNECTED:
+                    consumer = self._consumer_ref()
+                    if not consumer or consumer._state == ConnectionState.DISCONNECTED:
                         break
-                    await self.consumer.send_json(
+                    await consumer.send_json(
                         {
                             "type": "heartbeat",
                             "timestamp": timezone.now().isoformat(),
@@ -117,12 +123,14 @@ class HeartbeatManager:
                             f"Heartbeat failed {self._failures} times for user {user_id}, "
                             f"closing connection"
                         )
-                        try:
-                            await self.consumer.close()
-                        except Exception as close_error:
-                            logger.warning(
-                                f"Error closing connection after heartbeat failure: {close_error} (user={user_id})"
-                            )
+                        consumer = self._consumer_ref()
+                        if consumer:
+                            try:
+                                await consumer.close()
+                            except Exception as close_error:
+                                logger.warning(
+                                    f"Error closing connection after heartbeat failure: {close_error} (user={user_id})"
+                                )
                         break
                     logger.warning(
                         f"Heartbeat failed (attempt {self._failures}/{self.max_failures}) for user {user_id}: {e}"
@@ -132,5 +140,8 @@ class HeartbeatManager:
 
     def _get_user_id(self):
         """Safe user_id extraction for logging"""
-        user = getattr(self.consumer, "user", None)
+        consumer = self._consumer_ref()
+        if not consumer:
+            return "unknown"
+        user = getattr(consumer, "user", None)
         return user.id if user else "unknown"

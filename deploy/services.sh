@@ -3,8 +3,10 @@
 ################################################################################
 # PHASE 4: Services
 #
-# - Installs systemd unit files
-# - Stops old manually-started processes
+# - Installs systemd unit files with automatic process cleanup
+# - Stops old systemd services
+# - Kills lingering processes aggressively
+# - Verifies ports are free
 # - Restarts systemd services
 # - Restarts nginx
 # - Verifies all services are running
@@ -35,7 +37,9 @@ if [ "${DRY_RUN:-false}" = true ]; then
     for service in "${SERVICES[@]}"; do
         log_info "  - $service"
     done
-    log_info "[DRY-RUN] Would kill old processes (daphne, celery)"
+    log_info "[DRY-RUN] Would stop old systemd services"
+    log_info "[DRY-RUN] Would kill lingering processes"
+    log_info "[DRY-RUN] Would verify ports are free"
     log_info "[DRY-RUN] Would restart systemd services"
     log_info "[DRY-RUN] Would reload nginx"
     exit 0
@@ -74,47 +78,61 @@ if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl daemon-reload
 fi
 log_success "Systemd daemon reloaded"
 
-# Wait for systemd to register new units
+# ===== STOP SYSTEMD SERVICES =====
+
+log_section "Stopping systemd services gracefully..."
+
+for service in "${SERVICES[@]}"; do
+    log_info "Stopping: $service"
+    ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl stop '$service' 2>/dev/null || true" 2>/dev/null || true
+done
+
+sleep 2
+
+# ===== KILL LINGERING PROCESSES =====
+
+log_section "Force killing any lingering processes..."
+
+log_info "Killing lingering daphne processes..."
+ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f daphne || true" 2>/dev/null || true
+
+log_info "Killing lingering celery processes..."
+ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f 'celery.*worker' || true" 2>/dev/null || true
+ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S pkill -9 -f 'celery.*beat' || true" 2>/dev/null || true
+
 sleep 3
 
-# ===== KILL OLD PROCESSES =====
+# ===== VERIFY PORTS ARE FREE =====
 
-log_info "Killing old manually-started processes..."
+log_section "Verifying ports are free..."
 
-# Kill old daphne processes AGGRESSIVELY (SIGKILL if needed)
-log_info "Stopping old daphne processes..."
-ssh "$PROD_SERVER" "pkill -9 -f daphne || true; pkill -f daphne || true" 2>/dev/null || true
+log_info "Checking port 8000..."
+if ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S lsof -i :8000 2>/dev/null | grep -q LISTEN" 2>/dev/null; then
+    log_error "Port 8000 is still in use!"
+    exit 1
+fi
+log_success "Port 8000 is free"
+
+# Wait for ports to fully release
 sleep 2
-
-# Kill old celery processes AGGRESSIVELY
-log_info "Stopping old celery processes..."
-ssh "$PROD_SERVER" "pkill -9 -f 'celery.*worker' || true; pkill -f 'celery.*worker' || true" 2>/dev/null || true
-ssh "$PROD_SERVER" "pkill -9 -f 'celery.*beat' || true; pkill -f 'celery.*beat' || true" 2>/dev/null || true
-sleep 2
-
-# Ensure ports are free
-log_info "Verifying ports are available..."
-sleep 2
-
-log_success "Old processes stopped"
 
 # ===== RESTART SYSTEMD SERVICES =====
 
-log_section "Restarting systemd services..."
+log_section "Starting systemd services..."
 
 failed=false
 for service in "${SERVICES[@]}"; do
-    log_info "Restarting service: $service"
+    log_info "Starting service: $service"
 
-    if ! restart_service "$service"; then
-        log_error "Failed to restart: $service"
+    if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S systemctl start '$service'" 2>/dev/null; then
+        log_error "Failed to start: $service"
         failed=true
         continue
     fi
 
     # Wait for service to stabilize
-    sleep 2
-    if wait_for_service "$service" 10; then
+    sleep 3
+    if wait_for_service "$service" 15; then
         log_success "Service ready: $service"
     else
         log_error "Service failed to become ready: $service"
@@ -123,17 +141,19 @@ for service in "${SERVICES[@]}"; do
 done
 
 if [ "$failed" = true ]; then
-    log_error "Some services failed to restart"
+    log_error "Some services failed to start"
     exit 1
 fi
 
 # ===== NGINX VERIFICATION & RESTART =====
 
+log_section "Restarting nginx..."
+
 log_info "Verifying nginx configuration..."
 
-# Test nginx config (|| true to handle exit codes)
-if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S nginx -t 2>&1 | grep -q 'successful\\|test is successful'" 2>/dev/null; then
-    log_warning "nginx config test did not confirm success, attempting reload anyway"
+# Test nginx config
+if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S nginx -t" 2>&1 | grep -q "successful\|test is successful" 2>/dev/null; then
+    log_warning "nginx config test output was unclear, attempting reload anyway"
 fi
 
 log_info "Reloading nginx..."
@@ -148,14 +168,20 @@ log_success "nginx reloaded successfully"
 
 log_section "Verifying all services..."
 
+all_healthy=true
 for service in "${SERVICES[@]}" "nginx"; do
     if check_service_status "$service"; then
         log_success "✓ $service is running"
     else
         log_error "✗ $service is NOT running"
-        exit 1
+        all_healthy=false
     fi
 done
 
-log_success "Service phase completed successfully"
+if [ "$all_healthy" = false ]; then
+    log_error "Some services are not healthy"
+    exit 1
+fi
+
+log_success "Service phase completed successfully - all services are healthy!"
 exit 0

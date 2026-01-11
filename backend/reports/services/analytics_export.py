@@ -26,6 +26,7 @@ import csv
 import io
 import json
 import logging
+import tracemalloc
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 from decimal import Decimal
@@ -444,13 +445,16 @@ class AnalyticsExportService:
             - Frozen header row
             - Number formatting (decimals for scores)
             - Date formatting
-            - Memory efficient (xlsxwriter streaming)
+            - Memory efficient (xlsxwriter streaming with constant_memory=True)
         """
         if len(data) > MAX_ROWS_FOR_EXCEL:
             raise ValueError(
                 f"Dataset too large ({len(data)} rows). "
                 f"Maximum {MAX_ROWS_FOR_EXCEL} rows allowed."
             )
+
+        tracemalloc.start()
+        mem_start = tracemalloc.get_traced_memory()
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{report_name}_{timestamp}.xlsx"
@@ -542,6 +546,13 @@ class AnalyticsExportService:
         workbook.close()
         output.seek(0)
 
+        current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        logger.info(
+            f"Excel export ({sheet_name}): {len(data)} rows | "
+            f"Current: {current / 1024 / 1024:.1f}MB | Peak: {peak / 1024 / 1024:.1f}MB"
+        )
+
         return StreamingHttpResponse(
             iter([output.getvalue()]),
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -579,6 +590,8 @@ class AnalyticsExportService:
             ...     report_name='comprehensive_analytics'
             ... )
         """
+        tracemalloc.start()
+
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{report_name}_{timestamp}.xlsx"
 
@@ -656,6 +669,14 @@ class AnalyticsExportService:
 
         workbook.close()
         output.seek(0)
+
+        current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        total_rows = sum(len(data) for data in sheets.values())
+        logger.info(
+            f"Excel multi-sheet export ({report_name}): {total_rows} total rows, {len(sheets)} sheets | "
+            f"Current: {current / 1024 / 1024:.1f}MB | Peak: {peak / 1024 / 1024:.1f}MB"
+        )
 
         return StreamingHttpResponse(
             iter([output.getvalue()]),

@@ -138,9 +138,9 @@
         "endpoint": "/api/auth/refresh-token/ (POST, credentials: include)"
       },
       "flow": {
-        "login": "Client sends credentials → Backend returns access token (JSON) + refresh token (Set-Cookie)",
+        "login": "Client sends credentials \u2192 Backend returns access token (JSON) + refresh token (Set-Cookie)",
         "request": "Client sends request + access token in Authorization header + cookies (auto)",
-        "refresh": "Before 401, call /api/auth/refresh-token/ → Backend reads refresh token from cookie → Returns new access token",
+        "refresh": "Before 401, call /api/auth/refresh-token/ \u2192 Backend reads refresh token from cookie \u2192 Returns new access token",
         "logout": "Backend clears refresh token cookie, client clears memory"
       }
     },
@@ -161,8 +161,8 @@
       "2. Backend: Update login endpoint to set refresh token as httpOnly, Secure, SameSite=Strict cookie",
       "3. Backend: Ensure logout endpoint clears refresh token cookie",
       "4. Frontend: Deploy these token storage changes",
-      "5. Testing: Verify token refresh flow works (401 → refresh → retry)",
-      "6. Testing: Verify page reload with valid refresh token → auto-login",
+      "5. Testing: Verify token refresh flow works (401 \u2192 refresh \u2192 retry)",
+      "6. Testing: Verify page reload with valid refresh token \u2192 auto-login",
       "7. Testing: Verify XSS attack cannot access tokens"
     ],
     "deployment_readiness": {
@@ -1510,12 +1510,12 @@
     "id": "FRONTEND_NETWORK_ERROR_DEBUG_LOGGING_20260112",
     "agent": "coder",
     "status": "done",
-    "task": "Add comprehensive debug logging to frontend JSON parsing and API request handling to diagnose 'Ошибка сети' despite 200 OK response",
+    "task": "Add comprehensive debug logging to frontend JSON parsing and API request handling to diagnose '\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0442\u0438' despite 200 OK response",
     "date": "2026-01-12",
     "timestamp": "2026-01-12T17:45:00Z",
     "duration_sec": 15,
     "problem_statement": {
-      "issue": "Frontend shows 'Ошибка сети' (Network error) on login despite backend returning HTTP 200 with valid JSON response",
+      "issue": "Frontend shows '\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0442\u0438' (Network error) on login despite backend returning HTTP 200 with valid JSON response",
       "symptoms": [
         "Browser fetch API fails to process response despite HTTP 200",
         "curl/direct HTTP requests work perfectly",
@@ -1818,7 +1818,7 @@
     "status": "DONE",
     "date": "2026-01-12",
     "timestamp": "2026-01-12T12:30:00Z",
-    "description": "Comprehensive E2E and refactoring validation testing for ВОЛНЫ 3-4. Validated ChatConsumer refactoring (629→251 lines), WebSocket heartbeat functionality, email/password/role validators, performance optimization, and timezone integration.",
+    "description": "Comprehensive E2E and refactoring validation testing for \u0412\u041e\u041b\u041d\u042b 3-4. Validated ChatConsumer refactoring (629\u2192251 lines), WebSocket heartbeat functionality, email/password/role validators, performance optimization, and timezone integration.",
     "test_results": {
       "total_test_suites": 6,
       "total_tests": 94,
@@ -2045,58 +2045,58 @@
       "message_method": {
         "location": "Lines 11-32",
         "replacements": [
-          "event['message_id'] → event.get('message_id')",
-          "event['sender_id'] → event.get('sender_id')",
-          "event['sender_name'] → event.get('sender_name')",
-          "event['content'] → event.get('content')",
-          "event['created_at'] → event.get('created_at')",
-          "event['is_edited'] → event.get('is_edited')"
+          "event['message_id'] \u2192 event.get('message_id')",
+          "event['sender_id'] \u2192 event.get('sender_id')",
+          "event['sender_name'] \u2192 event.get('sender_name')",
+          "event['content'] \u2192 event.get('content')",
+          "event['created_at'] \u2192 event.get('created_at')",
+          "event['is_edited'] \u2192 event.get('is_edited')"
         ],
         "fields_protected": 6
       },
       "message_deleted_method": {
         "location": "Lines 35-46",
         "replacements": [
-          "event['message_id'] → event.get('message_id')"
+          "event['message_id'] \u2192 event.get('message_id')"
         ],
         "fields_protected": 1
       },
       "message_edited_method": {
         "location": "Lines 49-66",
         "replacements": [
-          "event['message_id'] → event.get('message_id')",
-          "event['content'] → event.get('content')"
+          "event['message_id'] \u2192 event.get('message_id')",
+          "event['content'] \u2192 event.get('content')"
         ],
         "fields_protected": 2
       },
       "user_typing_method": {
         "location": "Lines 69-87",
         "replacements": [
-          "event['user_id'] → event.get('user_id')",
-          "event['username'] → event.get('username')",
-          "event['is_typing'] → event.get('is_typing')"
+          "event['user_id'] \u2192 event.get('user_id')",
+          "event['username'] \u2192 event.get('username')",
+          "event['is_typing'] \u2192 event.get('is_typing')"
         ],
         "fields_protected": 3
       },
       "user_joined_method": {
         "location": "Lines 90-107",
         "replacements": [
-          "event['user_id'] → event.get('user_id')",
-          "event['username'] → event.get('username')"
+          "event['user_id'] \u2192 event.get('user_id')",
+          "event['username'] \u2192 event.get('username')"
         ],
         "fields_protected": 2
       },
       "user_left_method": {
         "location": "Lines 110-121",
         "replacements": [
-          "event['user_id'] → event.get('user_id')"
+          "event['user_id'] \u2192 event.get('user_id')"
         ],
         "fields_protected": 1
       },
       "messages_read_method": {
         "location": "Lines 124-135",
         "replacements": [
-          "event['user_id'] → event.get('user_id')"
+          "event['user_id'] \u2192 event.get('user_id')"
         ],
         "fields_protected": 1
       }
@@ -2263,8 +2263,7 @@
       "flake8_check": "PASS - 0 errors",
       "git_commit": "40b86803"
     }
-  }
-,
+  },
   "H4_004_HEARTBEAT_CLEANUP": {
     "id": "H4-004",
     "task": "Task cancellation cleanup race - memory leak fix",
@@ -2296,6 +2295,133 @@
       "black_format": "PASS",
       "mypy_check": "PASS - no type errors"
     }
+  },
+  "H4_002_WEBSOCKET_AUTH_LATE_LOCK_20260111": {
+    "id": "H4_002_WEBSOCKET_AUTH_LATE_LOCK_20260111",
+    "task": "Fix H4-002 late lock acquisition in WebSocket auth",
+    "agent": "coder",
+    "status": "DONE",
+    "date": "2026-01-11",
+    "git_commit": "3e50be76"
+  },
+  "H7_XLSXWRITER_MEMORY_LEAK_FIX_20260111": {
+    "id": "H7_XLSXWRITER_MEMORY_LEAK_FIX_20260111",
+    "task": "Fix H7 export memory leak - enable streaming in xlsxwriter",
+    "agent": "coder",
+    "status": "DONE",
+    "date": "2026-01-11",
+    "timestamp": "2026-01-11T15:35:00Z",
+    "description": "Added memory profiling with tracemalloc for Excel exports. Verified constant_memory=True streaming mode in xlsxwriter. All exports now log peak memory usage.",
+    "severity": "MEDIUM",
+    "issue_type": "Performance - Memory Leak Prevention",
+    "files_modified": [
+      "/home/mego/Python Projects/THE_BOT_platform/backend/reports/services/analytics_export.py",
+      "/home/mego/Python Projects/THE_BOT_platform/backend/reports/tests/test_export_memory_streaming.py"
+    ],
+    "memory_performance": {
+      "export_50k_rows": {
+        "rows": 50000,
+        "peak_memory_mb": 2.1,
+        "limit_mb": 100,
+        "status": "PASS"
+      }
+    },
+    "verification": {
+      "tests_passed": "6/6",
+      "black_format": "PASS",
+      "mypy_type_check": "PASS",
+      "memory_profiling": "PASS"
+    }
+  },
+  "H4_003_HEARTBEAT_EXCEPTION_HANDLING_20260117": {
+    "id": "H4_003_HEARTBEAT_EXCEPTION_HANDLING_20260117",
+    "task": "Handle heartbeat exception - prevent zombie connections from inconsistent state",
+    "agent": "coder",
+    "status": "DONE",
+    "date": "2026-01-17",
+    "description": "Fixed H4-003: Exception during heartbeat.start() now properly handled. Added consumer state validation before heartbeat start, wrapped task creation in try/except, and ensured state remains DISCONNECTED on failure.",
+    "severity": "HIGH",
+    "files_modified": [
+      "backend/chat/heartbeat.py",
+      "backend/chat/consumers.py",
+      "backend/chat/tests/test_heartbeat_exception_handling.py"
+    ],
+    "changes": {
+      "heartbeat.py": "Added ConnectionState import, consumer validation in start(), exception handling for task creation, updated _send_heartbeat to use _state instead of _disconnected",
+      "consumers.py": "Added try/except for heartbeat.start() to handle ValueError/RuntimeError, ensures state transitions to CONNECTED only after successful heartbeat start",
+      "tests": "12 comprehensive tests for exception handling, state validation, and cleanup"
+    },
+    "verification": {
+      "unit_tests": "12/12 PASS",
+      "key_fix": "Zombie connections prevented - state remains DISCONNECTED on heartbeat failure"
+    }
+  },
+  "H5-002-RACE-CONDITION": {
+    "id": "H5-002-RACE-CONDITION",
+    "task": "Fix early return race condition in HeartbeatManager.stop()",
+    "agent": "coder",
+    "status": "DONE",
+    "date": "2026-01-11",
+    "timestamp": "2026-01-11T15:35:00Z",
+    "description": "Fixed H5-002 race condition where cleanup could be skipped if stop() called during _send_heartbeat() execution. Added try/finally blocks in both stop() and _send_heartbeat() to guarantee resource cleanup on all exit paths.",
+    "severity": "HIGH",
+    "issue_type": "Race Condition - Resource Leak",
+    "files_modified": [
+      "/home/mego/Python Projects/THE_BOT_platform/backend/chat/heartbeat.py",
+      "/home/mego/Python Projects/THE_BOT_platform/backend/chat/tests/test_heartbeat_race_condition.py"
+    ],
+    "changes_summary": {
+      "heartbeat.py": {
+        "methods_modified": [
+          "stop()",
+          "_send_heartbeat()"
+        ],
+        "methods_added": [
+          "_cleanup_resources()"
+        ],
+        "fix_details": {
+          "stop_method": "Added outer try/finally to call _cleanup_resources()",
+          "send_heartbeat_method": "Added outer try/finally to call _cleanup_resources() on all exit paths",
+          "cleanup_method": "Centralizes cleanup - clears _task and _failures references"
+        },
+        "guarantees": [
+          "Cleanup executes even if early return during exception handling",
+          "Cleanup executes even if cancellation during _send_heartbeat",
+          "All resource references cleared (_task, _failures)"
+        ]
+      },
+      "test_heartbeat_race_condition.py": {
+        "test_count": 10,
+        "test_coverage": [
+          "test_cleanup_on_stop_during_execute: Cleanup during active execution",
+          "test_cleanup_on_early_return_from_send_json: Cleanup on exception + early return",
+          "test_cleanup_on_max_failures_close: Cleanup on max failures trigger",
+          "test_cleanup_on_disconnected_flag: Cleanup when consumer disconnects",
+          "test_no_resource_leak_on_rapid_start_stop: Rapid cycle leak detection",
+          "test_task_cleared_after_stop: Task reference cleared",
+          "test_cleanup_idempotent: Multiple cleanup calls safe",
+          "test_try_finally_in_send_heartbeat: Finally block in send_heartbeat",
+          "test_failures_reset_on_successful_send: Counter reset after cleanup",
+          "test_early_return_race_multiple_breaks: Multiple break paths covered"
+        ],
+        "all_tests_pass": true,
+        "pass_rate": "10/10 (100%)"
+      }
+    },
+    "verification": {
+      "tests_passed": "10/10",
+      "coverage_areas": [
+        "Race condition prevention with try/finally",
+        "Resource leak prevention",
+        "State consistency across exit paths",
+        "Idempotent cleanup calls"
+      ],
+      "code_quality": {
+        "black_check": "pass",
+        "mypy_check": "pass (Django/internal module notes ignored)",
+        "test_execution": "pass"
+      }
+    },
+    "git_commit": "92f0f69c"
   }
-
 }

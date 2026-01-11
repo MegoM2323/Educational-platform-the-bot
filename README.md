@@ -148,11 +148,32 @@ While the system supports `DATABASE_URL` environment variable for backward compa
 
 If you have existing deployments using `DATABASE_URL`, simply remove it and use individual `DB_*` variables instead.
 
+## Management Commands
+
+Common Django management commands:
+
+```bash
+# Setup test data
+python manage.py setup_test_data --all
+
+# Create backup
+python manage.py create_backup --type full --verify
+
+# Check system health
+python manage.py system_health
+
+# Run maintenance
+python manage.py maintenance --all
+```
+
+See [docs/management_commands.md](docs/management_commands.md) for complete reference.
+
 ## Documentation
 
 See [CLAUDE.md](CLAUDE.md) for architecture, code patterns, and development workflow.
 
 Additional docs in `/docs/`:
+- Management commands reference
 - Environment setup and modes
 - Scheduling system
 - Forum system

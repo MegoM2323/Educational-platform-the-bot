@@ -79,7 +79,7 @@ jobs:
 
       - name: Create test users
         working-directory: ./backend
-        run: python create_test_users.py
+        run: python manage.py create_test_users_all
 
       - name: Run migrations
         working-directory: ./backend
@@ -186,7 +186,7 @@ jobs:
 
       - name: Create test users
         working-directory: ./backend
-        run: python create_test_users.py
+        run: python manage.py create_test_users_all
 
       - name: Run migrations
         working-directory: ./backend
@@ -288,7 +288,7 @@ jobs:
 
       - name: Create test users
         working-directory: ./backend
-        run: python create_test_users.py
+        run: python manage.py create_test_users_all
 
       - name: Run migrations
         working-directory: ./backend

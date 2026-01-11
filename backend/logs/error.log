@@ -11314,3 +11314,30 @@ Traceback (most recent call last):
     if cache.get(cache_key, 0) >= 100:  # 100 requests per hour
        ^^^^^
 UnboundLocalError: cannot access local variable 'cache' where it is not associated with a value
+[ERROR] 2026-01-11 15:08:37 django.request log_response:241 - Internal Server Error: /api/payments/yookassa-webhook/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/http.py", line 43, in inner
+    return func(request, *args, **kwargs)
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/payments/views.py", line 558, in yookassa_webhook
+    cache.incr(cache_key, delta=1, timeout=3600)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: LocMemCache.incr() got an unexpected keyword argument 'timeout'
+[ERROR] 2026-01-11 15:08:58 django.request log_response:241 - Internal Server Error: /api/payments/yookassa-webhook/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 220, in _get_response
+    response = response.render()
+  File "/home/mego/.local/lib/python3.13/site-packages/django/template/response.py", line 114, in render
+    self.content = self.rendered_content
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/response.py", line 59, in rendered_content
+    assert renderer, ".accepted_renderer not set on Response"
+           ^^^^^^^^
+AssertionError: .accepted_renderer not set on Response

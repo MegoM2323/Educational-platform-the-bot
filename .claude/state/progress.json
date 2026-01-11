@@ -1,4 +1,65 @@
 {
+  "BULK_CREATE_PROFILE_INTEGRITY_20260111": {
+    "id": "BULK_CREATE_PROFILE_INTEGRITY_20260111",
+    "task": "Fix profile orphaning in bulk operations - prevent orphaned users without profiles",
+    "agent": "coder",
+    "status": "DONE",
+    "date": "2026-01-11",
+    "timestamp": "2026-01-11T15:10:00Z",
+    "description": "Fixed critical issue where bulk_create() operations did not create profiles for users since signals are not triggered. Added ProfileCreationService.bulk_create_users_with_profiles() method that creates users and profiles atomically in a single transaction. Ensures 100% profile integrity - no orphaned users.",
+    "severity": "HIGH",
+    "issue_type": "Data Integrity - Profile Orphaning",
+    "files_modified": [
+      "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/services.py",
+      "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tests/test_bulk_create_integrity.py"
+    ],
+    "changes_summary": {
+      "services.py": {
+        "method": "bulk_create_users_with_profiles",
+        "functionality": "Atomically create multiple users with their profiles in single transaction",
+        "key_features": [
+          "Validates all users before bulk_create",
+          "Explicitly creates profiles after bulk_create (signals not triggered)",
+          "Uses separate bulk_create per profile type for consistency",
+          "Full transaction atomicity - all-or-nothing",
+          "Supports mixed roles (Student, Teacher, Tutor, Parent)",
+          "Skips profile creation for ADMIN role"
+        ],
+        "return": "Tuple of (created_users, created_profiles)"
+      },
+      "test_bulk_create_integrity.py": {
+        "test_count": 12,
+        "test_coverage": [
+          "test_bulk_create_with_student_profiles: Creates 5 students with profiles",
+          "test_bulk_create_with_teacher_profiles: Creates 3 teachers with profiles",
+          "test_bulk_create_with_tutor_profiles: Creates 2 tutors with profiles",
+          "test_bulk_create_with_parent_profiles: Creates 2 parents with profiles",
+          "test_bulk_create_with_mixed_roles: Handles all 4 roles simultaneously",
+          "test_bulk_create_skips_admin_profiles: Admin users skip profile creation",
+          "test_bulk_create_atomicity_on_integrity_error: Rollback on duplicate email",
+          "test_concurrent_bulk_creates: 3 concurrent threads create 9 users without orphaning",
+          "test_bulk_create_no_orphaned_users_overall: 20 users with mixed roles - no orphans",
+          "test_bulk_create_empty_list: Handles empty input gracefully",
+          "test_bulk_create_profile_full_clean: full_clean() called on profiles",
+          "test_bulk_create_with_optional_fields: Optional fields handled correctly"
+        ],
+        "all_tests_pass": true,
+        "pass_rate": "12/12 (100%)"
+      }
+    },
+    "verification": {
+      "unit_tests": "12/12 PASS",
+      "test_file": "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tests/test_bulk_create_integrity.py",
+      "coverage_areas": [
+        "Single role bulk creates",
+        "Mixed role bulk creates",
+        "Concurrent bulk creates",
+        "Error handling and rollback",
+        "Admin profile skipping",
+        "Optional field handling"
+      ]
+    }
+  },
   "TOKEN_STORAGE_SECURITY_FIX_20260113": {
     "id": "TOKEN_STORAGE_SECURITY_FIX_20260113",
     "task": "CRITICAL SECURITY FIX: Migrate token storage from localStorage to memory + httpOnly cookies",

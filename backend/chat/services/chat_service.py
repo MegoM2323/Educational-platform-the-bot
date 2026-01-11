@@ -101,7 +101,7 @@ class ChatService:
                         "messages",
                         queryset=Message.objects.filter(is_deleted=False).order_by(
                             "-created_at"
-                        )[:1],
+                        ),
                     ),
                 )
                 .order_by("-updated_at")

@@ -22,8 +22,7 @@ ExecStart=/home/mg/.venv/bin/celery \
     -A core \
     worker \
     --loglevel=info \
-    --concurrency=4 \
-    --logfile=/var/log/celery/worker.log
+    --concurrency=4
 
 # Kill process group on stop
 ExecStop=-/usr/bin/pkill -9 -f "celery.*worker"

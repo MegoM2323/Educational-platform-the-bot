@@ -22,7 +22,6 @@ ExecStart=/home/mg/.venv/bin/celery \
     -A core \
     beat \
     --loglevel=info \
-    --logfile=/var/log/celery/beat.log \
     --scheduler django_celery_beat.schedulers:DatabaseScheduler
 
 # Kill process group on stop

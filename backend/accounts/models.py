@@ -96,9 +96,11 @@ class User(AbstractUser):
         Protected fields enforcement and role/is_staff/is_superuser synchronization.
 
         Protected fields (cannot be changed by non-admin users):
-        - role: User role (student, teacher, tutor, parent, admin)
         - email: Email address (unique identifier)
         - username: Username (unique identifier)
+
+        Note: Role changes are handled by _handle_role_change() which is always allowed.
+        Protection of role from user edits is handled at serializer level.
 
         Model-level protection: if instance already exists in DB, preserve protected fields
         unless _admin_override=True is passed (for admin API operations).
@@ -110,10 +112,13 @@ class User(AbstractUser):
         Args:
             _admin_override: If True, allows changes to protected fields (use only for admin operations)
         """
+        old_role = None
+
         if self.pk and not _admin_override:
             original = User.objects.get(pk=self.pk)
+            old_role = original.role
 
-            protected_fields = ["role", "email", "username"]
+            protected_fields = ["email", "username"]
 
             for field in protected_fields:
                 setattr(self, field, getattr(original, field))
@@ -134,6 +139,42 @@ class User(AbstractUser):
                 self.is_superuser = False
 
         super().save(*args, **kwargs)
+
+        if old_role and old_role != self.role:
+            self._handle_role_change(old_role, self.role)
+
+    def _handle_role_change(self, old_role, new_role):
+        """
+        Handle profile deletion/creation when user role changes.
+
+        When a user changes role, delete the old profile and create a new one.
+        Admin role does not have a profile.
+
+        Sets a flag to prevent cascade delete signal from deleting the User
+        when deleting the old profile during role change.
+        """
+        self._in_role_change = True
+
+        try:
+            if old_role == self.Role.STUDENT and hasattr(self, 'student_profile'):
+                self.student_profile.delete()
+            elif old_role == self.Role.TEACHER and hasattr(self, 'teacher_profile'):
+                self.teacher_profile.delete()
+            elif old_role == self.Role.TUTOR and hasattr(self, 'tutor_profile'):
+                self.tutor_profile.delete()
+            elif old_role == self.Role.PARENT and hasattr(self, 'parent_profile'):
+                self.parent_profile.delete()
+
+            if new_role == self.Role.STUDENT:
+                StudentProfile.objects.get_or_create(user=self)
+            elif new_role == self.Role.TEACHER:
+                TeacherProfile.objects.get_or_create(user=self)
+            elif new_role == self.Role.TUTOR:
+                TutorProfile.objects.get_or_create(user=self)
+            elif new_role == self.Role.PARENT:
+                ParentProfile.objects.get_or_create(user=self)
+        finally:
+            self._in_role_change = False
 
 
 class StudentProfile(models.Model):

@@ -912,6 +912,8 @@ def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> N
     Когда StudentProfile удаляется (например, из-за удаления parent с ON DELETE CASCADE),
     нужно также удалить связанный User объект студента.
 
+    НО: не удаляем User если это происходит во время role change (_in_role_change флаг установлен).
+
     Args:
         sender: Модель StudentProfile
         instance: Инстанс профиля студента (уже удален из БД)
@@ -920,6 +922,13 @@ def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> N
     try:
         # Проверяем, что user объект еще существует (может быть удален вручную)
         if instance.user:
+            if hasattr(instance.user, '_in_role_change') and instance.user._in_role_change:
+                logger.debug(
+                    f"[Signal] Skipping cascade delete for user {instance.user.id} "
+                    f"because StudentProfile deletion is part of role change"
+                )
+                return
+
             user_id = instance.user.id
             user_email = instance.user.email
 

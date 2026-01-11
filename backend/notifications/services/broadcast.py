@@ -119,7 +119,7 @@ class BroadcastService:
         from notifications.models import Broadcast
 
         try:
-            broadcast = Broadcast.objects.select_for_update().get(id=broadcast_id)
+            broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=broadcast_id)
         except Broadcast.DoesNotExist:
             logger.warning(f"[cancel_broadcast] Broadcast {broadcast_id} not found")
             raise ValueError(f"Broadcast {broadcast_id} not found")
@@ -168,7 +168,7 @@ class BroadcastService:
         from notifications.models import Broadcast, BroadcastRecipient
 
         try:
-            broadcast = Broadcast.objects.select_for_update().get(id=broadcast_id)
+            broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=broadcast_id)
         except Broadcast.DoesNotExist:
             logger.warning(f"[retry_failed] Broadcast {broadcast_id} not found")
             raise ValueError(f"Broadcast {broadcast_id} not found")
@@ -224,7 +224,7 @@ class BroadcastService:
         from notifications.models import Broadcast
 
         try:
-            broadcast = Broadcast.objects.select_for_update().get(id=broadcast_id)
+            broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=broadcast_id)
         except Broadcast.DoesNotExist:
             logger.warning(f"[update_progress] Broadcast {broadcast_id} not found")
             return
@@ -413,7 +413,7 @@ def send_broadcast_async(self, broadcast_id: int, only_failed: bool = False) -> 
     from notifications.models import Broadcast, BroadcastRecipient
 
     try:
-        broadcast = Broadcast.objects.select_for_update().get(id=broadcast_id)
+        broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=broadcast_id)
     except Broadcast.DoesNotExist:
         logger.error(f"[send_broadcast_async] Broadcast {broadcast_id} not found")
         return {'success': False, 'error': f'Broadcast {broadcast_id} not found'}

@@ -38,7 +38,9 @@ class TelegramLinkService:
         Rate limit: не более 5 токенов за 10 минут.
         """
         if not cls._check_rate_limit(user):
-            raise ValueError("Too many token requests. Please wait before trying again.")
+            raise ValueError(
+                "Too many token requests. Please wait before trying again."
+            )
 
         token = secrets.token_urlsafe(32)
         ttl_minutes = cls._get_token_ttl_minutes()
@@ -47,7 +49,9 @@ class TelegramLinkService:
         # Use transaction to ensure atomicity of delete + create
         with transaction.atomic():
             TelegramLinkToken.objects.filter(user=user, is_used=False).delete()
-            TelegramLinkToken.objects.create(user=user, token=token, expires_at=expires_at)
+            TelegramLinkToken.objects.create(
+                user=user, token=token, expires_at=expires_at
+            )
 
         bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "THE_BOT_edu_bot")
         return {
@@ -67,8 +71,10 @@ class TelegramLinkService:
         with transaction.atomic():
             try:
                 # Lock the token row to prevent concurrent linking
-                link_token = TelegramLinkToken.objects.select_for_update().select_related("user").get(
-                    token=token, is_used=False
+                link_token = (
+                    TelegramLinkToken.objects.select_for_update(skip_locked=True)
+                    .select_related("user")
+                    .get(token=token, is_used=False)
                 )
             except TelegramLinkToken.DoesNotExist:
                 return {"success": False, "error": "Invalid or expired token"}
@@ -77,7 +83,11 @@ class TelegramLinkService:
                 return {"success": False, "error": "Token expired"}
 
             # Check if telegram_id already linked, with lock to prevent race
-            existing_user = User.objects.select_for_update(skip_locked=True).filter(telegram_id=telegram_id).first()
+            existing_user = (
+                User.objects.select_for_update(skip_locked=True)
+                .filter(telegram_id=telegram_id)
+                .first()
+            )
             if existing_user:
                 return {
                     "success": False,

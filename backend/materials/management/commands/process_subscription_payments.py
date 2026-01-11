@@ -76,9 +76,9 @@ class Command(BaseCommand):
             logger.info(f"[process_subscription] Processing subscription {subscription_id}")
             try:
                 with transaction.atomic():
-                    # Используем select_for_update() для блокировки enrollment строки
-                    # Это предотвращает race condition когда несколько workers обрабатывают одну подписку
-                    enrollment = SubjectEnrollment.objects.select_for_update().get(id=subscription.enrollment_id)
+                    # Используем select_for_update(skip_locked=True) для блокировки enrollment строки
+                    # Это предотвращает race condition и deadlock когда несколько workers обрабатывают одну подписку
+                    enrollment = SubjectEnrollment.objects.select_for_update(skip_locked=True).get(id=subscription.enrollment_id)
                     student = enrollment.student
                     logger.info(
                         f"[process_subscription] Subscription {subscription_id}: "

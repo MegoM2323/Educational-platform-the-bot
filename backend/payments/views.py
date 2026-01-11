@@ -30,7 +30,11 @@ from core.json_utils import safe_json_parse, safe_json_response, safe_json_dumps
 from core.environment import EnvConfig
 from django.contrib.auth import get_user_model
 from notifications.notification_service import NotificationService
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+    authentication_classes,
+)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.authentication import TokenAuthentication, SessionAuthentication
 from rest_framework.response import Response
@@ -1344,7 +1348,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @authentication_classes([TokenAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def initiate_parent_payment(request):
@@ -1359,9 +1363,9 @@ def initiate_parent_payment(request):
         )
 
     try:
-        child_id = request.data.get('child_id')
-        amount = request.data.get('amount')
-        description = request.data.get('description', '')
+        child_id = request.data.get("child_id")
+        amount = request.data.get("amount")
+        description = request.data.get("description", "")
 
         if not child_id:
             return Response(
@@ -1395,8 +1399,8 @@ def initiate_parent_payment(request):
             description=description,
             customer_fio=request.user.get_full_name(),
             metadata={
-                'parent_id': request.user.id,
-                'child_id': child.id,
+                "parent_id": request.user.id,
+                "child_id": child.id,
             },
         )
 

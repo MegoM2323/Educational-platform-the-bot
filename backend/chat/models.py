@@ -3,14 +3,40 @@ from django.conf import settings
 
 
 class ChatRoom(models.Model):
+    CHAT_TYPE_CHOICES = [
+        ("direct", "Личный чат"),
+        ("group", "Групповой чат"),
+        ("support", "Поддержка"),
+        ("class", "Класс"),
+    ]
+
     name = models.CharField(
         max_length=200, default="Direct Message", verbose_name="Название"
     )
+    description = models.TextField(
+        blank=True, default="", verbose_name="Описание"
+    )
+    type = models.CharField(
+        max_length=20,
+        choices=CHAT_TYPE_CHOICES,
+        default="direct",
+        verbose_name="Тип",
+    )
+    auto_delete_days = models.IntegerField(
+        default=0,
+        help_text="Количество дней до автоматического удаления сообщений (0 = отключено)",
+        verbose_name="Дни до автоудаления"
+    )
+    enrollment_id = models.BigIntegerField(
+        blank=True,
+        null=True,
+        default=None,
+        help_text="ID зачисления студента на предмет (для forum_subject типа)",
+        verbose_name="ID Зачисления на предмет",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        on_delete=models.CASCADE,
         related_name="created_rooms",
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -50,6 +76,7 @@ class ChatParticipant(models.Model):
     joined_at = models.DateTimeField(auto_now_add=True)
     last_read_at = models.DateTimeField(null=True, blank=True)
     is_muted = models.BooleanField(default=False, verbose_name="Заглушен")
+    is_admin = models.BooleanField(default=False, verbose_name="Администратор чата")
 
     class Meta:
         verbose_name = "Участник чата"

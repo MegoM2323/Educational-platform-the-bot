@@ -655,7 +655,7 @@ class LessonProgress(models.Model):
         from django.db import transaction
 
         with transaction.atomic():
-            locked_self = LessonProgress.objects.select_for_update().get(pk=self.pk)
+            locked_self = LessonProgress.objects.select_for_update(skip_locked=True).get(pk=self.pk)
 
             element_progress_qs = ElementProgress.objects.filter(
                 student=locked_self.student, graph_lesson=locked_self.graph_lesson

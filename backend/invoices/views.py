@@ -369,7 +369,9 @@ class TutorInvoiceViewSet(viewsets.ModelViewSet):
         students = (
             StudentProfile.objects.filter(tutor=request.user)
             .select_related("user")
-            .prefetch_related("user__subject_enrollments__subject")
+            .prefetch_related(
+                "user__subject_enrollments", "user__subject_enrollments__subject"
+            )
         )
 
         result = []

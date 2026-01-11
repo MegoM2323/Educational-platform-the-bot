@@ -45,5 +45,6 @@ class SubjectEnrollmentFactory(DjangoModelFactory):
         ).TeacherFactory()
     )
     subject = factory.SubFactory(SubjectFactory)
+    status = "active"
     is_active = True
     assigned_by = None

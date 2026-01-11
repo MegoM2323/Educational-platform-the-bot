@@ -235,7 +235,7 @@ class BroadcastViewSet(viewsets.ModelViewSet):
         try:
             broadcast = (
                 Broadcast.objects.select_related("created_by")
-                .prefetch_related("recipients__recipient")
+                .prefetch_related("recipients", "recipients__recipient")
                 .get(id=pk)
             )
         except Broadcast.DoesNotExist:

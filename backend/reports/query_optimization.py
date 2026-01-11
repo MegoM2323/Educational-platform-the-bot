@@ -151,6 +151,7 @@ class ReportQueryOptimizer:
                 "tutor",
             )
             .prefetch_related(
+                "student__student_profile",
                 "student__student_profile__tutor",
             )
             .annotate(

@@ -662,13 +662,31 @@ class UnifiedAPIClient {
       });
 
       const result = await safeJsonParse(response);
-      
+
+      // DEBUG: Always log parse result for all endpoints (not just staff)
+      logger.debug('[executeRequest] Parse result:', {
+        endpoint,
+        url,
+        httpStatus: response.status,
+        httpOk: response.ok,
+        httpStatusText: response.statusText,
+        parseSuccess: result.success,
+        parseError: result.error,
+        dataType: typeof result.data,
+        isArray: Array.isArray(result.data),
+        dataLength: Array.isArray(result.data) ? (result.data as any[]).length : 'N/A',
+        dataKeys: result.data && typeof result.data === 'object' && !Array.isArray(result.data) ? Object.keys(result.data as any) : 'N/A',
+        dataSample: result.data ? (
+          typeof result.data === 'object' ? JSON.stringify(result.data).substring(0, 200) : String(result.data).substring(0, 200)
+        ) : 'null'
+      });
+
       // Определяем, является ли это staff endpoint
       const isStaffEndpoint = endpoint.includes('/auth/staff/');
-      
+
       // Логируем для отладки списка пользователей и staff
       if (endpoint.includes('/accounts/users/') || isStaffEndpoint) {
-        logger.debug('[unifiedClient] API response:', {
+        logger.debug('[unifiedClient] API response (detailed):', {
           endpoint,
           ok: response.ok,
           status: response.status,
@@ -676,12 +694,18 @@ class UnifiedAPIClient {
           parseSuccess: result.success,
           dataType: typeof result.data,
           isArray: Array.isArray(result.data),
-          dataLength: Array.isArray(result.data) ? result.data.length : 'N/A',
-          dataKeys: result.data && typeof result.data === 'object' && !Array.isArray(result.data) ? Object.keys(result.data) : 'N/A'
+          dataLength: Array.isArray(result.data) ? (result.data as any[]).length : 'N/A',
+          dataKeys: result.data && typeof result.data === 'object' && !Array.isArray(result.data) ? Object.keys(result.data as any) : 'N/A'
         });
       }
 
       if (!result.success) {
+        logger.error('[executeRequest] Parse failed, returning error:', {
+          endpoint,
+          status: response.status,
+          ok: response.ok,
+          parseError: result.error
+        });
         return {
           success: false,
           error: result.error || 'Ошибка парсинга ответа сервера',
@@ -691,6 +715,13 @@ class UnifiedAPIClient {
 
       if (!response.ok) {
         const apiError = this.classifyError(null, response);
+        logger.debug('[executeRequest] Response not ok, classifying error:', {
+          endpoint,
+          status: response.status,
+          statusText: response.statusText,
+          errorType: apiError.type,
+          errorMessage: apiError.message
+        });
 
         // Handle authentication errors with token refresh (prevent infinite loops)
         if (apiError.type === 'auth' && retryCount === 0) {
@@ -851,49 +882,73 @@ class UnifiedAPIClient {
 
       const duration = performanceMonitoringService.endTimer(timerId);
       const apiError = this.classifyError(error);
+      const errorName = (error as any)?.name || 'Unknown';
+      const errorMessage = (error as any)?.message || 'Unknown error';
 
-      // Улучшенная обработка ошибок сети и timeout
-      const isAbortError = (error as any)?.name === 'AbortError';
-      const isNetworkError = apiError.type === 'network' ||
-                            (error as any)?.message?.includes('Failed to fetch') ||
-                            (error as any)?.message?.includes('NetworkError') ||
-                            (error as any)?.message?.includes('Network request failed');
-
-      logger.error('[API Request] Request failed:', {
+      // DEBUG: Log all error details
+      logger.error('[API Request] Request threw exception:', {
         url,
         endpoint,
+        errorName,
+        errorMessage,
         errorType: apiError.type,
+        errorClassified: apiError.message,
+        duration: `${duration}ms`,
+        stack: error instanceof Error ? error.stack : 'No stack'
+      });
+
+      // Улучшенная обработка ошибок сети и timeout
+      const isAbortError = errorName === 'AbortError';
+      const isNetworkError = apiError.type === 'network' ||
+                            errorMessage.includes('Failed to fetch') ||
+                            errorMessage.includes('NetworkError') ||
+                            errorMessage.includes('Network request failed') ||
+                            errorMessage.includes('fetch') ||
+                            errorMessage.includes('CORS');
+
+      // JSON parse errors should NOT be retried - they indicate a real server problem
+      const isJsonParseError = errorMessage.includes('JSON') ||
+                               errorMessage.includes('parse') ||
+                               errorName === 'SyntaxError';
+
+      logger.error('[API Request] Error classification:', {
+        url,
+        endpoint,
         isAbortError,
         isNetworkError,
-        errorMessage: (error as any)?.message || apiError.message,
-        duration: `${duration}ms`
+        isJsonParseError,
+        errorType: apiError.type,
+        errorMessage: errorMessage
       });
 
       // Record failed API call
       performanceMonitoringService.recordAPICall(
         endpoint,
         duration,
-        isAbortError ? 'timeout' : (apiError.type === 'network' ? 'error' : 'error')
+        isAbortError ? 'timeout' : (isNetworkError ? 'error' : 'error')
       );
 
-      // Retry logic for network errors (но не для AbortError - это timeout)
-      if (isNetworkError && !isAbortError && retryCount < this.retryConfig.maxRetries) {
+      // Retry logic for network errors (но не для AbortError/timeout и не для JSON parse errors)
+      if (isNetworkError && !isAbortError && !isJsonParseError && retryCount < this.retryConfig.maxRetries) {
         const delay = this.calculateDelay(retryCount + 1);
-        logger.debug(`[API Request] Retrying after ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
+        logger.debug(`[API Request] Retrying network error after ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
         await this.sleep(delay);
         return this.request<T>(endpoint, options, retryCount + 1);
       }
 
       // Для timeout или после всех попыток - возвращаем ошибку
-      const errorMessage = isAbortError
-        ? 'Истекло время ожидания. Проверьте интернет-соединение'
-        : isNetworkError
-        ? 'Ошибка сети. Проверьте подключение к интернету'
-        : apiError.message || 'Произошла ошибка при выполнении запроса';
+      let finalErrorMessage = apiError.message;
+      if (isAbortError) {
+        finalErrorMessage = 'Истекло время ожидания. Проверьте интернет-соединение';
+      } else if (isNetworkError && !isJsonParseError) {
+        finalErrorMessage = 'Ошибка сети. Проверьте подключение к интернету';
+      } else if (isJsonParseError) {
+        finalErrorMessage = 'Ошибка обработки ответа сервера. Попробуйте позже';
+      }
 
       return {
         success: false,
-        error: apiError.message,
+        error: finalErrorMessage,
         timestamp: new Date().toISOString(),
       };
     } finally {

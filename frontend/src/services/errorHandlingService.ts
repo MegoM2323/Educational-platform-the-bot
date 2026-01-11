@@ -67,22 +67,51 @@ class ErrorHandlingService {
   private logError(error: Error | any, context?: any): string {
     const errorMessage = error?.message || 'Unknown error occurred';
     const errorStack = error?.stack;
-    
+    const errorName = error?.name || error?.constructor?.name || 'Unknown';
+
+    logger.debug('[errorHandlingService] Logging error:', {
+      name: errorName,
+      message: errorMessage,
+      context
+    });
+
     let category: 'network' | 'auth' | 'validation' | 'server' | 'client' | 'websocket' = 'client';
     let level: 'error' | 'warning' | 'info' | 'debug' = 'error';
 
     // Determine category and level based on error type
-    if (errorMessage.includes('Network') || errorMessage.includes('fetch')) {
+    if (errorMessage.includes('Network') ||
+        errorMessage.includes('fetch') ||
+        errorMessage.includes('CORS') ||
+        errorMessage.includes('Failed to fetch') ||
+        errorName === 'NetworkError') {
       category = 'network';
-    } else if (errorMessage.includes('Auth') || errorMessage.includes('token') || errorMessage.includes('401')) {
+      logger.debug('[errorHandlingService] Classified as network error');
+    } else if (errorMessage.includes('Auth') ||
+               errorMessage.includes('token') ||
+               errorMessage.includes('401') ||
+               errorMessage.includes('Unauthorized')) {
       category = 'auth';
-    } else if (errorMessage.includes('Validation') || errorMessage.includes('400')) {
+      logger.debug('[errorHandlingService] Classified as auth error');
+    } else if (errorMessage.includes('Validation') ||
+               errorMessage.includes('400') ||
+               errorMessage.includes('Bad Request')) {
       category = 'validation';
       level = 'warning';
-    } else if (errorMessage.includes('Server') || errorMessage.includes('500')) {
+      logger.debug('[errorHandlingService] Classified as validation error');
+    } else if (errorMessage.includes('Server') ||
+               errorMessage.includes('500') ||
+               errorMessage.includes('Internal Server Error')) {
       category = 'server';
+      logger.debug('[errorHandlingService] Classified as server error');
     } else if (errorMessage.includes('WebSocket')) {
       category = 'websocket';
+      logger.debug('[errorHandlingService] Classified as websocket error');
+    } else if (errorMessage.includes('JSON') ||
+               errorMessage.includes('parse') ||
+               errorName === 'SyntaxError') {
+      category = 'server';
+      level = 'error';
+      logger.debug('[errorHandlingService] Classified as JSON parse error (server issue)');
     }
 
     return errorLoggingService.logError({
@@ -92,7 +121,8 @@ class ErrorHandlingService {
       stack: errorStack,
       context: {
         ...context,
-        errorType: error?.constructor?.name || 'Unknown',
+        errorType: errorName,
+        errorName: error?.name
       },
     });
   }

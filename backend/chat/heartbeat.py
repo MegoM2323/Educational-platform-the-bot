@@ -28,6 +28,8 @@ class HeartbeatManager:
 
     async def start(self):
         """Start heartbeat task"""
+        if self._task is not None:
+            raise RuntimeError("Heartbeat already started - call stop() first")
         self._task = asyncio.create_task(self._send_heartbeat())
 
     async def stop(self):
@@ -40,6 +42,8 @@ class HeartbeatManager:
                 pass
             except Exception as e:
                 logger.warning(f"Error cancelling heartbeat task: {e}")
+        self._task = None
+        self._failures = 0
 
     async def _send_heartbeat(self):
         """Periodic ping for detection of stale connections"""

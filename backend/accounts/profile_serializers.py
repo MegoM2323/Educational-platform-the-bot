@@ -309,8 +309,8 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
     """
 
     reportsCount = serializers.SerializerMethodField()
-    telegram_id = serializers.IntegerField(
-        read_only=True, source="user.telegram_id", allow_null=True
+    telegram_id = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True
     )
     is_telegram_linked = serializers.SerializerMethodField()
 
@@ -405,8 +405,11 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
             validator = TelegramValidator(user=user)
             validator(value)
 
-            # Нормализируем: удаляем @ и преобразуем в lowercase
+            # Нормализируем: preserve @, преобразуем в lowercase
+            has_at = value.startswith("@")
             normalized = value.lstrip("@").lower()
+            if has_at:
+                normalized = "@" + normalized
             return normalized
         return value
 

@@ -205,11 +205,7 @@ class IsTutorOrAdmin(BasePermission):
             request.user
             and request.user.is_authenticated
             and request.user.is_active
-            and (
-                request.user.role == User.Role.TUTOR
-                or request.user.is_staff
-                or request.user.is_superuser
-            )
+            and (request.user.role == User.Role.TUTOR or request.user.is_staff or request.user.is_superuser)
         )
 
 
@@ -496,11 +492,7 @@ class IsTutor(BasePermission):
         if not request.user.is_active:
             return False
 
-        return (
-            request.user.role == User.Role.TUTOR
-            or request.user.is_staff
-            or request.user.is_superuser
-        )
+        return request.user.role == User.Role.TUTOR or request.user.is_staff or request.user.is_superuser
 
 
 class IsParent(BasePermission):
@@ -793,11 +785,7 @@ class IsAdminOrStaffOrTutor(BasePermission):
         if not request.user.is_active:
             return False
 
-        return (
-            request.user.is_superuser
-            or request.user.is_staff
-            or request.user.role == User.Role.TUTOR
-        )
+        return request.user.is_superuser or request.user.is_staff or request.user.role == User.Role.TUTOR
 
 
 class IsActiveUser(BasePermission):

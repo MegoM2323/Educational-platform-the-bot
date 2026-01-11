@@ -79,7 +79,13 @@ def ensure_profile_exists(user):
         elif user.role == User.Role.PARENT:
             ParentProfile.objects.get_or_create(user=user)
         return True
-    except (StudentProfile.DoesNotExist, TeacherProfile.DoesNotExist, TutorProfile.DoesNotExist, ParentProfile.DoesNotExist, IntegrityError) as e:
+    except (
+        StudentProfile.DoesNotExist,
+        TeacherProfile.DoesNotExist,
+        TutorProfile.DoesNotExist,
+        ParentProfile.DoesNotExist,
+        IntegrityError,
+    ) as e:
         logger.error(f"Failed to ensure profile for user {user.id}: {e}")
         return False
     except Exception as e:
@@ -111,10 +117,7 @@ def login_view(request):
             safe_errors = {k: v for k, v in serializer.errors.items() if k != "password"}
             reason = list(safe_errors.keys())[0] if safe_errors else "unknown"
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            logger.warning(
-                f"[login] VALIDATION_ERROR - reason: {reason}, "
-                f"ip: {ip_address}, timestamp: {timestamp}"
-            )
+            logger.warning(f"[login] VALIDATION_ERROR - reason: {reason}, " f"ip: {ip_address}, timestamp: {timestamp}")
             error_msg = _format_validation_error(serializer.errors)
             return Response(
                 {"success": False, "error": error_msg},
@@ -128,10 +131,7 @@ def login_view(request):
         # Логируем попытку входа с идентификатором (БЕЗ пароля)
         identifier = email or username
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        logger.info(
-            f"[login] Attempt - identifier: {identifier}, ip: {ip_address}, "
-            f"timestamp: {timestamp}"
-        )
+        logger.info(f"[login] Attempt - identifier: {identifier}, ip: {ip_address}, " f"timestamp: {timestamp}")
 
         # НОВАЯ ЛОГИКА: Проверяем is_active ДО валидации пароля
         user = None
@@ -325,9 +325,7 @@ def refresh_token_view(request):
         # Логируем попытку обновления
         old_token = Token.objects.filter(user=user).first()
         if old_token:
-            logger.info(
-                f"[refresh_token] Refreshing token for user: {user.email}, role: {user.role}"
-            )
+            logger.info(f"[refresh_token] Refreshing token for user: {user.email}, role: {user.role}")
 
         # Удаляем старый токен
         deleted_count, _ = Token.objects.filter(user=user).delete()
@@ -504,9 +502,7 @@ def update_profile(request):
         if user.role == User.Role.STUDENT:
             try:
                 student_profile = user.student_profile
-                profile_serializer = StudentProfileSerializer(
-                    student_profile, data=request.data, partial=True
-                )
+                profile_serializer = StudentProfileSerializer(student_profile, data=request.data, partial=True)
                 if profile_serializer.is_valid():
                     profile_serializer.save()
             except StudentProfile.DoesNotExist:
@@ -514,9 +510,7 @@ def update_profile(request):
         elif user.role == User.Role.TEACHER:
             try:
                 teacher_profile = user.teacher_profile
-                profile_serializer = TeacherProfileSerializer(
-                    teacher_profile, data=request.data, partial=True
-                )
+                profile_serializer = TeacherProfileSerializer(teacher_profile, data=request.data, partial=True)
                 if profile_serializer.is_valid():
                     profile_serializer.save()
             except TeacherProfile.DoesNotExist:
@@ -524,9 +518,7 @@ def update_profile(request):
         elif user.role == User.Role.TUTOR:
             try:
                 tutor_profile = user.tutor_profile
-                profile_serializer = TutorProfileSerializer(
-                    tutor_profile, data=request.data, partial=True
-                )
+                profile_serializer = TutorProfileSerializer(tutor_profile, data=request.data, partial=True)
                 if profile_serializer.is_valid():
                     profile_serializer.save()
             except TutorProfile.DoesNotExist:
@@ -534,9 +526,7 @@ def update_profile(request):
         elif user.role == User.Role.PARENT:
             try:
                 parent_profile = user.parent_profile
-                profile_serializer = ParentProfileSerializer(
-                    parent_profile, data=request.data, partial=True
-                )
+                profile_serializer = ParentProfileSerializer(parent_profile, data=request.data, partial=True)
                 if profile_serializer.is_valid():
                     profile_serializer.save()
             except ParentProfile.DoesNotExist:
@@ -648,9 +638,7 @@ class StudentProfileView(generics.RetrieveUpdateAPIView):
         except StudentProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[StudentProfileView] StudentProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[StudentProfileView] StudentProfile not found for user {self.request.user.id}")
             raise Http404("StudentProfile not found")
 
 
@@ -668,9 +656,7 @@ class TeacherProfileView(generics.RetrieveUpdateAPIView):
         except TeacherProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[TeacherProfileView] TeacherProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[TeacherProfileView] TeacherProfile not found for user {self.request.user.id}")
             raise Http404("TeacherProfile not found")
 
 
@@ -688,9 +674,7 @@ class TutorProfileView(generics.RetrieveUpdateAPIView):
         except TutorProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[TutorProfileView] TutorProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[TutorProfileView] TutorProfile not found for user {self.request.user.id}")
             raise Http404("TutorProfile not found")
 
 
@@ -708,9 +692,7 @@ class ParentProfileView(generics.RetrieveUpdateAPIView):
         except ParentProfile.DoesNotExist:
             from django.http import Http404
 
-            logger.warning(
-                f"[ParentProfileView] ParentProfile not found for user {self.request.user.id}"
-            )
+            logger.warning(f"[ParentProfileView] ParentProfile not found for user {self.request.user.id}")
             raise Http404("ParentProfile not found")
 
 
@@ -874,19 +856,13 @@ class CurrentUserProfileView(APIView):
 
         # Проверяем что не пытаются менять email (400 Bad Request)
         if "email" in request.data:
-            return Response(
-                {"error": "Email cannot be changed"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": "Email cannot be changed"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Проверяем что не пытаются менять protected поля (403 Forbidden)
         protected_user_fields = ["role", "is_active", "is_staff", "is_superuser", "username"]
         for field in protected_user_fields:
             if field in request.data:
-                return Response(
-                    {"error": f"{field} cannot be changed"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": f"{field} cannot be changed"}, status=status.HTTP_403_FORBIDDEN)
 
         # Обновляем основные поля пользователя
         update_fields = []
@@ -904,7 +880,7 @@ class CurrentUserProfileView(APIView):
             if phone and not (phone.isdigit() or (phone.startswith("+") and phone[1:].isdigit())):
                 return Response(
                     {"phone": "Phone must contain only digits and optionally start with +"},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
             user.phone = phone
             update_fields.append("phone")
@@ -1193,9 +1169,7 @@ def download_export(request, token: str):
     # Extract timestamp from query params
     timestamp = request.query_params.get("ts")
     if not timestamp:
-        return Response(
-            {"error": "Missing timestamp parameter"}, status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"error": "Missing timestamp parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
     # Extract filename from query params or path
     filename = request.query_params.get("fn")

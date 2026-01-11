@@ -18,9 +18,30 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # ЕДИНЫЙ ПАРОЛЬ для всех тестовых аккаунтов
         TEST_PASSWORD = "TestPass123!"
+        PRODUCTION_PASSWORD = "bangbang"
 
         # Предсказуемые тестовые данные
         users_spec = [
+            # PRODUCTION администраторы
+            {
+                "email": "alexander@master.com",
+                "first_name": "Alexander",
+                "last_name": "Admin",
+                "role": User.Role.ADMIN,
+                "password": PRODUCTION_PASSWORD,
+                "is_staff": True,
+                "is_superuser": True,
+            },
+            {
+                "email": "mikhail@master.com",
+                "first_name": "Mikhail",
+                "last_name": "Admin",
+                "role": User.Role.ADMIN,
+                "password": PRODUCTION_PASSWORD,
+                "is_staff": True,
+                "is_superuser": True,
+            },
+            # Тестовые аккаунты
             {
                 "email": "student@test.com",
                 "first_name": "Иван",

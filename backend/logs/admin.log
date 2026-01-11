@@ -1854,3 +1854,5 @@
 [INFO] 2026-01-11 08:55:34 accounts.staff_views - [delete_user] Hard deleted user 113842 (admin_delete_target@test.com)
 [INFO] 2026-01-11 09:01:50 accounts.staff_views - [UserManagementView.get] Retrieved 50 users (role filter: None)
 [INFO] 2026-01-11 09:01:51 accounts.staff_views - [delete_user] Hard deleted user 115103 (admin_delete_target@test.com)
+[INFO] 2026-01-11 09:06:45 accounts.staff_views - [UserManagementView.get] Retrieved 50 users (role filter: None)
+[INFO] 2026-01-11 09:06:46 accounts.staff_views - [delete_user] Hard deleted user 116368 (admin_delete_target@test.com)

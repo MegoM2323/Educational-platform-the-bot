@@ -65,7 +65,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 .prefetch_related(enrollments_prefetch)
                 .order_by("-user__date_joined")
             )
-            logger.info(f"TutorStudentsViewSet.list: parent_id={request.user.id}, filtering by parent")
+            logger.info(
+                f"TutorStudentsViewSet.list: parent_id={request.user.id}, filtering by parent"
+            )
         else:
             # Тьюторы видят своих студентов
             students_queryset = (
@@ -77,7 +79,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 .distinct()
                 .order_by("-user__date_joined")
             )
-            logger.info(f"TutorStudentsViewSet.list: tutor_id={request.user.id}, filtering by tutor")
+            logger.info(
+                f"TutorStudentsViewSet.list: tutor_id={request.user.id}, filtering by tutor"
+            )
 
         is_active = request.query_params.get("is_active")
         if is_active is not None:
@@ -123,6 +127,7 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         # Используем правильный serializer в зависимости от роли пользователя
         if request.user.role == User.Role.PARENT:
             from .serializers import StudentProfileSerializer
+
             serializer = StudentProfileSerializer(
                 paginated_queryset, many=True, context={"request": request}
             )
@@ -139,14 +144,14 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
         if request.user.role == User.Role.PARENT:
             try:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk)
-                )
+                profile = StudentProfile.objects.select_related(
+                    "user", "tutor", "parent"
+                ).get(Q(user_id=pk))
             except StudentProfile.DoesNotExist:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk)
-                    )
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(Q(id=pk))
                 except StudentProfile.DoesNotExist:
                     return Response(
                         {"detail": "Ученик не найден"},
@@ -154,6 +159,7 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                     )
 
             from .permissions import ParentCanViewChild
+
             permission = ParentCanViewChild()
             if not permission.has_object_permission(request, self, profile):
                 return Response(
@@ -162,13 +168,22 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 )
         else:
             try:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                profile = StudentProfile.objects.select_related(
+                    "user", "tutor", "parent"
+                ).get(
+                    Q(user_id=pk)
+                    & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                 )
             except StudentProfile.DoesNotExist:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(
+                        Q(id=pk)
+                        & (
+                            Q(tutor=request.user)
+                            | Q(user__created_by_tutor=request.user)
+                        )
                     )
                 except StudentProfile.DoesNotExist:
                     return Response(
@@ -206,14 +221,14 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
         if request.user.role == User.Role.PARENT:
             try:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk)
-                )
+                profile = StudentProfile.objects.select_related(
+                    "user", "tutor", "parent"
+                ).get(Q(user_id=pk))
             except StudentProfile.DoesNotExist:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk)
-                    )
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(Q(id=pk))
                 except StudentProfile.DoesNotExist:
                     return Response(
                         {"detail": "Ученик не найден"},
@@ -221,6 +236,7 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                     )
 
             from .permissions import ParentCanViewChild
+
             permission = ParentCanViewChild()
             if not permission.has_object_permission(request, self, profile):
                 return Response(
@@ -229,13 +245,22 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 )
         else:
             try:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                profile = StudentProfile.objects.select_related(
+                    "user", "tutor", "parent"
+                ).get(
+                    Q(user_id=pk)
+                    & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                 )
             except StudentProfile.DoesNotExist:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(
+                        Q(id=pk)
+                        & (
+                            Q(tutor=request.user)
+                            | Q(user__created_by_tutor=request.user)
+                        )
                     )
                 except StudentProfile.DoesNotExist:
                     return Response(
@@ -306,9 +331,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
         try:
             # Принудительно перезагружаем студента из базы для получения свежих данных
-            student_profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                id=student_user.student_profile.id
-            )
+            student_profile = StudentProfile.objects.select_related(
+                "user", "tutor", "parent"
+            ).get(id=student_user.student_profile.id)
         except StudentProfile.DoesNotExist:
             logger.error(f"StudentProfile not found for user {student_user.id}")
             return Response(
@@ -328,7 +353,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
             Q(id=student_profile.id)
             & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
         ).count()
-        logger.info(f"Student visibility check: {students_count} students found (should be 1)")
+        logger.info(
+            f"Student visibility check: {students_count} students found (should be 1)"
+        )
 
         if students_count == 0:
             logger.warning(
@@ -368,7 +395,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         return Response(response, status=status.HTTP_201_CREATED)
 
     def retrieve(self, request, pk=None):
-        logger.info(f"TutorStudentsViewSet.retrieve started: user_role={request.user.role}, pk={pk}")
+        logger.info(
+            f"TutorStudentsViewSet.retrieve started: user_role={request.user.role}, pk={pk}"
+        )
         try:
             from .serializers import StudentProfileSerializer
             from .permissions import ParentCanViewChild, TutorCanViewStudentData
@@ -377,14 +406,14 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
             if request.user.role == User.Role.PARENT:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(user_id=pk)
-                    )
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(Q(user_id=pk))
                 except StudentProfile.DoesNotExist:
                     try:
-                        profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                            Q(id=pk)
-                        )
+                        profile = StudentProfile.objects.select_related(
+                            "user", "tutor", "parent"
+                        ).get(Q(id=pk))
                     except StudentProfile.DoesNotExist:
                         return Response(
                             {"detail": "Ученик не найден"},
@@ -397,16 +426,30 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                         {"detail": "Вы не можете просматривать этого студента"},
                         status=status.HTTP_403_FORBIDDEN,
                     )
-                serializer = StudentProfileSerializer(profile, context={"request": request})
+                serializer = StudentProfileSerializer(
+                    profile, context={"request": request}
+                )
             else:
                 try:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                    profile = StudentProfile.objects.select_related(
+                        "user", "tutor", "parent"
+                    ).get(
+                        Q(user_id=pk)
+                        & (
+                            Q(tutor=request.user)
+                            | Q(user__created_by_tutor=request.user)
+                        )
                     )
                 except StudentProfile.DoesNotExist:
                     try:
-                        profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                            Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                        profile = StudentProfile.objects.select_related(
+                            "user", "tutor", "parent"
+                        ).get(
+                            Q(id=pk)
+                            & (
+                                Q(tutor=request.user)
+                                | Q(user__created_by_tutor=request.user)
+                            )
                         )
                     except StudentProfile.DoesNotExist:
                         return Response(
@@ -436,7 +479,8 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         try:
             # Проверяем, что ученик принадлежит тьютору
             student_profile = StudentProfile.objects.select_related("user").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                Q(id=pk)
+                & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
             )
         except StudentProfile.DoesNotExist:
             return Response(
@@ -534,7 +578,8 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         try:
             # Проверяем, что ученик принадлежит тьютору
             student_profile = StudentProfile.objects.select_related("user").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                Q(id=pk)
+                & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
             )
         except StudentProfile.DoesNotExist:
             return Response(
@@ -553,7 +598,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
             subject = Subject.objects.get(id=subject_id)
         except Subject.DoesNotExist:
-            return Response({"detail": "Предмет не найден"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Предмет не найден"}, status=status.HTTP_404_NOT_FOUND
+            )
         except Exception as e:
             logger.error(f"Error getting subject for unassign: {e}")
             return Response(
@@ -578,7 +625,6 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 {"detail": f"Ошибка отмены назначения предмета: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
 
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request):
@@ -668,7 +714,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
             for profile in students_queryset:
                 subjects = (
-                    ", ".join([e.get_subject_name() for e in profile.user.active_enrollments])
+                    ", ".join(
+                        [e.get_subject_name() for e in profile.user.active_enrollments]
+                    )
                     if hasattr(profile.user, "active_enrollments")
                     else ""
                 )
@@ -687,7 +735,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
             return response
 
-        return Response({"detail": "Неподдерживаемый формат"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"detail": "Неподдерживаемый формат"}, status=status.HTTP_400_BAD_REQUEST
+        )
 
     @action(detail=True, methods=["post"], url_path="subjects/bulk")
     def assign_subjects_bulk(self, request, pk=None):
@@ -698,7 +748,8 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         try:
             # Проверяем, что ученик принадлежит тьютору
             student_profile = StudentProfile.objects.select_related("user").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                Q(id=pk)
+                & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
             )
         except StudentProfile.DoesNotExist:
             return Response(
@@ -750,7 +801,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         if errors:
             return Response(
                 {
-                    "enrollments": SubjectEnrollmentSerializer(enrollments, many=True).data,
+                    "enrollments": SubjectEnrollmentSerializer(
+                        enrollments, many=True
+                    ).data,
                     "errors": errors,
                     "warning": "Некоторые предметы не были назначены",
                 },
@@ -815,7 +868,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         student_ids = [a.get("student_id") for a in assignments if a.get("student_id")]
         subject_ids = [a.get("subject_id") for a in assignments if a.get("subject_id")]
         teacher_ids = [
-            a.get("teacher_id") for a in assignments if a.get("teacher_id") and a.get("teacher_id")
+            a.get("teacher_id")
+            for a in assignments
+            if a.get("teacher_id") and a.get("teacher_id")
         ]
 
         students_map = {}
@@ -905,7 +960,9 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                     }
                 )
             except Exception as e:
-                logger.error(f"Error assigning subject {subject_id} to student {student_id}: {e}")
+                logger.error(
+                    f"Error assigning subject {subject_id} to student {student_id}: {e}"
+                )
                 failed.append(
                     {
                         "student_id": student_id,

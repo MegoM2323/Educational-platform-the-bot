@@ -800,5 +800,29 @@ class IsAdminOrStaffOrTutor(BasePermission):
         )
 
 
+class IsActiveUser(BasePermission):
+    """
+    Разрешение для активных аутентифицированных пользователей.
+
+    Требует:
+    - Пользователь активен (is_active=True)
+    - Пользователь аутентифицирован
+
+    Используется для:
+    - Endpoints где нужна проверка is_active для любого аутентифицированного пользователя
+    - Обобщенная проверка для текущего профиля, обновления, и т.д.
+    """
+
+    def has_permission(self, request, view) -> bool:
+        """Проверяет что пользователь активен и аутентифицирован"""
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        if not request.user.is_active:
+            return False
+
+        return True
+
+
 # Backward compatibility alias (maps to IsStaffOrAdmin)
 IsAdminUser = IsStaffOrAdmin

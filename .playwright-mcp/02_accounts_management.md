@@ -1,0 +1,343 @@
+### Open tabs
+- 0: [THE BOT - Образовательная платформа] (https://the-bot.ru/auth/signin)
+- 1: (current) [THE BOT - Образовательная платформа] (https://the-bot.ru/admin/accounts)
+
+### Page state
+- Page URL: https://the-bot.ru/admin/accounts
+- Page Title: THE BOT - Образовательная платформа
+- Page Snapshot:
+```yaml
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - generic [ref=e33]:
+    - generic [ref=e37]:
+      - generic [ref=e39]:
+        - generic [ref=e40]: Администратор
+        - list [ref=e42]:
+          - listitem [ref=e43]:
+            - link "Управление аккаунтами" [active] [ref=e44] [cursor=pointer]:
+              - /url: /admin/accounts
+              - img [ref=e45]
+              - generic [ref=e50]: Управление аккаунтами
+          - listitem [ref=e51]:
+            - link "Расписание" [ref=e52] [cursor=pointer]:
+              - /url: /admin/schedule
+              - img [ref=e53]
+              - generic [ref=e55]: Расписание
+          - listitem [ref=e56]:
+            - link "Все чаты" [ref=e57] [cursor=pointer]:
+              - /url: /admin/chats
+              - img [ref=e58]
+              - generic [ref=e60]: Все чаты
+      - list [ref=e62]:
+        - listitem [ref=e63]:
+          - button "Выход" [ref=e64] [cursor=pointer]:
+            - img
+            - generic [ref=e65]: Выход
+    - main [ref=e66]:
+      - generic [ref=e67]:
+        - button "Toggle Sidebar" [ref=e68] [cursor=pointer]:
+          - img
+          - generic [ref=e69]: Toggle Sidebar
+        - heading "Панель администратора" [level=1] [ref=e71]
+      - main [ref=e72]:
+        - generic [ref=e73]:
+          - generic [ref=e74]:
+            - generic [ref=e75]:
+              - heading "Всего пользователей" [level=3] [ref=e77]
+              - generic [ref=e79]:
+                - generic [ref=e80]: "12"
+                - img [ref=e82]
+            - generic [ref=e87]:
+              - heading "Студентов" [level=3] [ref=e89]
+              - generic [ref=e91]:
+                - generic [ref=e92]: "3"
+                - img [ref=e94]
+            - generic [ref=e97]:
+              - heading "Преподавателей" [level=3] [ref=e99]
+              - generic [ref=e101]:
+                - generic [ref=e102]: "3"
+                - img [ref=e104]
+            - generic [ref=e106]:
+              - heading "Активных сегодня" [level=3] [ref=e108]
+              - generic [ref=e110]:
+                - generic [ref=e111]: "0"
+                - img [ref=e113]
+          - generic [ref=e115]:
+            - generic [ref=e116]:
+              - generic [ref=e117]:
+                - heading "Студенты" [level=3] [ref=e118]
+                - button "Создать студента" [ref=e119] [cursor=pointer]:
+                  - img
+                  - text: Создать студента
+              - generic [ref=e120]:
+                - generic [ref=e121]:
+                  - generic [ref=e122]:
+                    - generic [ref=e123]:
+                      - text: Поиск
+                      - generic [ref=e124]:
+                        - textbox "ФИО, email..." [ref=e125]
+                        - button [ref=e126] [cursor=pointer]:
+                          - img
+                    - generic [ref=e127]:
+                      - text: Класс
+                      - textbox "Класс..." [ref=e128]
+                    - generic [ref=e129]:
+                      - text: Тьютор
+                      - combobox [ref=e130]:
+                        - option "Все" [selected]
+                        - option "Alex Tutor"
+                        - option "Test Tutor"
+                    - generic [ref=e131]:
+                      - text: Статус
+                      - combobox [ref=e132]:
+                        - option "Все" [selected]
+                        - option "Активные"
+                        - option "Неактивные"
+                  - generic [ref=e133]:
+                    - generic [ref=e134]:
+                      - text: Показывать по
+                      - combobox [ref=e135]:
+                        - option "20" [selected]
+                        - option "50"
+                    - button "Сбросить фильтры" [ref=e136] [cursor=pointer]
+                - table [ref=e138]:
+                  - rowgroup [ref=e139]:
+                    - row "ФИО Email Класс Статус Действия" [ref=e140]:
+                      - columnheader "ФИО" [ref=e141] [cursor=pointer]
+                      - columnheader "Email" [ref=e142] [cursor=pointer]
+                      - columnheader "Класс" [ref=e143] [cursor=pointer]
+                      - columnheader "Статус" [ref=e144]
+                      - columnheader "Действия" [ref=e145]
+                  - rowgroup [ref=e146]:
+                    - row "Mike Johnson student2@test.com - Активен" [ref=e147]:
+                      - cell "Mike Johnson" [ref=e148]
+                      - cell "student2@test.com" [ref=e149]
+                      - cell "-" [ref=e150]
+                      - cell "Активен" [ref=e151]:
+                        - generic [ref=e152]: Активен
+                      - cell [ref=e153]:
+                        - generic [ref=e154]:
+                          - button "Просмотреть профиль" [ref=e155] [cursor=pointer]:
+                            - img
+                          - button "Редактировать пользователя" [ref=e156] [cursor=pointer]:
+                            - img
+                          - button "Назначить предметы" [ref=e157] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e158] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e159] [cursor=pointer]:
+                            - img
+                    - row "Jane Student student@test.com - Активен" [ref=e160]:
+                      - cell "Jane Student" [ref=e161]
+                      - cell "student@test.com" [ref=e162]
+                      - cell "-" [ref=e163]
+                      - cell "Активен" [ref=e164]:
+                        - generic [ref=e165]: Активен
+                      - cell [ref=e166]:
+                        - generic [ref=e167]:
+                          - button "Просмотреть профиль" [ref=e168] [cursor=pointer]:
+                            - img
+                          - button "Редактировать пользователя" [ref=e169] [cursor=pointer]:
+                            - img
+                          - button "Назначить предметы" [ref=e170] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e171] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e172] [cursor=pointer]:
+                            - img
+                    - row "Test Student student@test.com 10 Активен" [ref=e173]:
+                      - cell "Test Student" [ref=e174]
+                      - cell "student@test.com" [ref=e175]
+                      - cell "10" [ref=e176]
+                      - cell "Активен" [ref=e177]:
+                        - generic [ref=e178]: Активен
+                      - cell [ref=e179]:
+                        - generic [ref=e180]:
+                          - button "Просмотреть профиль" [ref=e181] [cursor=pointer]:
+                            - img
+                          - button "Редактировать пользователя" [ref=e182] [cursor=pointer]:
+                            - img
+                          - button "Назначить предметы" [ref=e183] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e184] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e185] [cursor=pointer]:
+                            - img
+                - generic [ref=e186]:
+                  - generic [ref=e187]: Показано 3 из 3 студентов
+                  - generic [ref=e188]:
+                    - button [disabled]:
+                      - img
+                    - generic [ref=e190]: Страница 1 из 1
+                    - button [disabled]:
+                      - img
+            - generic [ref=e191]:
+              - generic [ref=e192]:
+                - heading "Преподаватели" [level=3] [ref=e193]
+                - button "Создать преподавателя" [ref=e194] [cursor=pointer]:
+                  - img
+                  - text: Создать преподавателя
+              - generic [ref=e195]:
+                - generic [ref=e196]:
+                  - text: Поиск
+                  - generic [ref=e197]:
+                    - textbox "ФИО, email, предметы..." [ref=e198]
+                    - button [ref=e199] [cursor=pointer]:
+                      - img
+                - table [ref=e201]:
+                  - rowgroup [ref=e202]:
+                    - row "ФИО Email Предметы Опыт Действия" [ref=e203]:
+                      - columnheader "ФИО" [ref=e204]
+                      - columnheader "Email" [ref=e205]
+                      - columnheader "Предметы" [ref=e206]
+                      - columnheader "Опыт" [ref=e207]
+                      - columnheader "Действия" [ref=e208]
+                  - rowgroup [ref=e209]:
+                    - row "Bob Tutor teacher2@test.com Не назначены 0" [ref=e210]:
+                      - cell "Bob Tutor" [ref=e211]
+                      - cell "teacher2@test.com" [ref=e212]
+                      - cell "Не назначены" [ref=e213]
+                      - cell "0" [ref=e214]
+                      - cell [ref=e215]:
+                        - generic [ref=e216]:
+                          - button "Просмотреть профиль" [ref=e217] [cursor=pointer]:
+                            - img
+                          - button "Редактировать предметы" [ref=e218] [cursor=pointer]:
+                            - img
+                          - button "Редактировать преподавателя" [ref=e219] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e220] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e221] [cursor=pointer]:
+                            - img
+                    - row "John Teacher teacher@test.com Не назначены 0" [ref=e222]:
+                      - cell "John Teacher" [ref=e223]
+                      - cell "teacher@test.com" [ref=e224]
+                      - cell "Не назначены" [ref=e225]
+                      - cell "0" [ref=e226]
+                      - cell [ref=e227]:
+                        - generic [ref=e228]:
+                          - button "Просмотреть профиль" [ref=e229] [cursor=pointer]:
+                            - img
+                          - button "Редактировать предметы" [ref=e230] [cursor=pointer]:
+                            - img
+                          - button "Редактировать преподавателя" [ref=e231] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e232] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e233] [cursor=pointer]:
+                            - img
+                    - row "Test Teacher teacher@test.com Не назначены 5" [ref=e234]:
+                      - cell "Test Teacher" [ref=e235]
+                      - cell "teacher@test.com" [ref=e236]
+                      - cell "Не назначены" [ref=e237]
+                      - cell "5" [ref=e238]
+                      - cell [ref=e239]:
+                        - generic [ref=e240]:
+                          - button "Просмотреть профиль" [ref=e241] [cursor=pointer]:
+                            - img
+                          - button "Редактировать предметы" [ref=e242] [cursor=pointer]:
+                            - img
+                          - button "Редактировать преподавателя" [ref=e243] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e244] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e245] [cursor=pointer]:
+                            - img
+            - generic [ref=e246]:
+              - generic [ref=e247]:
+                - heading "Тьютеры" [level=3] [ref=e248]
+                - button "Создать тьютера" [ref=e249] [cursor=pointer]:
+                  - img
+                  - text: Создать тьютера
+              - generic [ref=e250]:
+                - generic [ref=e251]:
+                  - text: Поиск
+                  - generic [ref=e252]:
+                    - textbox "ФИО, email, специализация..." [ref=e253]
+                    - button [ref=e254] [cursor=pointer]:
+                      - img
+                - table [ref=e256]:
+                  - rowgroup [ref=e257]:
+                    - row "ФИО Email Специализация Опыт Действия" [ref=e258]:
+                      - columnheader "ФИО" [ref=e259]
+                      - columnheader "Email" [ref=e260]
+                      - columnheader "Специализация" [ref=e261]
+                      - columnheader "Опыт" [ref=e262]
+                      - columnheader "Действия" [ref=e263]
+                  - rowgroup [ref=e264]:
+                    - row "Alex Tutor tutor@test.com - 0" [ref=e265]:
+                      - cell "Alex Tutor" [ref=e266]
+                      - cell "tutor@test.com" [ref=e267]
+                      - cell "-" [ref=e268]
+                      - cell "0" [ref=e269]
+                      - cell [ref=e270]:
+                        - generic [ref=e271]:
+                          - button "Просмотреть профиль" [ref=e272] [cursor=pointer]:
+                            - img
+                          - button "Редактировать тьютора" [ref=e273] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e274] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e275] [cursor=pointer]:
+                            - img
+                    - row "Test Tutor tutor@test.com Test Tutoring 3" [ref=e276]:
+                      - cell "Test Tutor" [ref=e277]
+                      - cell "tutor@test.com" [ref=e278]
+                      - cell "Test Tutoring" [ref=e279]
+                      - cell "3" [ref=e280]
+                      - cell [ref=e281]:
+                        - generic [ref=e282]:
+                          - button "Просмотреть профиль" [ref=e283] [cursor=pointer]:
+                            - img
+                          - button "Редактировать тьютора" [ref=e284] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e285] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e286] [cursor=pointer]:
+                            - img
+            - generic [ref=e287]:
+              - generic [ref=e288]:
+                - heading "Родители" [level=3] [ref=e289]
+                - generic [ref=e290]:
+                  - button "Создать родителя" [ref=e291] [cursor=pointer]:
+                    - img
+                    - text: Создать родителя
+                  - button "Назначить студентов" [ref=e292] [cursor=pointer]:
+                    - img
+                    - text: Назначить студентов
+              - generic [ref=e293]:
+                - generic [ref=e294]:
+                  - text: Поиск
+                  - generic [ref=e295]:
+                    - textbox "ФИО или email..." [ref=e296]
+                    - button [ref=e297] [cursor=pointer]:
+                      - img
+                - table [ref=e299]:
+                  - rowgroup [ref=e300]:
+                    - row "ФИО Email Телефон Детей Действия" [ref=e301]:
+                      - columnheader "ФИО" [ref=e302]
+                      - columnheader "Email" [ref=e303]
+                      - columnheader "Телефон" [ref=e304]
+                      - columnheader "Детей" [ref=e305]
+                      - columnheader "Действия" [ref=e306]
+                  - rowgroup [ref=e307]:
+                    - row "Test Parent parent@test.com - 1" [ref=e308]:
+                      - cell "Test Parent" [ref=e309]
+                      - cell "parent@test.com" [ref=e310]
+                      - cell "-" [ref=e311]
+                      - cell "1" [ref=e312]
+                      - cell [ref=e313]:
+                        - generic [ref=e314]:
+                          - button "Просмотреть профиль" [ref=e315] [cursor=pointer]:
+                            - img
+                          - button "Редактировать пользователя" [ref=e316] [cursor=pointer]:
+                            - img
+                          - button "Сбросить пароль" [ref=e317] [cursor=pointer]:
+                            - img
+                          - button "Удалить пользователя" [ref=e318] [cursor=pointer]:
+                            - img
+```

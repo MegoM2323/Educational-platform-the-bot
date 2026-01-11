@@ -134,121 +134,126 @@ class TutorStudentsViewSet(viewsets.ViewSet):
         return paginator.get_paginated_response(serializer.data)
 
     def update(self, request, pk=None):
-        """PUT запрос - возвращаем 403 для всех ролей кроме админов"""
-        try:
-            from .serializers import StudentProfileSerializer
-            from .permissions import ParentCanViewChild, TutorCanViewStudentData
+        """PUT запрос - редактирование данных студента"""
+        profile = None
 
-            if request.user.role == User.Role.PARENT:
+        if request.user.role == User.Role.PARENT:
+            try:
                 profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & Q(parent=request.user)
+                    Q(user_id=pk)
                 )
-            else:
+            except StudentProfile.DoesNotExist:
+                try:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk)
+                    )
+                except StudentProfile.DoesNotExist:
+                    return Response(
+                        {"detail": "Ученик не найден"},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+
+            from .permissions import ParentCanViewChild
+            permission = ParentCanViewChild()
+            if not permission.has_object_permission(request, self, profile):
+                return Response(
+                    {"detail": "Вы не можете редактировать этого студента"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        else:
+            try:
                 profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
                     Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                 )
-        except StudentProfile.DoesNotExist:
-            try:
-                if request.user.role == User.Role.PARENT:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & Q(parent=request.user)
-                    )
-                else:
+            except StudentProfile.DoesNotExist:
+                try:
                     profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
                         Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                     )
-            except StudentProfile.DoesNotExist:
-                return Response(
-                    {"detail": "Ученик не найден или не принадлежит вам"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+                except StudentProfile.DoesNotExist:
+                    return Response(
+                        {"detail": "Ученик не найден или не принадлежит вам"},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
 
         if not request.user.is_staff and not request.user.is_superuser:
             return Response(
                 {"detail": "Вы не можете редактировать данные студентов"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        return Response(
-            {"detail": "Метод не поддерживается"},
-            status=status.HTTP_405_METHOD_NOT_ALLOWED,
-        )
+
+        user = profile.user
+        first_name = request.data.get("first_name")
+        last_name = request.data.get("last_name")
+
+        if first_name:
+            user.first_name = first_name
+        if last_name:
+            user.last_name = last_name
+
+        user.save()
+        profile.refresh_from_db()
+
+        return Response(TutorStudentSerializer(profile).data, status=status.HTTP_200_OK)
 
     def partial_update(self, request, pk=None):
-        """PATCH запрос - возвращаем 403 для всех ролей кроме админов"""
-        try:
-            from .serializers import StudentProfileSerializer
-            from .permissions import ParentCanViewChild, TutorCanViewStudentData
-
-            if request.user.role == User.Role.PARENT:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & Q(parent=request.user)
-                )
-            else:
-                profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-                )
-        except StudentProfile.DoesNotExist:
-            try:
-                if request.user.role == User.Role.PARENT:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & Q(parent=request.user)
-                    )
-                else:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-                    )
-            except StudentProfile.DoesNotExist:
-                return Response(
-                    {"detail": "Ученик не найден или не принадлежит вам"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-
-        if not request.user.is_staff and not request.user.is_superuser:
-            return Response(
-                {"detail": "Вы не можете редактировать данные студентов"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return Response(
-            {"detail": "Метод не поддерживается"},
-            status=status.HTTP_405_METHOD_NOT_ALLOWED,
-        )
+        """PATCH запрос"""
+        return self.update(request, pk)
 
     def destroy(self, request, pk=None):
-        """DELETE запрос - возвращаем 403 для всех ролей кроме админов"""
-        try:
-            if request.user.role == User.Role.PARENT:
+        """DELETE запрос"""
+        profile = None
+
+        if request.user.role == User.Role.PARENT:
+            try:
                 profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                    Q(user_id=pk) & Q(parent=request.user)
+                    Q(user_id=pk)
                 )
-            else:
+            except StudentProfile.DoesNotExist:
+                try:
+                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                        Q(id=pk)
+                    )
+                except StudentProfile.DoesNotExist:
+                    return Response(
+                        {"detail": "Ученик не найден"},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+
+            from .permissions import ParentCanViewChild
+            permission = ParentCanViewChild()
+            if not permission.has_object_permission(request, self, profile):
+                return Response(
+                    {"detail": "Вы не можете удалять этого студента"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        else:
+            try:
                 profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
                     Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                 )
-        except StudentProfile.DoesNotExist:
-            try:
-                if request.user.role == User.Role.PARENT:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & Q(parent=request.user)
-                    )
-                else:
+            except StudentProfile.DoesNotExist:
+                try:
                     profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
                         Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                     )
-            except StudentProfile.DoesNotExist:
-                return Response(
-                    {"detail": "Ученик не найден или не принадлежит вам"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+                except StudentProfile.DoesNotExist:
+                    return Response(
+                        {"detail": "Ученик не найден или не принадлежит вам"},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
 
         if not request.user.is_staff and not request.user.is_superuser:
             return Response(
                 {"detail": "Вы не можете удалять студентов"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        return Response(
-            {"detail": "Метод не поддерживается"},
-            status=status.HTTP_405_METHOD_NOT_ALLOWED,
-        )
+
+        user = profile.user
+        user.is_active = False
+        user.save()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def create(self, request):
         logger.info(f"TutorStudentsViewSet.create started")
@@ -368,62 +373,62 @@ class TutorStudentsViewSet(viewsets.ViewSet):
             from .serializers import StudentProfileSerializer
             from .permissions import ParentCanViewChild, TutorCanViewStudentData
 
-            # pk может быть либо StudentProfile ID, либо User ID
-            # Сначала пытаемся найти по User ID (self.student.id в тестах)
-            try:
-                # Проверяем принадлежность студента текущему пользователю
-                if request.user.role == User.Role.PARENT:
-                    # Родители видят только своих детей
+            profile = None
+
+            if request.user.role == User.Role.PARENT:
+                try:
                     profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(user_id=pk) & Q(parent=request.user)
+                        Q(user_id=pk)
                     )
-                else:
-                    # Тьюторы видят только своих студентов
+                except StudentProfile.DoesNotExist:
+                    try:
+                        profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                            Q(id=pk)
+                        )
+                    except StudentProfile.DoesNotExist:
+                        return Response(
+                            {"detail": "Ученик не найден"},
+                            status=status.HTTP_404_NOT_FOUND,
+                        )
+
+                permission = ParentCanViewChild()
+                if not permission.has_object_permission(request, self, profile):
+                    return Response(
+                        {"detail": "Вы не можете просматривать этого студента"},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                serializer = StudentProfileSerializer(profile, context={"request": request})
+            else:
+                try:
                     profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
                         Q(user_id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
                     )
-            except StudentProfile.DoesNotExist:
-                # Если не найдено по User ID, пытаемся по StudentProfile ID
-                if request.user.role == User.Role.PARENT:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & Q(parent=request.user)
+                except StudentProfile.DoesNotExist:
+                    try:
+                        profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
+                            Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
+                        )
+                    except StudentProfile.DoesNotExist:
+                        return Response(
+                            {"detail": "Ученик не найден или не принадлежит вам"},
+                            status=status.HTTP_404_NOT_FOUND,
+                        )
+
+                permission = TutorCanViewStudentData()
+                if not permission.has_object_permission(request, self, profile):
+                    return Response(
+                        {"detail": "Вы не можете просматривать этого студента"},
+                        status=status.HTTP_403_FORBIDDEN,
                     )
-                else:
-                    profile = StudentProfile.objects.select_related("user", "tutor", "parent").get(
-                        Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-                    )
-        except StudentProfile.DoesNotExist:
-            return Response(
-                {"detail": "Ученик не найден или не принадлежит вам"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+                serializer = TutorStudentSerializer(profile)
+
+            return Response(serializer.data)
         except Exception as e:
             logger.error(f"Error retrieving student: {e}")
             return Response(
                 {"detail": f"Ошибка получения ученика: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        # Проверяем объект-уровень permissions для родителей
-        if request.user.role == User.Role.PARENT:
-            permission = ParentCanViewChild()
-            if not permission.has_object_permission(request, self, profile):
-                return Response(
-                    {"detail": "Вы не можете просматривать этого студента"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-            serializer = StudentProfileSerializer(profile, context={"request": request})
-        else:
-            # Проверяем object-уровень permissions для тьюторов
-            permission = TutorCanViewStudentData()
-            if not permission.has_object_permission(request, self, profile):
-                return Response(
-                    {"detail": "Вы не можете просматривать этого студента"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-            serializer = TutorStudentSerializer(profile)
-
-        return Response(serializer.data)
 
     @action(detail=True, methods=["post", "get"], url_path="subjects")
     def subjects(self, request, pk=None):
@@ -574,50 +579,6 @@ class TutorStudentsViewSet(viewsets.ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    def update(self, request, pk=None):
-        try:
-            profile = StudentProfile.objects.select_related("user").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-            )
-        except StudentProfile.DoesNotExist:
-            return Response(
-                {"detail": "Ученик не найден или не принадлежит вам"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        user = profile.user
-        first_name = request.data.get("first_name")
-        last_name = request.data.get("last_name")
-
-        if first_name:
-            user.first_name = first_name
-        if last_name:
-            user.last_name = last_name
-
-        user.save()
-        profile.refresh_from_db()
-
-        return Response(TutorStudentSerializer(profile).data, status=status.HTTP_200_OK)
-
-    def partial_update(self, request, pk=None):
-        return self.update(request, pk)
-
-    def destroy(self, request, pk=None):
-        try:
-            profile = StudentProfile.objects.select_related("user").get(
-                Q(id=pk) & (Q(tutor=request.user) | Q(user__created_by_tutor=request.user))
-            )
-        except StudentProfile.DoesNotExist:
-            return Response(
-                {"detail": "Ученик не найден или не принадлежит вам"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        user = profile.user
-        user.is_active = False
-        user.save()
-
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=["get"], url_path="search")
     def search(self, request):

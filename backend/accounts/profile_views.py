@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .permissions import IsStaffOrAdmin, IsStudent, IsTeacher, IsTutor, IsParent
+from .permissions import IsStaffOrAdmin, IsStudent, IsTeacher, IsTutor, IsParent, IsActiveUser
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from django.db import transaction
@@ -1286,7 +1286,7 @@ class CurrentUserProfileView(APIView):
     """
 
     authentication_classes = [CustomTokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
 
     def get(self, request) -> Response:
         """Get profile data for current user based on their role"""
@@ -1418,7 +1418,7 @@ class TeacherListView(APIView):
 
     GET /api/teachers/
     - Возвращает список всех активных учителей
-    - Доступно аутентифицированным пользователям
+    - Доступно активным аутентифицированным пользователям
     - Поддерживает поиск по имени (query param: search)
     - Пример: GET /api/teachers/?search=John
 
@@ -1431,7 +1431,7 @@ class TeacherListView(APIView):
     """
 
     authentication_classes = [CustomTokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
 
     def get(self, request) -> Response:
         """Получить список учителей с опциональным поиском"""
@@ -1509,7 +1509,7 @@ class TeacherDetailView(APIView):
 
     GET /api/teachers/{id}/
     - Возвращает полный профиль учителя с id={id}
-    - Доступно аутентифицированным пользователям
+    - Доступно активным аутентифицированным пользователям
     - Возвращает 404 если учитель не найден или неактивен
 
     Возвращаемые данные:
@@ -1521,7 +1521,7 @@ class TeacherDetailView(APIView):
     """
 
     authentication_classes = [CustomTokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
 
     def get(self, request, teacher_id: int) -> Response:
         """Получить профиль учителя по ID"""
@@ -1595,7 +1595,7 @@ class NotificationSettingsView(APIView):
 
     GET /api/accounts/notification-settings/
     - Возвращает настройки уведомлений текущего пользователя
-    - Доступно только аутентифицированным пользователям
+    - Доступно только активным аутентифицированным пользователям
 
     PATCH /api/accounts/notification-settings/
     - Обновляет настройки уведомлений пользователя
@@ -1617,7 +1617,7 @@ class NotificationSettingsView(APIView):
     """
 
     authentication_classes = [CustomTokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
 
     def get(self, request) -> Response:
         """Получить настройки уведомлений пользователя"""
@@ -1682,10 +1682,11 @@ class ParentProfileDetailView(APIView):
     - Возвращает профиль конкретного родителя
     - Родители могут видеть только свой профиль (403 для других)
     - Администраторы могут видеть все профили
+    - Требует активный статус пользователя (is_active=True)
     """
 
     authentication_classes = [CustomTokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
 
     def get(self, request, user_id: int) -> Response:
         """Получить профиль родителя по ID"""

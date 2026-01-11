@@ -321,8 +321,9 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
             "specialization",
             "experience_years",
             "bio",
-            "reportsCount",
+            "telegram",
             "telegram_id",
+            "reportsCount",
             "is_telegram_linked",
         )
 

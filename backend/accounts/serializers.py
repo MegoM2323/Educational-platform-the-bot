@@ -141,6 +141,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             "id",
+            "username",
             "email",
             "first_name",
             "last_name",
@@ -154,7 +155,7 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
             "full_name",
         )
-        read_only_fields = ("id", "role", "date_joined", "is_verified", "is_staff")
+        read_only_fields = ("id", "username", "role", "date_joined", "is_verified", "is_staff")
 
     def get_role_display(self, obj):
         if obj.is_superuser:

@@ -18,6 +18,7 @@ from django_ratelimit.decorators import ratelimit
 logger = logging.getLogger(__name__)
 
 from .models import User, StudentProfile, TeacherProfile, TutorProfile, ParentProfile
+from .permissions import IsActiveUser
 from .serializers import (
     UserLoginSerializer,
     UserSerializer,
@@ -749,11 +750,11 @@ class CurrentUserProfileView(APIView):
 
     Возвращаемые статус коды:
     - 200 OK: Профиль успешно получен
-    - 401 Unauthorized: Пользователь не авторизован
+    - 401 Unauthorized: Пользователь не авторизован или неактивен
     - 404 Not Found: Профиль пользователя не существует
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsActiveUser]
     authentication_classes = [TokenAuthentication, SessionAuthentication]
 
     def get(self, request):
@@ -867,15 +868,25 @@ class CurrentUserProfileView(APIView):
     def patch(self, request):
         """
         Обновить профиль текущего авторизованного пользователя.
-        Поддерживает обновление: first_name, last_name, phone, avatar
+        Поддерживает обновление User полей и role-specific profile полей.
         """
         user = request.user
 
-        # Проверяем что не пытаются менять email
+        # Проверяем что не пытаются менять email (400 Bad Request)
         if "email" in request.data:
             return Response(
-                {"error": "Email cannot be changed"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": "Email cannot be changed"},
+                status=status.HTTP_400_BAD_REQUEST
             )
+
+        # Проверяем что не пытаются менять protected поля (403 Forbidden)
+        protected_user_fields = ["role", "is_active", "is_staff", "is_superuser", "username"]
+        for field in protected_user_fields:
+            if field in request.data:
+                return Response(
+                    {"error": f"{field} cannot be changed"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
 
         # Обновляем основные поля пользователя
         update_fields = []
@@ -888,44 +899,89 @@ class CurrentUserProfileView(APIView):
             update_fields.append("last_name")
 
         if "phone" in request.data:
-            user.phone = request.data["phone"]
+            phone = request.data["phone"]
+            # Validate phone format
+            if phone and not (phone.isdigit() or (phone.startswith("+") and phone[1:].isdigit())):
+                return Response(
+                    {"phone": "Phone must contain only digits and optionally start with +"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            user.phone = phone
             update_fields.append("phone")
 
         if update_fields:
             user.save(update_fields=update_fields)
 
-        # Обновляем поля профиля если есть
-        if "avatar" in request.data:
-            try:
-                if user.role == User.Role.STUDENT:
-                    profile = StudentProfile.objects.get(user=user)
-                    profile.avatar = request.data["avatar"]
-                    profile.save()
-                elif user.role == User.Role.TEACHER:
-                    profile = TeacherProfile.objects.get(user=user)
-                    profile.avatar = request.data["avatar"]
-                    profile.save()
-                elif user.role == User.Role.TUTOR:
-                    profile = TutorProfile.objects.get(user=user)
-                    profile.avatar = request.data["avatar"]
-                    profile.save()
-                elif user.role == User.Role.PARENT:
-                    profile = ParentProfile.objects.get(user=user)
-                    profile.avatar = request.data["avatar"]
-                    profile.save()
-            except (
-                StudentProfile.DoesNotExist,
-                TeacherProfile.DoesNotExist,
-                TutorProfile.DoesNotExist,
-                ParentProfile.DoesNotExist,
-            ):
-                pass
+        # Обновляем поля профиля в зависимости от роли
+        from accounts.profile_serializers import (
+            StudentProfileDetailSerializer,
+            TeacherProfileDetailSerializer,
+            TutorProfileDetailSerializer,
+            ParentProfileDetailSerializer,
+        )
+        from django.core.exceptions import ValidationError
+
+        try:
+            if user.role == User.Role.STUDENT:
+                profile = StudentProfile.objects.get(user=user)
+                profile_fields = ["avatar", "grade", "goal", "goal_details"]
+                profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
+                if profile_data_to_update:
+                    serializer = StudentProfileDetailSerializer(
+                        profile, data=profile_data_to_update, partial=True, context={"request": request}
+                    )
+                    if not serializer.is_valid():
+                        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                    serializer.save()
+
+            elif user.role == User.Role.TEACHER:
+                profile = TeacherProfile.objects.get(user=user)
+                profile_fields = ["avatar", "experience_years", "bio"]
+                profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
+                if profile_data_to_update:
+                    serializer = TeacherProfileDetailSerializer(
+                        profile, data=profile_data_to_update, partial=True, context={"request": request}
+                    )
+                    if not serializer.is_valid():
+                        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                    serializer.save()
+
+            elif user.role == User.Role.TUTOR:
+                profile = TutorProfile.objects.get(user=user)
+                profile_fields = ["avatar", "specialization", "experience_years", "bio", "telegram", "telegram_id"]
+                profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
+                if profile_data_to_update:
+                    serializer = TutorProfileDetailSerializer(
+                        profile, data=profile_data_to_update, partial=True, context={"request": request}
+                    )
+                    if not serializer.is_valid():
+                        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                    serializer.save()
+
+            elif user.role == User.Role.PARENT:
+                profile = ParentProfile.objects.get(user=user)
+                profile_fields = ["avatar"]
+                profile_data_to_update = {k: v for k, v in request.data.items() if k in profile_fields}
+                if profile_data_to_update:
+                    serializer = ParentProfileDetailSerializer(
+                        profile, data=profile_data_to_update, partial=True, context={"request": request}
+                    )
+                    if not serializer.is_valid():
+                        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                    serializer.save()
+
+        except (
+            StudentProfile.DoesNotExist,
+            TeacherProfile.DoesNotExist,
+            TutorProfile.DoesNotExist,
+            ParentProfile.DoesNotExist,
+        ):
+            pass
 
         # Возвращаем обновленные данные
-        user_serializer = UserSerializer(user)
-        user_data = user_serializer.data
+        user.refresh_from_db()
 
-        # Получаем профиль
+        # Получаем профиль и сериализуем его
         profile_data = None
         try:
             if user.role == User.Role.STUDENT:

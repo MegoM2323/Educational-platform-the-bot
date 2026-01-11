@@ -11341,3 +11341,5 @@ Traceback (most recent call last):
     assert renderer, ".accepted_renderer not set on Response"
            ^^^^^^^^
 AssertionError: .accepted_renderer not set on Response
+[ERROR] 2026-01-11 15:20:00 django.request log_response:241 - Internal Server Error: /api/profile/telegram/confirm/
+[ERROR] 2026-01-11 15:20:35 django.request log_response:241 - Internal Server Error: /api/chat/

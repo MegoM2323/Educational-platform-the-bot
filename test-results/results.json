@@ -11,7 +11,7 @@
     "grepInvert": null,
     "maxFailures": 0,
     "metadata": {
-      "actualWorkers": 7
+      "actualWorkers": 5
     },
     "preserveOutput": "always",
     "reporter": [
@@ -43,7 +43,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 7
+          "actualWorkers": 5
         },
         "id": "chromium",
         "name": "chromium",
@@ -59,7 +59,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 7
+          "actualWorkers": 5
         },
         "id": "firefox",
         "name": "firefox",
@@ -75,7 +75,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 7
+          "actualWorkers": 5
         },
         "id": "webkit",
         "name": "webkit",
@@ -91,7 +91,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 7
+          "actualWorkers": 5
         },
         "id": "Mobile Chrome",
         "name": "Mobile Chrome",
@@ -107,7 +107,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 7
+          "actualWorkers": 5
         },
         "id": "Mobile Safari",
         "name": "Mobile Safari",
@@ -129,25 +129,27 @@
   },
   "suites": [
     {
-      "title": "forum-messaging-full.spec.ts",
-      "file": "forum-messaging-full.spec.ts",
+      "title": "test_login_flow.spec.js",
+      "file": "test_login_flow.spec.js",
       "column": 0,
       "line": 0,
       "specs": [],
       "suites": [
         {
-          "title": "FORUM MESSAGING: Full E2E Flow",
-          "file": "forum-messaging-full.spec.ts",
-          "line": 120,
+          "title": "Frontend Login Flow Tests",
+          "file": "test_login_flow.spec.js",
+          "line": 45,
           "column": 6,
           "specs": [
             {
-              "title": "Step 1: Student creates new chat with teacher",
+              "title": "Login as Student (student@test.com)",
               "ok": false,
-              "tags": [],
+              "tags": [
+                "test.com)"
+              ],
               "tests": [
                 {
-                  "timeout": 60000,
+                  "timeout": 30000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -156,77 +158,91 @@
                     {
                       "workerIndex": 0,
                       "parallelIndex": 0,
-                      "status": "timedOut",
-                      "duration": 63009,
+                      "status": "failed",
+                      "duration": 16437,
                       "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39",
+                        "location": {
+                          "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                          "column": 39,
+                          "line": 195
+                        },
+                        "snippet": "  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });"
                       },
                       "errors": [
                         {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
                           "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 14,
-                            "line": 72
+                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                            "column": 39,
+                            "line": 195
                           },
-                          "message": "Error: page.screenshot: Target page, context or browser has been closed\n\n  70 |   const timestamp = Date.now();\n  71 |   const filename = `/tmp/playwright-${name}-${timestamp}.png`;\n> 72 |   await page.screenshot({ path: filename, fullPage: true });\n     |              ^\n  73 |   console.log(`[SCREENSHOT] Saved: ${filename}`);\n  74 |   return filename;\n  75 | }\n    at takeScreenshot (/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:72:14)\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:180:13"
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39"
                         }
                       ],
                       "stdout": [
                         {
-                          "text": "\n================================================================================\n"
+                          "text": "\n[Student] Navigating to http://localhost:3000\n"
                         },
                         {
-                          "text": "TEST 1: Student creates chat with teacher\n"
+                          "text": "[Student] Current page title: THE BOT - Образовательная платформа\n"
                         },
                         {
-                          "text": "================================================================================\n"
+                          "text": "[Student] Filling login form with email: student@test.com\n"
                         },
                         {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
+                          "text": "[Student] Results saved to /tmp/login_test_student.json\n"
                         }
                       ],
-                      "stderr": [],
+                      "stderr": [
+                        {
+                          "text": "[Student] Test failed with error: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[placeholder*=\"email\" i], input[placeholder*=\"почт\" i], input[name*=\"email\" i]').first()\u001b[22m\n\n"
+                        }
+                      ],
                       "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.523Z",
+                      "startTime": "2026-01-11T15:19:45.526Z",
                       "annotations": [],
                       "attachments": [
                         {
                           "name": "screenshot",
                           "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-9e447-eates-new-chat-with-teacher-chromium/test-failed-1.png"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-1d1a8-s-Student-student-test-com--chromium/test-failed-1.png"
                         },
                         {
                           "name": "video",
                           "contentType": "video/webm",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-9e447-eates-new-chat-with-teacher-chromium/video.webm"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-1d1a8-s-Student-student-test-com--chromium/video.webm"
                         },
                         {
                           "name": "error-context",
                           "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-9e447-eates-new-chat-with-teacher-chromium/error-context.md"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-1d1a8-s-Student-student-test-com--chromium/error-context.md"
                         }
-                      ]
+                      ],
+                      "errorLocation": {
+                        "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                        "column": 39,
+                        "line": 195
+                      }
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "17852a00c53140648502-6496973545af3b8d0ca5",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 127,
-              "column": 3
+              "id": "0e2767690b6ca1cdbf62-b37934ca71b3b61970af",
+              "file": "test_login_flow.spec.js",
+              "line": 47,
+              "column": 5
             },
             {
-              "title": "Step 2: Student sends message \"Привет учитель!\"",
+              "title": "Login as Teacher (teacher@test.com)",
               "ok": false,
-              "tags": [],
+              "tags": [
+                "test.com)"
+              ],
               "tests": [
                 {
-                  "timeout": 60000,
+                  "timeout": 30000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -235,77 +251,91 @@
                     {
                       "workerIndex": 1,
                       "parallelIndex": 1,
-                      "status": "timedOut",
-                      "duration": 63050,
+                      "status": "failed",
+                      "duration": 17293,
                       "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39",
+                        "location": {
+                          "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                          "column": 39,
+                          "line": 195
+                        },
+                        "snippet": "  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });"
                       },
                       "errors": [
                         {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
                           "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 14,
-                            "line": 72
+                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                            "column": 39,
+                            "line": 195
                           },
-                          "message": "Error: page.screenshot: Target page, context or browser has been closed\n\n  70 |   const timestamp = Date.now();\n  71 |   const filename = `/tmp/playwright-${name}-${timestamp}.png`;\n> 72 |   await page.screenshot({ path: filename, fullPage: true });\n     |              ^\n  73 |   console.log(`[SCREENSHOT] Saved: ${filename}`);\n  74 |   return filename;\n  75 | }\n    at takeScreenshot (/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:72:14)\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:238:13"
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39"
                         }
                       ],
                       "stdout": [
                         {
-                          "text": "\n================================================================================\n"
+                          "text": "\n[Teacher] Navigating to http://localhost:3000\n"
                         },
                         {
-                          "text": "TEST 2: Student sends message\n"
+                          "text": "[Teacher] Current page title: THE BOT - Образовательная платформа\n"
                         },
                         {
-                          "text": "================================================================================\n"
+                          "text": "[Teacher] Filling login form with email: teacher@test.com\n"
                         },
                         {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
+                          "text": "[Teacher] Results saved to /tmp/login_test_teacher.json\n"
                         }
                       ],
-                      "stderr": [],
+                      "stderr": [
+                        {
+                          "text": "[Teacher] Test failed with error: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[placeholder*=\"email\" i], input[placeholder*=\"почт\" i], input[name*=\"email\" i]').first()\u001b[22m\n\n"
+                        }
+                      ],
                       "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.533Z",
+                      "startTime": "2026-01-11T15:19:45.564Z",
                       "annotations": [],
                       "attachments": [
                         {
                           "name": "screenshot",
                           "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-5e289-nds-message-Привет-учитель--chromium/test-failed-1.png"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-82f68-s-Teacher-teacher-test-com--chromium/test-failed-1.png"
                         },
                         {
                           "name": "video",
                           "contentType": "video/webm",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-5e289-nds-message-Привет-учитель--chromium/video.webm"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-82f68-s-Teacher-teacher-test-com--chromium/video.webm"
                         },
                         {
                           "name": "error-context",
                           "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-5e289-nds-message-Привет-учитель--chromium/error-context.md"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-82f68-s-Teacher-teacher-test-com--chromium/error-context.md"
                         }
-                      ]
+                      ],
+                      "errorLocation": {
+                        "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                        "column": 39,
+                        "line": 195
+                      }
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "17852a00c53140648502-db4e050932d2f6887074",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 189,
-              "column": 3
+              "id": "0e2767690b6ca1cdbf62-939a4abcfea85db8bd1e",
+              "file": "test_login_flow.spec.js",
+              "line": 47,
+              "column": 5
             },
             {
-              "title": "Step 3: Student edits message",
+              "title": "Login as Parent (parent@test.com)",
               "ok": false,
-              "tags": [],
+              "tags": [
+                "test.com)"
+              ],
               "tests": [
                 {
-                  "timeout": 60000,
+                  "timeout": 30000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -314,77 +344,91 @@
                     {
                       "workerIndex": 2,
                       "parallelIndex": 2,
-                      "status": "timedOut",
-                      "duration": 62982,
+                      "status": "failed",
+                      "duration": 16532,
                       "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39",
+                        "location": {
+                          "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                          "column": 39,
+                          "line": 195
+                        },
+                        "snippet": "  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });"
                       },
                       "errors": [
                         {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
                           "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 14,
-                            "line": 72
+                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                            "column": 39,
+                            "line": 195
                           },
-                          "message": "Error: page.screenshot: Target page, context or browser has been closed\n\n  70 |   const timestamp = Date.now();\n  71 |   const filename = `/tmp/playwright-${name}-${timestamp}.png`;\n> 72 |   await page.screenshot({ path: filename, fullPage: true });\n     |              ^\n  73 |   console.log(`[SCREENSHOT] Saved: ${filename}`);\n  74 |   return filename;\n  75 | }\n    at takeScreenshot (/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:72:14)\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:334:13"
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39"
                         }
                       ],
                       "stdout": [
                         {
-                          "text": "\n================================================================================\n"
+                          "text": "\n[Parent] Navigating to http://localhost:3000\n"
                         },
                         {
-                          "text": "TEST 3: Student edits message\n"
+                          "text": "[Parent] Current page title: THE BOT - Образовательная платформа\n"
                         },
                         {
-                          "text": "================================================================================\n"
+                          "text": "[Parent] Filling login form with email: parent@test.com\n"
                         },
                         {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
+                          "text": "[Parent] Results saved to /tmp/login_test_parent.json\n"
                         }
                       ],
-                      "stderr": [],
+                      "stderr": [
+                        {
+                          "text": "[Parent] Test failed with error: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[placeholder*=\"email\" i], input[placeholder*=\"почт\" i], input[name*=\"email\" i]').first()\u001b[22m\n\n"
+                        }
+                      ],
                       "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.531Z",
+                      "startTime": "2026-01-11T15:19:45.555Z",
                       "annotations": [],
                       "attachments": [
                         {
                           "name": "screenshot",
                           "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-c34dc-tep-3-Student-edits-message-chromium/test-failed-1.png"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-2a762--as-Parent-parent-test-com--chromium/test-failed-1.png"
                         },
                         {
                           "name": "video",
                           "contentType": "video/webm",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-c34dc-tep-3-Student-edits-message-chromium/video.webm"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-2a762--as-Parent-parent-test-com--chromium/video.webm"
                         },
                         {
                           "name": "error-context",
                           "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-c34dc-tep-3-Student-edits-message-chromium/error-context.md"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-2a762--as-Parent-parent-test-com--chromium/error-context.md"
                         }
-                      ]
+                      ],
+                      "errorLocation": {
+                        "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                        "column": 39,
+                        "line": 195
+                      }
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "17852a00c53140648502-c52fb85d8df9309503a5",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 247,
-              "column": 3
+              "id": "0e2767690b6ca1cdbf62-b58013b1d78b34e8794d",
+              "file": "test_login_flow.spec.js",
+              "line": 47,
+              "column": 5
             },
             {
-              "title": "Step 4: Student deletes message",
+              "title": "Login as Tutor (tutor@test.com)",
               "ok": false,
-              "tags": [],
+              "tags": [
+                "test.com)"
+              ],
               "tests": [
                 {
-                  "timeout": 60000,
+                  "timeout": 30000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -393,77 +437,91 @@
                     {
                       "workerIndex": 3,
                       "parallelIndex": 3,
-                      "status": "timedOut",
-                      "duration": 62927,
+                      "status": "failed",
+                      "duration": 16493,
                       "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39",
+                        "location": {
+                          "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                          "column": 39,
+                          "line": 195
+                        },
+                        "snippet": "  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });"
                       },
                       "errors": [
                         {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
                           "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 14,
-                            "line": 72
+                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                            "column": 39,
+                            "line": 195
                           },
-                          "message": "Error: page.screenshot: Target page, context or browser has been closed\n\n  70 |   const timestamp = Date.now();\n  71 |   const filename = `/tmp/playwright-${name}-${timestamp}.png`;\n> 72 |   await page.screenshot({ path: filename, fullPage: true });\n     |              ^\n  73 |   console.log(`[SCREENSHOT] Saved: ${filename}`);\n  74 |   return filename;\n  75 | }\n    at takeScreenshot (/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:72:14)\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:419:13"
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39"
                         }
                       ],
                       "stdout": [
                         {
-                          "text": "\n================================================================================\n"
+                          "text": "\n[Tutor] Navigating to http://localhost:3000\n"
                         },
                         {
-                          "text": "TEST 4: Student deletes message\n"
+                          "text": "[Tutor] Current page title: THE BOT - Образовательная платформа\n"
                         },
                         {
-                          "text": "================================================================================\n"
+                          "text": "[Tutor] Filling login form with email: tutor@test.com\n"
                         },
                         {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
+                          "text": "[Tutor] Results saved to /tmp/login_test_tutor.json\n"
                         }
                       ],
-                      "stderr": [],
+                      "stderr": [
+                        {
+                          "text": "[Tutor] Test failed with error: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[placeholder*=\"email\" i], input[placeholder*=\"почт\" i], input[name*=\"email\" i]').first()\u001b[22m\n\n"
+                        }
+                      ],
                       "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.551Z",
+                      "startTime": "2026-01-11T15:19:45.573Z",
                       "annotations": [],
                       "attachments": [
                         {
                           "name": "screenshot",
                           "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-d1954-p-4-Student-deletes-message-chromium/test-failed-1.png"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-35a21-in-as-Tutor-tutor-test-com--chromium/test-failed-1.png"
                         },
                         {
                           "name": "video",
                           "contentType": "video/webm",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-d1954-p-4-Student-deletes-message-chromium/video.webm"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-35a21-in-as-Tutor-tutor-test-com--chromium/video.webm"
                         },
                         {
                           "name": "error-context",
                           "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-d1954-p-4-Student-deletes-message-chromium/error-context.md"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-35a21-in-as-Tutor-tutor-test-com--chromium/error-context.md"
                         }
-                      ]
+                      ],
+                      "errorLocation": {
+                        "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                        "column": 39,
+                        "line": 195
+                      }
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "17852a00c53140648502-b8424993422f57c219b3",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 343,
-              "column": 3
+              "id": "0e2767690b6ca1cdbf62-324cd885dd945ab68e1c",
+              "file": "test_login_flow.spec.js",
+              "line": 47,
+              "column": 5
             },
             {
-              "title": "Step 5: WebSocket real-time: Student sends → Teacher receives",
+              "title": "Login as Admin (admin@test.com)",
               "ok": false,
-              "tags": [],
+              "tags": [
+                "test.com)"
+              ],
               "tests": [
                 {
-                  "timeout": 60000,
+                  "timeout": 30000,
                   "annotations": [],
                   "expectedStatus": "passed",
                   "projectId": "chromium",
@@ -472,261 +530,81 @@
                     {
                       "workerIndex": 4,
                       "parallelIndex": 4,
-                      "status": "timedOut",
-                      "duration": 60109,
+                      "status": "failed",
+                      "duration": 16501,
                       "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39",
+                        "location": {
+                          "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                          "column": 39,
+                          "line": 195
+                        },
+                        "snippet": "  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });"
                       },
                       "errors": [
                         {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
                           "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 27,
-                            "line": 534
+                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                            "column": 39,
+                            "line": 195
                           },
-                          "message": "Error: browserContext.close: Target page, context or browser has been closed\n\n  532 |       throw error;\n  533 |     } finally {\n> 534 |       if (contextStudent) await contextStudent.close();\n      |                           ^\n  535 |       if (contextTeacher) await contextTeacher.close();\n  536 |     }\n  537 |   });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:534:27"
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  193 |\n  194 |       // Assertions\n> 195 |       expect(results.loginSuccessful).toBe(true);\n      |                                       ^\n  196 |       expect(results.dashboardLoaded).toBe(true);\n  197 |       expect(results.usesV1API).toBe(false);\n  198 |     });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js:195:39"
                         }
                       ],
                       "stdout": [
                         {
-                          "text": "\n================================================================================\n"
+                          "text": "\n[Admin] Navigating to http://localhost:3000\n"
                         },
                         {
-                          "text": "TEST 5: WebSocket real-time updates\n"
+                          "text": "[Admin] Current page title: THE BOT - Образовательная платформа\n"
                         },
                         {
-                          "text": "================================================================================\n"
+                          "text": "[Admin] Filling login form with email: admin@test.com\n"
                         },
                         {
-                          "text": "[STEP 5] Logging in both users...\n"
-                        },
-                        {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
-                        }
-                      ],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.559Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-18f07-nt-sends-→-Teacher-receives-chromium/test-failed-1.png"
-                        },
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-18f07-nt-sends-→-Teacher-receives-chromium/test-failed-2.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-18f07-nt-sends-→-Teacher-receives-chromium/error-context.md"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "17852a00c53140648502-6ebebccda7c31df43e9c",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 428,
-              "column": 3
-            },
-            {
-              "title": "Step 6: Teacher replies to student",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "chromium",
-                  "projectName": "chromium",
-                  "results": [
-                    {
-                      "workerIndex": 5,
-                      "parallelIndex": 5,
-                      "status": "timedOut",
-                      "duration": 60099,
-                      "error": {
-                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
-                        },
-                        {
-                          "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 27,
-                            "line": 618
-                          },
-                          "message": "Error: browserContext.close: Target page, context or browser has been closed\n\n  616 |       throw error;\n  617 |     } finally {\n> 618 |       if (contextStudent) await contextStudent.close();\n      |                           ^\n  619 |       if (contextTeacher) await contextTeacher.close();\n  620 |     }\n  621 |   });\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:618:27"
-                        }
-                      ],
-                      "stdout": [
-                        {
-                          "text": "\n================================================================================\n"
-                        },
-                        {
-                          "text": "TEST 6: Teacher replies to student\n"
-                        },
-                        {
-                          "text": "================================================================================\n"
-                        },
-                        {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
+                          "text": "[Admin] Results saved to /tmp/login_test_admin.json\n"
                         }
                       ],
                       "stderr": [
                         {
-                          "text": "[TEST 6] ❌ FAILED: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation to \"**/dashboard/student/**\" until \"load\"\n============================================================\n    at login \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:51:14\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:559:7\n"
+                          "text": "[Admin] Test failed with error: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"], input[placeholder*=\"email\" i], input[placeholder*=\"почт\" i], input[name*=\"email\" i]').first()\u001b[22m\n\n"
                         }
                       ],
                       "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.540Z",
+                      "startTime": "2026-01-11T15:19:45.532Z",
                       "annotations": [],
                       "attachments": [
                         {
                           "name": "screenshot",
                           "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-46704--Teacher-replies-to-student-chromium/test-failed-1.png"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-80272-in-as-Admin-admin-test-com--chromium/test-failed-1.png"
                         },
                         {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-46704--Teacher-replies-to-student-chromium/test-failed-2.png"
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-80272-in-as-Admin-admin-test-com--chromium/video.webm"
                         },
                         {
                           "name": "error-context",
                           "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-FORUM-46704--Teacher-replies-to-student-chromium/error-context.md"
+                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/test_login_flow-Frontend-L-80272-in-as-Admin-admin-test-com--chromium/error-context.md"
                         }
-                      ]
+                      ],
+                      "errorLocation": {
+                        "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/test_login_flow.spec.js",
+                        "column": 39,
+                        "line": 195
+                      }
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "17852a00c53140648502-44e98b12c573737211b1",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 542,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "COMPLETE WORKFLOW: All Steps Combined",
-          "file": "forum-messaging-full.spec.ts",
-          "line": 627,
-          "column": 6,
-          "specs": [
-            {
-              "title": "Complete workflow: Create → Send → Edit → Delete → Real-time",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "chromium",
-                  "projectName": "chromium",
-                  "results": [
-                    {
-                      "workerIndex": 6,
-                      "parallelIndex": 6,
-                      "status": "timedOut",
-                      "duration": 90115,
-                      "error": {
-                        "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
-                        "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
-                        },
-                        {
-                          "location": {
-                            "file": "/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts",
-                            "column": 27,
-                            "line": 789
-                          },
-                          "message": "Error: browserContext.close: Target page, context or browser has been closed\n\n  787 |\n  788 |     } finally {\n> 789 |       if (contextStudent) await contextStudent.close();\n      |                           ^\n  790 |       if (contextTeacher) await contextTeacher.close();\n  791 |     }\n  792 |\n    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:789:27"
-                        }
-                      ],
-                      "stdout": [
-                        {
-                          "text": "\n================================================================================\n"
-                        },
-                        {
-                          "text": "COMPLETE WORKFLOW TEST: All steps in one\n"
-                        },
-                        {
-                          "text": "================================================================================\n"
-                        },
-                        {
-                          "text": "\n[LOGIN] Logging in as student@test.com...\n"
-                        },
-                        {
-                          "text": "\n[LOGIN] Logging in as teacher@test.com...\n"
-                        }
-                      ],
-                      "stderr": [
-                        {
-                          "text": "[WORKFLOW] ❌ Step 1 failed: page.waitForURL: Timeout 60000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation to \"**/dashboard/student/**\" until \"load\"\n============================================================\n    at login \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:51:14\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:653:9 {\n  name: \u001b[32m'TimeoutError'\u001b[39m,\n  [\u001b[32mSymbol(step)\u001b[39m]: {\n    location: {\n      file: \u001b[32m'/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts'\u001b[39m,\n      line: \u001b[33m51\u001b[39m,\n      column: \u001b[33m14\u001b[39m,\n      function: \u001b[32m'login'\u001b[39m\n    },\n    category: \u001b[32m'pw:api'\u001b[39m,\n    title: \u001b[32m'Wait for navigation'\u001b[39m,\n    apiName: \u001b[32m'page.waitForURL'\u001b[39m,\n    params: { info: \u001b[36m[Object]\u001b[39m },\n    group: \u001b[90mundefined\u001b[39m,\n    stepId: \u001b[32m'pw:api@37'\u001b[39m,\n    boxedStack: \u001b[90mundefined\u001b[39m,\n    steps: [],\n    attachmentIndices: [],\n    info: TestStepInfoImpl {\n      annotations: [],\n      _testInfo: \u001b[36m[TestInfoImpl]\u001b[39m,\n      _stepId: \u001b[32m'pw:api@37'\u001b[39m,\n      _title: \u001b[32m'Wait for navigation'\u001b[39m,\n      _parentStep: \u001b[90mundefined\u001b[39m,\n      skip: \u001b[36m[Function (anonymous)]\u001b[39m\n    },\n    complete: \u001b[36m[Function: complete]\u001b[39m,\n    endWallTime: \u001b[33m1768061122212\u001b[39m,\n    error: {\n      message: \u001b[32m'TimeoutError: page.waitForURL: Timeout 60000ms exceeded.\\n'\u001b[39m +\n        \u001b[32m'=========================== logs ===========================\\n'\u001b[39m +\n        \u001b[32m'waiting for navigation to \"**/dashboard/student/**\" until \"load\"\\n'\u001b[39m +\n        \u001b[32m'============================================================'\u001b[39m,\n      stack: \u001b[32m'TimeoutError: page.waitForURL: Timeout 60000ms exceeded.\\n'\u001b[39m +\n        \u001b[32m'=========================== logs ===========================\\n'\u001b[39m +\n        \u001b[32m'waiting for navigation to \"**/dashboard/student/**\" until \"load\"\\n'\u001b[39m +\n        \u001b[32m'============================================================\\n'\u001b[39m +\n        \u001b[32m'    at login (/home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:51:14)\\n'\u001b[39m +\n        \u001b[32m'    at /home/mego/Python Projects/THE_BOT_platform/frontend/e2e/forum-messaging-full.spec.ts:653:9'\u001b[39m,\n      cause: \u001b[90mundefined\u001b[39m\n    }\n  }\n}\n"
-                        },
-                        {
-                          "text": "[WORKFLOW] ❌ Step 2 failed: Error: Message input not found with any selector\n    at findMessageInput \u001b[90m(file:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:96:9\u001b[90m)\u001b[39m\n    at \u001b[90mfile:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:668:23\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:322:9\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:311:11\n    at TimeoutManager.withRunnable \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/timeoutManager.js:67:14\u001b[90m)\u001b[39m\n    at TestInfoImpl._runWithTimeout \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:309:7\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:320:7\n    at WorkerMain._runTest \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:295:5\u001b[90m)\u001b[39m\n    at WorkerMain.runTestGroup \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:199:11\u001b[90m)\u001b[39m\n    at process.<anonymous> \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/common/process.js:65:22\u001b[90m)\u001b[39m\n"
-                        },
-                        {
-                          "text": "[WORKFLOW] ❌ Step 3 failed: Error: Message input not found with any selector\n    at findMessageInput \u001b[90m(file:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:96:9\u001b[90m)\u001b[39m\n    at \u001b[90mfile:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:688:27\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:322:9\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:311:11\n    at TimeoutManager.withRunnable \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/timeoutManager.js:67:14\u001b[90m)\u001b[39m\n    at TestInfoImpl._runWithTimeout \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:309:7\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:320:7\n    at WorkerMain._runTest \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:295:5\u001b[90m)\u001b[39m\n    at WorkerMain.runTestGroup \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:199:11\u001b[90m)\u001b[39m\n    at process.<anonymous> \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/common/process.js:65:22\u001b[90m)\u001b[39m\n"
-                        },
-                        {
-                          "text": "[WORKFLOW] ❌ Step 4 failed: Error: Message input not found with any selector\n    at findMessageInput \u001b[90m(file:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:96:9\u001b[90m)\u001b[39m\n    at \u001b[90mfile:///home/mego/Python%20Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:724:26\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:322:9\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:311:11\n    at TimeoutManager.withRunnable \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/timeoutManager.js:67:14\u001b[90m)\u001b[39m\n    at TestInfoImpl._runWithTimeout \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/testInfo.js:309:7\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:320:7\n    at WorkerMain._runTest \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:295:5\u001b[90m)\u001b[39m\n    at WorkerMain.runTestGroup \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/worker/workerMain.js:199:11\u001b[90m)\u001b[39m\n    at process.<anonymous> \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39mnode_modules/\u001b[4mplaywright\u001b[24m/lib/common/process.js:65:22\u001b[90m)\u001b[39m\n"
-                        },
-                        {
-                          "text": "[WORKFLOW] ❌ Step 5 failed: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation to \"**/dashboard/teacher/**\" until \"load\"\n============================================================\n    at login \u001b[90m(/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:51:14\u001b[90m)\u001b[39m\n    at \u001b[90m/home/mego/Python Projects/THE_BOT_platform/frontend/\u001b[39me2e/forum-messaging-full.spec.ts:759:9\n"
-                        }
-                      ],
-                      "retry": 0,
-                      "startTime": "2026-01-10T16:04:20.549Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-COMPL-22c6a-→-Edit-→-Delete-→-Real-time-chromium/test-failed-1.png"
-                        },
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-COMPL-22c6a-→-Edit-→-Delete-→-Real-time-chromium/test-failed-2.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/mego/Python Projects/THE_BOT_platform/frontend/test-results/forum-messaging-full-COMPL-22c6a-→-Edit-→-Delete-→-Real-time-chromium/error-context.md"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "17852a00c53140648502-8ffd0a3cff0cce5bee94",
-              "file": "forum-messaging-full.spec.ts",
-              "line": 631,
-              "column": 3
+              "id": "0e2767690b6ca1cdbf62-022a85338fa83769c016",
+              "file": "test_login_flow.spec.js",
+              "line": 47,
+              "column": 5
             }
           ]
         }
@@ -735,11 +613,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-01-10T16:04:19.368Z",
-    "duration": 91449.798,
+    "startTime": "2026-01-11T15:19:44.752Z",
+    "duration": 18247.772,
     "expected": 0,
     "skipped": 0,
-    "unexpected": 7,
+    "unexpected": 5,
     "flaky": 0
   }
 }

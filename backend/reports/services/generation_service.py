@@ -40,6 +40,7 @@ from chat.models import ChatRoom, Message
 from knowledge_graph.models import LessonProgress
 
 from ..models import Report, ReportTemplate
+from .cache_lock_service import CacheLockService
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -120,7 +121,8 @@ class ReportGenerationService:
         """
         if report_type not in self.REPORT_TYPES:
             raise ReportGenerationException(
-                f"Invalid report type: {report_type}. " f"Valid types: {', '.join(self.REPORT_TYPES.keys())}"
+                f"Invalid report type: {report_type}. "
+                f"Valid types: {', '.join(self.REPORT_TYPES.keys())}"
             )
 
         self.user = user
@@ -137,7 +139,10 @@ class ReportGenerationService:
         progress_callback: Optional[callable] = None,
     ) -> Dict[str, Any]:
         """
-        Generate a complete report.
+        Generate a complete report with distributed lock to prevent thundering herd.
+
+        Implements cache stampede mitigation using distributed Redis lock.
+        Only one request generates the report; others wait for cache to be filled.
 
         Args:
             filters: Dict of filters (student_id, date_range, subject, etc.)
@@ -152,76 +157,170 @@ class ReportGenerationService:
             ReportGenerationException: If generation fails
         """
         self.generation_start_time = time.time()
+        cache_key = self._get_cache_key(filters)
+        lock_key = f"report_gen:{cache_key}"
 
         try:
-            # Check cache first
-            cache_key = self._get_cache_key(filters)
+            # Fast path: check cache first (no lock needed)
             if cache_enabled:
                 cached_result = cache.get(cache_key)
                 if cached_result:
                     logger.info(f"Report cache hit: {cache_key}")
                     return {"cached": True, **cached_result}
 
-            # Update progress
-            self._update_progress("collecting_data", 10, progress_callback)
+            lock_service = CacheLockService(lock_prefix="report")
 
-            # Collect data from appropriate sources
-            report_data = self._collect_report_data(filters)
+            # Try to acquire lock for generation
+            lock_acquired = lock_service.acquire_lock(cache_key, timeout=120)
 
-            # Update progress
-            self._update_progress("processing_data", 50, progress_callback)
+            if lock_acquired:
+                try:
+                    # Double-check cache after acquiring lock (another thread might have filled it)
+                    if cache_enabled:
+                        cached_result = cache.get(cache_key)
+                        if cached_result:
+                            logger.info(f"Report cache hit after lock acquired: {cache_key}")
+                            return {"cached": True, **cached_result}
 
-            # Process and aggregate data
-            processed_data = self._process_report_data(report_data, filters)
+                    logger.debug(f"Lock acquired for report generation: {cache_key}")
 
-            # Update progress
-            self._update_progress("generating_output", 80, progress_callback)
+                    # Update progress
+                    self._update_progress("collecting_data", 10, progress_callback)
 
-            # Format output
-            formatted_output = self._format_output(processed_data, output_format)
+                    # Collect data from appropriate sources
+                    report_data = self._collect_report_data(filters)
 
-            # Build result
-            result = {
-                "cached": False,
-                "type": self.report_type,
-                "format": output_format,
-                "generated_at": timezone.now().isoformat(),
-                "generation_time_seconds": time.time() - self.generation_start_time,
-                "filters": filters or {},
-                "data": formatted_output,
-                "metadata": {
-                    "report_name": self.metadata["name"],
-                    "report_description": self.metadata["description"],
-                    "data_sources": self.metadata["data_sources"],
-                },
-            }
+                    # Update progress
+                    self._update_progress("processing_data", 50, progress_callback)
 
-            # Cache the result
-            if cache_enabled:
-                cache.set(
-                    cache_key,
-                    {
-                        "type": result["type"],
-                        "format": result["format"],
-                        "generated_at": result["generated_at"],
-                        "data": result["data"],
-                        "metadata": result["metadata"],
-                    },
-                    self.CACHE_TTL_MEDIUM,
-                )
+                    # Process and aggregate data
+                    processed_data = self._process_report_data(report_data, filters)
 
-            # Update progress to complete
-            self._update_progress("completed", 100, progress_callback)
+                    # Update progress
+                    self._update_progress("generating_output", 80, progress_callback)
 
-            logger.info(
-                f"Report generated successfully: {self.report_type} " f"in {result['generation_time_seconds']:.2f}s"
-            )
+                    # Format output
+                    formatted_output = self._format_output(processed_data, output_format)
 
-            return result
+                    # Build result
+                    result = {
+                        "cached": False,
+                        "type": self.report_type,
+                        "format": output_format,
+                        "generated_at": timezone.now().isoformat(),
+                        "generation_time_seconds": time.time() - self.generation_start_time,
+                        "filters": filters or {},
+                        "data": formatted_output,
+                        "metadata": {
+                            "report_name": self.metadata["name"],
+                            "report_description": self.metadata["description"],
+                            "data_sources": self.metadata["data_sources"],
+                        },
+                    }
+
+                    # Cache the result before releasing lock
+                    if cache_enabled:
+                        cache.set(
+                            cache_key,
+                            {
+                                "type": result["type"],
+                                "format": result["format"],
+                                "generated_at": result["generated_at"],
+                                "data": result["data"],
+                                "metadata": result["metadata"],
+                            },
+                            self.CACHE_TTL_MEDIUM,
+                        )
+
+                    # Update progress to complete
+                    self._update_progress("completed", 100, progress_callback)
+
+                    logger.info(
+                        f"Report generated successfully: {self.report_type} "
+                        f"in {result['generation_time_seconds']:.2f}s"
+                    )
+
+                    return result
+
+                finally:
+                    # Always release lock
+                    lock_service.release_lock(cache_key)
+            else:
+                # Lock already held by another request, wait for it
+                logger.debug(f"Report generation in progress, waiting for cache: {cache_key}")
+
+                # Wait for lock to be released (indicates generation is complete)
+                if lock_service.wait_for_lock(cache_key, max_wait=120):
+                    # Lock released, cache should be filled
+                    cached_result = cache.get(cache_key)
+                    if cached_result:
+                        logger.info(f"Report available after wait: {cache_key}")
+                        return {"cached": True, **cached_result}
+
+                # Fallback: generate locally if cache still not available
+                logger.warning(f"Cache not available after wait, generating locally: {cache_key}")
+                return self._generate_without_lock(filters, output_format, progress_callback)
 
         except Exception as e:
             logger.error(f"Report generation failed: {str(e)}", exc_info=True)
             raise ReportGenerationException(f"Failed to generate report: {str(e)}")
+
+    def _generate_without_lock(
+        self,
+        filters: Optional[Dict[str, Any]] = None,
+        output_format: str = "json",
+        progress_callback: Optional[callable] = None,
+    ) -> Dict[str, Any]:
+        """
+        Fallback generation without lock (used when lock acquisition fails).
+
+        Used only as fallback when normal lock-based generation fails.
+        """
+        self.generation_start_time = time.time()
+
+        # Update progress
+        self._update_progress("collecting_data", 10, progress_callback)
+
+        # Collect data from appropriate sources
+        report_data = self._collect_report_data(filters)
+
+        # Update progress
+        self._update_progress("processing_data", 50, progress_callback)
+
+        # Process and aggregate data
+        processed_data = self._process_report_data(report_data, filters)
+
+        # Update progress
+        self._update_progress("generating_output", 80, progress_callback)
+
+        # Format output
+        formatted_output = self._format_output(processed_data, output_format)
+
+        # Build result (uncached fallback)
+        result = {
+            "cached": False,
+            "type": self.report_type,
+            "format": output_format,
+            "generated_at": timezone.now().isoformat(),
+            "generation_time_seconds": time.time() - self.generation_start_time,
+            "filters": filters or {},
+            "data": formatted_output,
+            "metadata": {
+                "report_name": self.metadata["name"],
+                "report_description": self.metadata["description"],
+                "data_sources": self.metadata["data_sources"],
+            },
+        }
+
+        # Update progress to complete
+        self._update_progress("completed", 100, progress_callback)
+
+        logger.info(
+            f"Report generated (fallback, uncached): {self.report_type} "
+            f"in {result['generation_time_seconds']:.2f}s"
+        )
+
+        return result
 
     def _collect_report_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
@@ -250,7 +349,9 @@ class ReportGenerationService:
 
         return data
 
-    def _collect_student_progress_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_student_progress_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect student progress data."""
         filters = filters or {}
         student_id = filters.get("student_id")
@@ -302,10 +403,18 @@ class ReportGenerationService:
                 )
             ),
             "assignment_submissions": list(
-                assignment_submissions.values("assignment__id", "assignment__title", "score", "status", "submitted_at")
+                assignment_submissions.values(
+                    "assignment__id", "assignment__title", "score", "status", "submitted_at"
+                )
             ),
             "kg_progress": list(
-                kg_progress.values("element__id", "element__title", "progress_percentage", "is_completed", "updated_at")
+                kg_progress.values(
+                    "element__id",
+                    "element__title",
+                    "progress_percentage",
+                    "is_completed",
+                    "updated_at",
+                )
             ),
         }
 
@@ -426,7 +535,9 @@ class ReportGenerationService:
 
         return reports
 
-    def _collect_class_performance_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_class_performance_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect class performance data."""
         filters = filters or {}
 
@@ -447,11 +558,15 @@ class ReportGenerationService:
         assignment_stats = AssignmentSubmission.objects.filter(
             submitted_at__date__range=[start_date, end_date]
         ).aggregate(
-            avg_score=Avg("score"), total_submissions=Count("id"), students_participated=Count("student", distinct=True)
+            avg_score=Avg("score"),
+            total_submissions=Count("id"),
+            students_participated=Count("student", distinct=True),
         )
 
         # Material completion rates
-        material_stats = MaterialProgress.objects.filter(last_accessed__date__range=[start_date, end_date]).aggregate(
+        material_stats = MaterialProgress.objects.filter(
+            last_accessed__date__range=[start_date, end_date]
+        ).aggregate(
             avg_progress=Avg("progress_percentage"),
             total_accesses=Count("id"),
             completed_count=Count("id", filter=Q(is_completed=True)),
@@ -465,7 +580,9 @@ class ReportGenerationService:
             "timestamp": timezone.now().isoformat(),
         }
 
-    def _collect_assignment_analysis_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_assignment_analysis_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect assignment analysis data."""
         filters = filters or {}
         assignment_id = filters.get("assignment_id")
@@ -478,12 +595,19 @@ class ReportGenerationService:
         except Assignment.DoesNotExist:
             raise ReportGenerationException(f"Assignment with id {assignment_id} not found")
 
-        submissions = AssignmentSubmission.objects.filter(assignment=assignment).select_related("student")
+        submissions = AssignmentSubmission.objects.filter(assignment=assignment).select_related(
+            "student"
+        )
 
         # Calculate statistics
         submission_data = list(
             submissions.values(
-                "student__id", "student__first_name", "student__last_name", "score", "status", "submitted_at"
+                "student__id",
+                "student__first_name",
+                "student__last_name",
+                "score",
+                "status",
+                "submitted_at",
             )
         )
 
@@ -515,7 +639,9 @@ class ReportGenerationService:
             },
         }
 
-    def _collect_subject_analysis_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_subject_analysis_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect subject analysis data."""
         filters = filters or {}
         subject_name = filters.get("subject_name")
@@ -540,7 +666,9 @@ class ReportGenerationService:
         assignment_stats = AssignmentSubmission.objects.filter(
             assignment__materials__in=materials, submitted_at__date__range=[start_date, end_date]
         ).aggregate(
-            avg_score=Avg("score"), total_submissions=Count("id"), unique_students=Count("student", distinct=True)
+            avg_score=Avg("score"),
+            total_submissions=Count("id"),
+            unique_students=Count("student", distinct=True),
         )
 
         return {
@@ -551,7 +679,9 @@ class ReportGenerationService:
             "material_count": materials.count(),
         }
 
-    def _collect_tutor_weekly_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_tutor_weekly_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect tutor weekly data."""
         filters = filters or {}
         tutor_id = filters.get("tutor_id")
@@ -572,7 +702,9 @@ class ReportGenerationService:
             "timestamp": timezone.now().isoformat(),
         }
 
-    def _collect_teacher_weekly_data(self, filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _collect_teacher_weekly_data(
+        self, filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Collect teacher weekly data."""
         filters = filters or {}
         teacher_id = filters.get("teacher_id")
@@ -596,7 +728,9 @@ class ReportGenerationService:
         submission_stats = AssignmentSubmission.objects.filter(
             assignment__in=assignments, submitted_at__date__range=[start_date, end_date]
         ).aggregate(
-            total_submissions=Count("id"), avg_score=Avg("score"), unique_students=Count("student", distinct=True)
+            total_submissions=Count("id"),
+            avg_score=Avg("score"),
+            unique_students=Count("student", distinct=True),
         )
 
         return {
@@ -606,7 +740,9 @@ class ReportGenerationService:
             "submission_statistics": submission_stats,
         }
 
-    def _process_report_data(self, data: Dict[str, Any], filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _process_report_data(
+        self, data: Dict[str, Any], filters: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """
         Process and aggregate raw report data.
 
@@ -621,7 +757,11 @@ class ReportGenerationService:
             "summary": self._generate_summary(data),
             "details": data,
             "insights": self._generate_insights(data),
-            "metadata": {"generated_at": timezone.now().isoformat(), "filters": filters or {}, "format_version": "1.0"},
+            "metadata": {
+                "generated_at": timezone.now().isoformat(),
+                "filters": filters or {},
+                "format_version": "1.0",
+            },
         }
 
         return processed
@@ -639,7 +779,8 @@ class ReportGenerationService:
             material_progress = data.get("material_progress", [])
             completed = sum(1 for m in material_progress if m.get("is_completed"))
             avg_progress = (
-                sum(m.get("progress_percentage", 0) for m in material_progress) / len(material_progress)
+                sum(m.get("progress_percentage", 0) for m in material_progress)
+                / len(material_progress)
                 if material_progress
                 else 0
             )
@@ -660,7 +801,9 @@ class ReportGenerationService:
         if self.report_type == "student_progress":
             material_progress = data.get("material_progress", [])
             if material_progress:
-                avg = sum(m.get("progress_percentage", 0) for m in material_progress) / len(material_progress)
+                avg = sum(m.get("progress_percentage", 0) for m in material_progress) / len(
+                    material_progress
+                )
                 if avg > 80:
                     insights.append("Student is performing well with high completion rates")
                 elif avg < 50:
@@ -791,7 +934,9 @@ class ReportGenerationService:
         logger.warning("PDF generation not fully implemented, returning JSON representation")
         return json.dumps(data, indent=2, default=str).encode("utf-8")
 
-    def _update_progress(self, status: str, percentage: int, callback: Optional[callable] = None) -> None:
+    def _update_progress(
+        self, status: str, percentage: int, callback: Optional[callable] = None
+    ) -> None:
         """
         Update progress tracking.
 
@@ -800,7 +945,11 @@ class ReportGenerationService:
             percentage: Progress percentage (0-100)
             callback: Optional callback function for progress updates
         """
-        self.progress_data = {"status": status, "percentage": percentage, "timestamp": timezone.now().isoformat()}
+        self.progress_data = {
+            "status": status,
+            "percentage": percentage,
+            "timestamp": timezone.now().isoformat(),
+        }
 
         if callback:
             try:
@@ -850,7 +999,11 @@ class ReportScheduler:
 
     @staticmethod
     def schedule_report(
-        user: User, report_type: str, frequency: str, recipients: List[User], filters: Optional[Dict[str, Any]] = None
+        user: User,
+        report_type: str,
+        frequency: str,
+        recipients: List[User],
+        filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Schedule a recurring report.

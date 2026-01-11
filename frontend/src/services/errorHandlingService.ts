@@ -3,7 +3,6 @@ import { logger } from '@/utils/logger';
 // Provides user-friendly error messages and recovery options
 
 import { errorLoggingService } from './errorLoggingService';
-import { useNotifications } from '@/components/NotificationSystem';
 
 export interface ErrorRecoveryOption {
   label: string;

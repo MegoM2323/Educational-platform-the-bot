@@ -6,6 +6,7 @@ from django.db.models import Q
 
 if TYPE_CHECKING:
     from accounts.models import User
+    from chat.models import Message
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +17,7 @@ PERMISSION_CACHE_TTL = 5
 
 __all__ = [
     "can_initiate_chat",
+    "can_access_message",
     "invalidate_permission_cache",
     "PERMISSION_CACHE_TTL",
 ]
@@ -360,3 +362,56 @@ def _check_parent_can_chat_with(parent: "User", other: "User", other_role: str) 
         ).exists()
 
     return False
+
+
+def can_access_message(user: "User", message: "Message") -> bool:
+    """
+    Check if user can access (read) a message.
+
+    IDOR Prevention:
+    - Verify message belongs to a chat the user can access
+    - Do NOT allow access to messages by ID alone
+    - Require valid chat membership (implicit via ChatService.can_access_chat)
+
+    Args:
+        user: User attempting to access the message
+        message: Message object (already fetched from chat)
+
+    Returns:
+        bool: True if user can read this message, False otherwise
+    """
+    from chat.models import ChatRoom
+    from chat.services.chat_service import ChatService
+
+    try:
+        # Verify message exists and belongs to an accessible chat
+        if not message or not message.room:
+            logger.warning(f"[can_access_message] Message {message.id if message else 'None'} has no room")
+            return False
+
+        chat = message.room
+
+        # CRITICAL: Verify user can access the chat (prevents IDOR)
+        # This is the main security gate - no access if chat is not accessible to user
+        if not ChatService.can_access_chat(user, chat):
+            logger.debug(
+                f"[can_access_message] User {user.id} cannot access chat {chat.id} "
+                f"containing message {message.id}"
+            )
+            return False
+
+        # Soft-deleted messages cannot be accessed unless user is admin or message author
+        if message.is_deleted and not user.is_staff and message.sender_id != user.id:
+            logger.debug(
+                f"[can_access_message] User {user.id} cannot access deleted message {message.id}"
+            )
+            return False
+
+        return True
+
+    except Exception as e:
+        logger.error(
+            f"[can_access_message] Permission check failed: user={user.id}, message={message.id if message else 'None'}, error={e}",
+            exc_info=True,
+        )
+        return False

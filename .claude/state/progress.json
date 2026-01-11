@@ -2881,3 +2881,24 @@
   * No exception details leak in responses
   * Proper logging with error_id
   * API response structure validation
+
+### M11 Password Reset Rate Limiting Complete
+- Created PasswordResetThrottle in config/throttling.py
+  * 5 requests per hour per user
+  * Per-user rate limiting using Django cache
+  * Returns 429 Too Many Requests when limit exceeded
+- Added rate limiting configuration to settings.py: "password_reset": "5/h"
+- Applied @throttle_classes([PasswordResetThrottle]) to change_password() endpoint
+- Created test_password_reset_ratelimit.py with 13 comprehensive tests - 13/13 PASSED
+- Key features:
+  * Per-user tracking (different users have separate limits)
+  * Invalid attempts count against limit (brute force protection)
+  * Cache-based tracking with proper cache keys
+  * Works with existing DRF authentication
+- Tests cover:
+  * Rate limit allows 5 requests per hour
+  * 6th request returns 429
+  * Per-user independent limits
+  * Invalid password attempts count against limit
+  * Concurrent request handling
+  * Cache key format validation

@@ -44,8 +44,11 @@ class BaseRateLimitThrottle(BaseThrottle):
 
         # Get rate from Django settings REST_FRAMEWORK.DEFAULT_THROTTLE_RATES
         from django.conf import settings
+
         try:
-            return settings.REST_FRAMEWORK.get('DEFAULT_THROTTLE_RATES', {}).get(self.scope)
+            return settings.REST_FRAMEWORK.get("DEFAULT_THROTTLE_RATES", {}).get(
+                self.scope
+            )
         except AttributeError:
             return None
 
@@ -65,14 +68,14 @@ class BaseRateLimitThrottle(BaseThrottle):
         if not rate:
             return (None, None)
 
-        num, period = rate.split('/')
+        num, period = rate.split("/")
         num_requests = int(num)
 
         duration_map = {
-            's': 1,          # second
-            'm': 60,         # minute
-            'h': 3600,       # hour
-            'd': 86400,      # day
+            "s": 1,  # second
+            "m": 60,  # minute
+            "h": 3600,  # hour
+            "d": 86400,  # day
         }
 
         duration = duration_map.get(period.lower(), 3600)
@@ -91,7 +94,7 @@ class BaseRateLimitThrottle(BaseThrottle):
         else:
             identifier = self.get_ident(self.request)
 
-        return f'throttle_{self.scope}_{identifier}'
+        return f"throttle_{self.scope}_{identifier}"
 
     def throttle_success(self) -> Tuple[bool, dict]:
         """
@@ -111,8 +114,7 @@ class BaseRateLimitThrottle(BaseThrottle):
 
         # Drop requests from history older than duration window
         cutoff = self.now - timedelta(seconds=duration)
-        self.history = [timestamp for timestamp in self.history
-                        if timestamp > cutoff]
+        self.history = [timestamp for timestamp in self.history if timestamp > cutoff]
 
         if len(self.history) >= num_requests:
             # Rate limit exceeded
@@ -150,9 +152,9 @@ class BaseRateLimitThrottle(BaseThrottle):
         reset_timestamp = int(reset_time.timestamp())
 
         return {
-            'X-RateLimit-Limit': str(num_requests),
-            'X-RateLimit-Remaining': str(remaining),
-            'X-RateLimit-Reset': str(reset_timestamp),
+            "X-RateLimit-Limit": str(num_requests),
+            "X-RateLimit-Remaining": str(remaining),
+            "X-RateLimit-Reset": str(reset_timestamp),
         }
 
     def allow_request(self, request, view) -> bool:
@@ -181,16 +183,16 @@ class BaseRateLimitThrottle(BaseThrottle):
         Identify the machine making the request.
         Default: Use IP address from request.
         """
-        xff = request.META.get('HTTP_X_FORWARDED_FOR')
-        remote_addr = request.META.get('REMOTE_ADDR')
-        num_proxies = getattr(self, 'num_proxies', None)
+        xff = request.META.get("HTTP_X_FORWARDED_FOR")
+        remote_addr = request.META.get("REMOTE_ADDR")
+        num_proxies = getattr(self, "num_proxies", None)
 
         if num_proxies is not None and num_proxies != 0 and xff:
             # `x_forwarded_for` header is a comma separated list of IP addresses.
             # The first `num_proxies` items should be trusted.
-            client_addr = xff.split(',')[0].strip()
+            client_addr = xff.split(",")[0].strip()
         else:
-            client_addr = remote_addr or ''
+            client_addr = remote_addr or ""
 
         return client_addr
 
@@ -199,21 +201,24 @@ class AnonUserThrottle(BaseRateLimitThrottle):
     """
     Throttle for anonymous users: 50 requests per hour (IP-based).
     """
-    scope = 'anon'
+
+    scope = "anon"
 
 
 class GeneralUserThrottle(BaseRateLimitThrottle):
     """
     Throttle for authenticated users: 500 requests per hour (user-based).
     """
-    scope = 'user'
+
+    scope = "user"
 
 
 class StudentUserThrottle(BaseRateLimitThrottle):
     """
     Throttle for student users: 1000 requests per hour.
     """
-    scope = 'student'
+
+    scope = "student"
 
 
 class AdminUserThrottle(BaseRateLimitThrottle):
@@ -221,7 +226,8 @@ class AdminUserThrottle(BaseRateLimitThrottle):
     Throttle for admin users: unlimited (no throttling).
     Admin users can bypass rate limiting for emergency access.
     """
-    scope = 'admin'
+
+    scope = "admin"
 
     def throttle(self, request, view) -> bool:
         """
@@ -237,17 +243,20 @@ class BurstThrottle(BaseRateLimitThrottle):
     Prevent request spam: 10 requests per second (per IP/user).
     Applied globally to prevent DoS attacks.
     """
-    scope = 'burst'
+
+    scope = "burst"
 
 
 # Endpoint-specific throttles
+
 
 class LoginThrottle(BaseRateLimitThrottle):
     """
     Auth endpoint throttle: 5 requests per minute per IP.
     Protects against brute force password attacks.
     """
-    scope = 'login'
+
+    scope = "login"
 
 
 class UploadThrottle(BaseRateLimitThrottle):
@@ -255,7 +264,8 @@ class UploadThrottle(BaseRateLimitThrottle):
     File upload throttle: 10 requests per hour per user.
     Prevents server storage abuse.
     """
-    scope = 'upload'
+
+    scope = "upload"
 
 
 class SearchThrottle(BaseRateLimitThrottle):
@@ -263,7 +273,8 @@ class SearchThrottle(BaseRateLimitThrottle):
     Search endpoint throttle: 30 requests per minute per user.
     Prevents database abuse from excessive searches.
     """
-    scope = 'search'
+
+    scope = "search"
 
 
 class AnalyticsThrottle(BaseRateLimitThrottle):
@@ -271,7 +282,8 @@ class AnalyticsThrottle(BaseRateLimitThrottle):
     Analytics endpoint throttle: 100 requests per hour per user.
     Prevents excessive report generation.
     """
-    scope = 'analytics'
+
+    scope = "analytics"
 
 
 class ChatMessageThrottle(BaseRateLimitThrottle):
@@ -279,7 +291,8 @@ class ChatMessageThrottle(BaseRateLimitThrottle):
     Chat message throttle: 60 messages per minute per user.
     Prevents chat spam and abuse.
     """
-    scope = 'chat_message'
+
+    scope = "chat_message"
 
 
 class ChatRoomThrottle(BaseRateLimitThrottle):
@@ -287,7 +300,8 @@ class ChatRoomThrottle(BaseRateLimitThrottle):
     Chat room creation throttle: 5 rooms per hour per user.
     Prevents creation spam.
     """
-    scope = 'chat_room'
+
+    scope = "chat_room"
 
 
 class AssignmentSubmissionThrottle(BaseRateLimitThrottle):
@@ -295,7 +309,8 @@ class AssignmentSubmissionThrottle(BaseRateLimitThrottle):
     Assignment submission throttle: 10 submissions per hour per user.
     Prevents submission spam.
     """
-    scope = 'assignment_submission'
+
+    scope = "assignment_submission"
 
 
 class ReportGenerationThrottle(BaseRateLimitThrottle):
@@ -303,7 +318,8 @@ class ReportGenerationThrottle(BaseRateLimitThrottle):
     Report generation throttle: 10 reports per hour per user.
     Prevents excessive CPU usage from report generation.
     """
-    scope = 'report_generation'
+
+    scope = "report_generation"
 
 
 class AdminEndpointThrottle(BaseRateLimitThrottle):
@@ -311,7 +327,8 @@ class AdminEndpointThrottle(BaseRateLimitThrottle):
     Admin endpoint throttle: 1000 requests per hour per admin.
     Allows admin operations to proceed quickly.
     """
-    scope = 'admin_endpoint'
+
+    scope = "admin_endpoint"
 
     def throttle(self, request, view) -> bool:
         """
@@ -321,3 +338,12 @@ class AdminEndpointThrottle(BaseRateLimitThrottle):
             self.rate = self.get_rate()
             return True
         return super().throttle(request, view)
+
+
+class PasswordResetThrottle(BaseRateLimitThrottle):
+    """
+    Password reset throttle: 5 requests per hour per user.
+    Prevents brute force password reset attempts.
+    """
+
+    scope = "password_reset"

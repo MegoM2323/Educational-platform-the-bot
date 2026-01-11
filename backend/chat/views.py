@@ -2,7 +2,7 @@ import logging
 import time
 
 from chat.models import ChatRoom, Message
-from chat.permissions import can_initiate_chat
+from chat.permissions import can_access_message, can_initiate_chat
 from chat.serializers import (
     ChatRoomDetailSerializer,
     ChatRoomListSerializer,
@@ -74,6 +74,29 @@ class MessageEditThrottle(UserRateThrottle):
 
     scope = "message_edit"
     rate = "100/hour"
+
+
+class MessageAccessThrottle(UserRateThrottle):
+    """Rate limit message access: 300/hour to prevent enumeration attacks.
+
+    Limits each user to 300 message access requests per hour (list + detail).
+    Excess requests receive HTTP 429 Too Many Requests.
+
+    This threshold protects against:
+    - Message ID enumeration attacks (IDOR)
+    - Unauthorized information disclosure
+    - Unauthorized bulk message discovery
+
+    Calculation: 300/hour ≈ 5/minute = enough for normal use (paginated
+    requests with limit=50 give ~6 full pages/minute), but too slow for
+    efficient brute-force enumeration (would need 100+ minutes to discover
+    all 30k message IDs in a typical chat).
+
+    Error response: {"detail": "Request was throttled. Expected available in X seconds."}
+    """
+
+    scope = "message_access"
+    rate = "300/hour"
 
 
 class ChatListCreateView(APIView):
@@ -235,6 +258,7 @@ class MessageListCreateView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [MessageAccessThrottle]
 
     def get_chat_or_404(self, room_id, user):
         """Helper для получения чата с проверкой доступа"""
@@ -332,10 +356,11 @@ class MessageDetailView(APIView):
     """
     PATCH: Редактировать сообщение (только автор)
     DELETE: Удалить сообщение (soft delete)
+    GET: Получить детали сообщения
     """
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [MessageDeleteThrottle, MessageEditThrottle]
+    throttle_classes = [MessageAccessThrottle, MessageDeleteThrottle, MessageEditThrottle]
 
     def get_message_or_404(self, room_id, message_id, user):
         """Helper для получения сообщения с проверками"""
@@ -351,6 +376,10 @@ class MessageDetailView(APIView):
             message = Message.objects.get(id=message_id, room=chat)
         except Message.DoesNotExist:
             raise ValidationError({"detail": "Message not found"})
+
+        # IDOR prevention: Verify user can access this specific message
+        if not can_access_message(user, message):
+            raise PermissionDenied("You do not have access to this message")
 
         return message, chat
 

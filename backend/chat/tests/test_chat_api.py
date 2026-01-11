@@ -1,10 +1,9 @@
-from django.test import TestCase
-from rest_framework.test import APIClient
-from django.contrib.auth import get_user_model
-from rest_framework import status
-
-from chat.models import ChatRoom, ChatParticipant, Message
+from chat.models import ChatParticipant, ChatRoom, Message
 from chat.services.chat_service import ChatService
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
 
 User = get_user_model()
 
@@ -109,7 +108,7 @@ class ChatAPITestCase(TestCase):
 
     def test_get_chat_detail(self):
         """GET /api/chat/<id>/ получить детали чата"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
@@ -121,7 +120,7 @@ class ChatAPITestCase(TestCase):
 
     def test_get_chat_detail_unauthorized(self):
         """GET /api/chat/<id>/ не-участник не может получить чат"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
         self.client.force_authenticate(user=self.student)
@@ -138,7 +137,7 @@ class ChatAPITestCase(TestCase):
 
     def test_delete_chat_soft_delete(self):
         """DELETE /api/chat/<id>/ мягкое удаление"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         self.client.force_authenticate(user=self.student)
@@ -151,7 +150,7 @@ class ChatAPITestCase(TestCase):
 
     def test_send_message_requires_authentication(self):
         """POST /api/chat/<id>/send_message/ требует аутентификации"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         response = self.client.post(
@@ -161,7 +160,7 @@ class ChatAPITestCase(TestCase):
 
     def test_send_message_empty_content(self):
         """POST /api/chat/<id>/send_message/ с пустым контентом возвращает ошибку"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         self.client.force_authenticate(user=self.student)
@@ -174,7 +173,7 @@ class ChatAPITestCase(TestCase):
 
     def test_send_message_too_long(self):
         """POST /api/chat/<id>/send_message/ с очень длинным сообщением"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         self.client.force_authenticate(user=self.student)
@@ -188,7 +187,7 @@ class ChatAPITestCase(TestCase):
 
     def test_send_message_success(self):
         """POST /api/chat/<id>/send_message/ успешно создает сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         self.client.force_authenticate(user=self.student)
@@ -202,7 +201,7 @@ class ChatAPITestCase(TestCase):
 
     def test_send_message_unauthorized(self):
         """POST /api/chat/<id>/send_message/ не-участник не может отправить"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
         self.client.force_authenticate(user=self.student)
@@ -214,7 +213,7 @@ class ChatAPITestCase(TestCase):
 
     def test_get_messages(self):
         """GET /api/chat/<id>/messages/ получить сообщения"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         msg1 = ChatService.create_message(self.student, chat, "Message 1", "text")
@@ -229,7 +228,7 @@ class ChatAPITestCase(TestCase):
 
     def test_get_messages_with_limit(self):
         """GET /api/chat/<id>/messages/?limit=1 использует лимит"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         ChatService.create_message(self.student, chat, "Message 1", "text")
@@ -243,7 +242,7 @@ class ChatAPITestCase(TestCase):
 
     def test_get_messages_unauthorized(self):
         """GET /api/chat/<id>/messages/ не-участник не может получить"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
         self.client.force_authenticate(user=self.student)
@@ -253,7 +252,7 @@ class ChatAPITestCase(TestCase):
 
     def test_edit_message(self):
         """PATCH /api/chat/<id>/messages/<msg_id>/ редактировать сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         message = ChatService.create_message(self.student, chat, "Original", "text")
@@ -269,7 +268,7 @@ class ChatAPITestCase(TestCase):
 
     def test_edit_message_by_non_sender(self):
         """PATCH не-автор не может редактировать"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
@@ -284,7 +283,7 @@ class ChatAPITestCase(TestCase):
 
     def test_delete_message(self):
         """DELETE /api/chat/<id>/messages/<msg_id>/ удалить сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
 
         message = ChatService.create_message(self.student, chat, "To delete", "text")
@@ -299,7 +298,7 @@ class ChatAPITestCase(TestCase):
 
     def test_delete_message_by_non_sender(self):
         """DELETE не-автор не может удалить"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
@@ -312,7 +311,7 @@ class ChatAPITestCase(TestCase):
 
     def test_mark_as_read(self):
         """POST /api/chat/<id>/mark_as_read/ отметить как прочитанное"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
@@ -326,7 +325,7 @@ class ChatAPITestCase(TestCase):
 
     def test_mark_as_read_unauthorized(self):
         """POST /api/chat/<id>/mark_as_read/ не-участник не может"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
         self.client.force_authenticate(user=self.student)

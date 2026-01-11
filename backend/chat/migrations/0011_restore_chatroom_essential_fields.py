@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("chat", "0010_remove_chatroom_chat_type_enrollment_idx_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -24,16 +23,5 @@ class Migration(migrations.Migration):
                 verbose_name="Название",
             ),
         ),
-        # Restore created_by field - tracks room creator
-        migrations.AddField(
-            model_name="chatroom",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="created_rooms",
-                to="auth.User",
-            ),
-        ),
+        # Note: created_by is NOT removed in 0003b, so we don't restore it here
     ]

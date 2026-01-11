@@ -1,11 +1,10 @@
-from django.test import TestCase
+from chat.models import ChatParticipant, ChatRoom, Message
+from chat.permissions import can_initiate_chat, invalidate_permission_cache
+from chat.services.chat_service import ChatService
 from django.contrib.auth import get_user_model
+from django.test import TestCase
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
-
-from chat.models import ChatRoom, ChatParticipant, Message
-from chat.services.chat_service import ChatService
-from chat.permissions import can_initiate_chat, invalidate_permission_cache
 
 User = get_user_model()
 
@@ -34,21 +33,21 @@ class ChatServiceTestCase(TestCase):
 
     def test_can_access_chat_as_participant(self):
         """Участник может получить доступ к чату"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         self.assertTrue(ChatService.can_access_chat(self.student1, chat))
 
     def test_cannot_access_chat_as_non_participant(self):
         """Не-участник не может получить доступ к чату"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         self.assertFalse(ChatService.can_access_chat(self.student2, chat))
 
     def test_create_message_successfully(self):
         """Создание сообщения в чат"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         message = ChatService.create_message(
@@ -65,7 +64,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_mark_messages_as_read(self):
         """Отметить сообщения как прочитанные"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         participant = ChatParticipant.objects.create(room=chat, user=self.student1)
 
         self.assertIsNone(participant.last_read_at)
@@ -77,7 +76,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_unread_count_no_messages(self):
         """Количество непрочитанных когда нет сообщений"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         count = ChatService.get_unread_count(self.student1, chat)
@@ -85,7 +84,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_unread_count_with_messages(self):
         """Количество непрочитанных с сообщениями от других"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -106,7 +105,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_unread_count_ignores_own_messages(self):
         """Непрочитанные не считают свои сообщения"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         # Student1 отправляет сообщение
@@ -118,7 +117,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_chat_messages(self):
         """Получить сообщения чата"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         msg1 = ChatService.create_message(self.student1, chat, "First", "text")
@@ -132,7 +131,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_chat_messages_with_limit(self):
         """Получить сообщения с лимитом"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         for i in range(5):
@@ -143,7 +142,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_chat_messages_excludes_deleted(self):
         """Удаленные сообщения не возвращаются"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         msg1 = ChatService.create_message(self.student1, chat, "Keep", "text")
@@ -157,7 +156,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_update_message_by_sender(self):
         """Автор может редактировать сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         message = ChatService.create_message(self.student1, chat, "Original", "text")
@@ -170,7 +169,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_update_message_by_non_sender_fails(self):
         """Не-автор не может редактировать"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -182,7 +181,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_delete_message_by_sender(self):
         """Автор может удалить сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         message = ChatService.create_message(self.student1, chat, "To delete", "text")
@@ -194,7 +193,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_delete_message_by_admin(self):
         """Администратор может удалить чужое сообщение"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
@@ -208,7 +207,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_delete_message_by_non_sender_fails(self):
         """Не-автор и не-админ не могут удалить"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -224,7 +223,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_user_chats_with_participation(self):
         """Получить чаты пользователя"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -234,7 +233,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_user_chats_excludes_inactive(self):
         """Неактивные чаты не возвращаются"""
-        chat = ChatRoom.objects.create(is_active=False)
+        chat = ChatRoom.objects.create(is_active=False, created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
         chats = ChatService.get_user_chats(self.student1)
@@ -242,7 +241,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_get_user_chats_has_unread_annotation(self):
         """Чаты имеют аннотацию unread_count"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -254,7 +253,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_is_direct_chat(self):
         """Проверка является ли чат direct"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
 
@@ -262,7 +261,7 @@ class ChatServiceTestCase(TestCase):
 
     def test_is_group_chat(self):
         """Проверка является ли чат групповым"""
-        chat = ChatRoom.objects.create()
+        chat = ChatRoom.objects.create(created_by=self.admin)
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.student2)
         ChatParticipant.objects.create(room=chat, user=self.teacher)

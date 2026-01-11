@@ -1,6 +1,6 @@
 import factory
+from chat.models import ChatParticipant, ChatRoom, Message
 from django.contrib.auth import get_user_model
-from chat.models import ChatRoom, Message, ChatParticipant
 
 User = get_user_model()
 

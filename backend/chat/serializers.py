@@ -1,15 +1,18 @@
 from typing import Dict, List
-from rest_framework import serializers
-from django.contrib.auth import get_user_model
+
 from bleach import clean
-from chat.models import ChatRoom, ChatParticipant, Message
+from chat.models import ChatParticipant, ChatRoom, Message
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
 
 User = get_user_model()
 
+MESSAGE_MAX_LENGTH: int = 5000
 ALLOWED_TAGS: List[str] = []
 ALLOWED_ATTRS: Dict[str, List[str]] = {}
 
 __all__ = [
+    "MESSAGE_MAX_LENGTH",
     "UserSimpleSerializer",
     "MessageSerializer",
     "ChatParticipantSerializer",
@@ -51,13 +54,13 @@ class MessageSerializer(serializers.ModelSerializer):
     sender = UserSimpleSerializer(read_only=True)
     message_type = serializers.CharField(read_only=True)
     content = serializers.CharField(
-        max_length=5000,
+        max_length=MESSAGE_MAX_LENGTH,
         min_length=1,
         trim_whitespace=True,
         error_messages={
             "required": "Message content is required.",
             "blank": "Message content cannot be empty.",
-            "max_length": "Message content cannot exceed 5000 characters.",
+            "max_length": f"Message content cannot exceed {MESSAGE_MAX_LENGTH} characters.",
             "min_length": "Message content must be at least 1 character.",
         },
     )
@@ -83,31 +86,52 @@ class MessageSerializer(serializers.ModelSerializer):
         )
 
     def validate_content(self, value):
-        """Валидировать содержимое сообщения.
+        """Validate message content with XSS protection.
 
-        Проверяет:
-        - Удаляет HTML/script теги (XSS protection)
-        - Длина 1-5000 символов
-        - Не пусто и не только пробелы
-        - Возвращает очищенное значение
+        **XSS PROTECTION STRATEGY:**
+        1. Input stage: clean() removes all HTML tags (ALLOWED_TAGS=[])
+           - Uses bleach library with no HTML allowed
+           - Prevents <script>, <img onerror>, event handlers, etc.
+           - All special characters preserved as-is in plain text
+        2. Storage: Plain text in database (no HTML stored)
+           - bleach.clean() output is stored directly
+           - No re-parsing needed at retrieval time
+        3. Output: Frontend responsible for escaping (DRF default)
+           - Django template auto-escaping (if used)
+           - Frontend frameworks auto-escape in rendering
+           - Message content safe to display in any context
+
+        **VALIDATION CHECKS:**
+        - Non-empty and non-whitespace only
+        - No HTML/script content after cleaning
+        - Length 1-MESSAGE_MAX_LENGTH characters
+        - Returns stripped, cleaned plain text
         """
         if not value or not value.strip():
             raise serializers.ValidationError(
                 "Message content cannot be blank or contain only whitespace."
             )
 
-        clean_value = clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
+        clean_value = clean(
+            value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True
+        )
 
         if not clean_value.strip():
-            raise serializers.ValidationError("Message content cannot contain only HTML tags")
+            raise serializers.ValidationError(
+                "Message content cannot contain only HTML tags"
+            )
 
         clean_value = clean_value.strip()
 
         if len(clean_value) < 1:
-            raise serializers.ValidationError("Message content must be at least 1 character.")
+            raise serializers.ValidationError(
+                "Message content must be at least 1 character."
+            )
 
-        if len(clean_value) > 5000:
-            raise serializers.ValidationError("Message content cannot exceed 5000 characters.")
+        if len(clean_value) > MESSAGE_MAX_LENGTH:
+            raise serializers.ValidationError(
+                f"Message content cannot exceed {MESSAGE_MAX_LENGTH} characters."
+            )
 
         return clean_value
 
@@ -221,7 +245,11 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
             last_read = participant.last_read_at
 
             if not last_read:
-                return obj.messages.filter(is_deleted=False).exclude(sender=request.user).count()
+                return (
+                    obj.messages.filter(is_deleted=False)
+                    .exclude(sender=request.user)
+                    .count()
+                )
 
             return (
                 obj.messages.filter(
@@ -260,7 +288,8 @@ class ChatRoomListSerializer(serializers.ModelSerializer):
 
             if other_user:
                 return (
-                    f"{other_user.first_name} {other_user.last_name}".strip() or other_user.username
+                    f"{other_user.first_name} {other_user.last_name}".strip()
+                    or other_user.username
                 )
 
         return f"Групповой чат {obj.id}"

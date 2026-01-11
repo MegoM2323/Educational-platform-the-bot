@@ -1,33 +1,32 @@
 import logging
 import time
-from typing import Optional, TYPE_CHECKING
+from datetime import datetime
+from typing import TYPE_CHECKING, Optional
 
-from django.db import transaction, IntegrityError
+from chat.models import ChatParticipant, ChatRoom, Message
+from chat.permissions import (
+    PERMISSION_CACHE_TTL,
+    can_initiate_chat,
+    invalidate_permission_cache,
+)
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
 from django.db.models import (
-    Q,
-    Prefetch,
+    Case,
     Count,
     F,
+    IntegerField,
     Max,
+    Prefetch,
+    Q,
     QuerySet,
     Value,
-    Case,
     When,
-    IntegerField,
 )
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from django.core.cache import cache
-from django.contrib.auth import get_user_model
-from rest_framework.exceptions import PermissionDenied
-from datetime import datetime
-
-from chat.models import ChatRoom, ChatParticipant, Message
-from chat.permissions import (
-    can_initiate_chat,
-    invalidate_permission_cache,
-    PERMISSION_CACHE_TTL,
-)
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 if TYPE_CHECKING:
     from accounts.models import User
@@ -54,16 +53,44 @@ class ChatService:
 
     @staticmethod
     def get_user_chats(user, page=1, page_size=20) -> QuerySet:
-        """
-        Получить все чаты пользователя с аннотациями.
+        """Get all user chats with optimized queries and annotations.
+
+        **DATABASE QUERY PLAN:**
+        Executes 2-3 queries total for any number of chats:
+        1. Main query: Filter ChatRoom by participants + annotate + prefetch
+        2. Prefetch participants: Fetches ChatParticipant + User in bulk
+        3. Prefetch messages: Fetches non-deleted Message objects in bulk
+
+        This is achieved through prefetch_related() which executes separate queries
+        for relationships rather than JOIN operations, reducing query complexity.
+
+        **ANNOTATION STRATEGY (unread_count):**
+        Uses Case/When with Coalesce to calculate unread count efficiently:
+        - If user has is_muted=True: return 0 (muted chats show no unread count)
+        - Else: Count messages where:
+          * is_deleted=False
+          * created_at > participant.last_read_at (or datetime.min if None)
+          * sender != current user (don't count own messages)
+        - Uses Coalesce(last_read_at, datetime.min) to handle NULL timestamps
+
+        **PREFETCH LOGIC:**
+        1. participants: Excludes current user (to show only other participants)
+        2. messages: Only non-deleted messages, ordered by newest first (-created_at)
+        Both use select_related where possible for additional optimization.
+
+        **EXPECTED QUERY COUNT:**
+        - 50 chats: ~3 queries (1 main + 2 prefetch)
+        - 500 chats: ~3 queries (bulk prefetch handles large datasets)
+        - 5000 chats: ~3 queries (same pattern, pagination should be added)
 
         Args:
-            user: User instance
-            page: номер страницы (не используется в текущей версии)
-            page_size: размер страницы (не используется в текущей версии)
+            user: User instance to get chats for
+            page: page number (unused in current version, for future use)
+            page_size: page size (unused in current version, for future use)
 
         Returns:
-            QuerySet чатов с аннотациями и сортировкой по последнему сообщению
+            QuerySet of ChatRoom objects ordered by -updated_at (newest first)
+            Each ChatRoom has annotations: participant_count, unread_count
         """
         start = time.time()
         try:
@@ -86,6 +113,7 @@ class ChatService:
                                 ),
                             )
                             & ~Q(messages__sender=user),
+                            distinct=True,
                         ),
                         output_field=IntegerField(),
                     ),
@@ -118,6 +146,12 @@ class ChatService:
         """
         Проверить доступ пользователя к чату.
 
+        IMPORTANT: This method performs a single .exists() query check. To avoid N+1 query
+        problems when checking access for multiple chats, ensure:
+        1. This method is called once per user-chat pair, not in a loop
+        2. Results are cached (e.g., in session or cache layer) if checking same pair repeatedly
+        3. For bulk operations, prefetch participant relationships and check in-memory
+
         Args:
             user: User instance
             chat_room: ChatRoom instance
@@ -126,6 +160,34 @@ class ChatService:
             True если пользователь участник чата, False иначе
         """
         return ChatParticipant.objects.filter(room=chat_room, user=user).exists()
+
+    @staticmethod
+    def get_chat_or_404(chat_id, user) -> ChatRoom:
+        """Get chat room with access verification (raises PermissionDenied if denied).
+
+        Unified helper for chat retrieval with permission checks. Replaces duplicate
+        logic scattered across views.
+
+        Args:
+            chat_id: ChatRoom ID to retrieve
+            user: User instance to check access for
+
+        Returns:
+            ChatRoom instance if found and user has access
+
+        Raises:
+            ValidationError: Chat not found (404)
+            PermissionDenied: User does not have access (403)
+        """
+        try:
+            chat = ChatRoom.objects.get(id=chat_id, is_active=True)
+        except ChatRoom.DoesNotExist:
+            raise ValidationError({"detail": "Chat not found"})
+
+        if not ChatService.can_access_chat(user, chat):
+            raise PermissionDenied("You do not have access to this chat")
+
+        return chat
 
     @staticmethod
     def get_or_create_direct_chat(user1, user2) -> ChatRoom:
@@ -164,7 +226,7 @@ class ChatService:
 
             with transaction.atomic():
                 try:
-                    chat_room = ChatRoom.objects.create()
+                    chat_room = ChatRoom.objects.create(created_by=user1)
                     ChatParticipant.objects.create(room=chat_room, user=user1)
                     ChatParticipant.objects.create(room=chat_room, user=user2)
                     logger.info(
@@ -437,8 +499,8 @@ class ChatService:
 
 def _batch_check_student(student: "User", all_users: QuerySet) -> set:
     """Batch permission check for student role."""
-    from materials.models import SubjectEnrollment
     from accounts.models import StudentProfile
+    from materials.models import SubjectEnrollment
 
     accessible = set()
 
@@ -467,8 +529,8 @@ def _batch_check_student(student: "User", all_users: QuerySet) -> set:
 
 def _batch_check_teacher(teacher: "User", all_users: QuerySet) -> set:
     """Batch permission check for teacher role."""
-    from materials.models import SubjectEnrollment
     from accounts.models import StudentProfile
+    from materials.models import SubjectEnrollment
 
     accessible = set()
 
@@ -516,8 +578,8 @@ def _batch_check_teacher(teacher: "User", all_users: QuerySet) -> set:
 
 def _batch_check_tutor(tutor: "User", all_users: QuerySet) -> set:
     """Batch permission check for tutor role."""
-    from materials.models import SubjectEnrollment
     from accounts.models import StudentProfile
+    from materials.models import SubjectEnrollment
 
     accessible = set()
 

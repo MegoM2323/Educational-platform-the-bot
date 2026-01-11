@@ -13,22 +13,12 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        # T_MOD1: Clean ChatRoom model - remove extra fields
+        # T_MOD1: Clean ChatRoom model - remove extra fields that are not in models.py
+        # Note: description, type, created_by ARE in models.py, so we don't remove them
+        # Only remove fields that don't exist in current models.py
         migrations.RemoveField(
             model_name="chatroom",
             name="name",
-        ),
-        migrations.RemoveField(
-            model_name="chatroom",
-            name="description",
-        ),
-        migrations.RemoveField(
-            model_name="chatroom",
-            name="type",
-        ),
-        migrations.RemoveField(
-            model_name="chatroom",
-            name="created_by",
         ),
         migrations.RemoveField(
             model_name="chatroom",
@@ -58,7 +48,12 @@ class Migration(migrations.Migration):
             model_name="chatparticipant",
             name="is_admin",
         ),
-        # T_MOD5: Delete orphan models - MessageRead and MessageThread
+        # T_MOD5: Remove message.thread field BEFORE deleting MessageThread model
+        migrations.RemoveField(
+            model_name="message",
+            name="thread",
+        ),
+        # T_MOD6: Delete orphan models - MessageRead and MessageThread
         migrations.DeleteModel(
             name="MessageRead",
         ),

@@ -8,10 +8,10 @@ Validates that:
 4. No IntegrityError or cascade issues occur
 """
 
-from django.test import TestCase
-from django.contrib.auth import get_user_model
-from chat.models import ChatRoom, Message, ChatParticipant
+from chat.models import ChatParticipant, ChatRoom, Message
 from chat.serializers import MessageSerializer
+from django.contrib.auth import get_user_model
+from django.test import TestCase
 
 User = get_user_model()
 
@@ -54,8 +54,12 @@ class TestMessageSenderCascadeBehavior(TestCase):
 
     def test_multiple_messages_from_same_user(self):
         """Multiple messages from same user should all become NULL."""
-        msg2 = Message.objects.create(room=self.room, sender=self.user, content="Second message")
-        msg3 = Message.objects.create(room=self.room, sender=self.user, content="Third message")
+        msg2 = Message.objects.create(
+            room=self.room, sender=self.user, content="Second message"
+        )
+        msg3 = Message.objects.create(
+            room=self.room, sender=self.user, content="Third message"
+        )
 
         self.user.delete()
 
@@ -69,7 +73,9 @@ class TestMessageSenderCascadeBehavior(TestCase):
             username="user2", email="user2@test.com", password="testpass123"
         )
 
-        msg2 = Message.objects.create(room=self.room, sender=user2, content="User2 message")
+        msg2 = Message.objects.create(
+            room=self.room, sender=user2, content="User2 message"
+        )
 
         self.user.delete()
 
@@ -209,7 +215,9 @@ class TestSerializerNullSenderHandling(TestCase):
     def test_serializer_multiple_messages_mixed_sender(self):
         """Serializer should handle mixed NULL and non-NULL senders."""
         user2 = User.objects.create_user(username="user2", email="user2@test.com")
-        msg2 = Message.objects.create(room=self.room, sender=user2, content="User2 message")
+        msg2 = Message.objects.create(
+            room=self.room, sender=user2, content="User2 message"
+        )
 
         messages = Message.objects.all()
         serializer = MessageSerializer(messages, many=True)

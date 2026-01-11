@@ -1,5 +1,5 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
 
 
 class ChatRoom(models.Model):
@@ -13,9 +13,7 @@ class ChatRoom(models.Model):
     name = models.CharField(
         max_length=200, default="Direct Message", verbose_name="Название"
     )
-    description = models.TextField(
-        blank=True, default="", verbose_name="Описание"
-    )
+    description = models.TextField(blank=True, default="", verbose_name="Описание")
     type = models.CharField(
         max_length=20,
         choices=CHAT_TYPE_CHOICES,
@@ -25,7 +23,7 @@ class ChatRoom(models.Model):
     auto_delete_days = models.IntegerField(
         default=0,
         help_text="Количество дней до автоматического удаления сообщений (0 = отключено)",
-        verbose_name="Дни до автоудаления"
+        verbose_name="Дни до автоудаления",
     )
     enrollment_id = models.BigIntegerField(
         blank=True,

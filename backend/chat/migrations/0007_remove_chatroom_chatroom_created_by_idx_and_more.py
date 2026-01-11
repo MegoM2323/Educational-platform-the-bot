@@ -38,10 +38,6 @@ class Migration(migrations.Migration):
         ),
         migrations.RemoveIndex(
             model_name="message",
-            name="message_thread_idx",
-        ),
-        migrations.RemoveIndex(
-            model_name="message",
             name="message_type_idx",
         ),
         migrations.AddField(

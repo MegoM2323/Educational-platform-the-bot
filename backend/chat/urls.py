@@ -1,12 +1,12 @@
-from django.urls import path
 from chat.views import (
-    ChatListCreateView,
     ChatDetailDeleteView,
-    MessageListCreateView,
-    MessageDetailView,
-    MarkAsReadView,
+    ChatListCreateView,
     ContactsListView,
+    MarkAsReadView,
+    MessageDetailView,
+    MessageListCreateView,
 )
+from django.urls import path
 
 app_name = "chat"
 

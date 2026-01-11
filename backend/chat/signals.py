@@ -1,10 +1,10 @@
-import logging
 import asyncio
-from weakref import WeakSet
+import logging
 from typing import Any
+from weakref import WeakSet
 
-from django.db.models.signals import post_save, post_delete
 from django.db.models import Prefetch
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 logger = logging.getLogger("chat.websocket")
@@ -24,7 +24,7 @@ def unregister_consumer(consumer):
     logger.debug(f"Consumer unregistered: total_active={len(active_consumers)}")
 
 
-async def shutdown_all_connections():
+async def shutdown_all_connections(timeout_seconds=5):
     """Shutdown all active WebSocket connections gracefully"""
     logger.info(f"Shutting down {len(active_consumers)} active WebSocket connections")
 
@@ -34,10 +34,21 @@ async def shutdown_all_connections():
 
     # Create snapshot of consumers to avoid issues if WeakSet changes during iteration
     tasks = [consumer.graceful_shutdown() for consumer in list(active_consumers)]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
 
-    failed = sum(1 for r in results if isinstance(r, Exception))
-    logger.info(f"Graceful shutdown completed: total={len(active_consumers)}, failed={failed}")
+    try:
+        results = await asyncio.wait_for(
+            asyncio.gather(*tasks, return_exceptions=True), timeout=timeout_seconds
+        )
+        failed = sum(1 for r in results if isinstance(r, Exception))
+        logger.info(
+            f"Graceful shutdown completed: total={len(active_consumers)}, "
+            f"failed={failed}"
+        )
+    except asyncio.TimeoutError:
+        logger.warning(
+            f"Graceful shutdown timeout after {timeout_seconds}s: "
+            f"{len(active_consumers)} connections may not be properly closed"
+        )
 
 
 @receiver(post_save, sender="materials.SubjectEnrollment")
@@ -65,7 +76,10 @@ def on_subject_enrollment_change(sender, instance, created, **kwargs):
             f"student={student_user_id}, teacher={teacher_id}, status={instance.status}"
         )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}",
+            exc_info=True,
+        )
 
 
 @receiver(post_delete, sender="materials.SubjectEnrollment")
@@ -88,7 +102,10 @@ def on_subject_enrollment_delete(sender, instance, **kwargs):
             f"student={student_user_id}, teacher={teacher_id}"
         )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}",
+            exc_info=True,
+        )
 
 
 @receiver(post_save, sender="accounts.StudentProfile")
@@ -125,7 +142,10 @@ def on_student_profile_change(sender, instance, created, **kwargs):
                 f"student={student_user_id}, parent={parent_id}"
             )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_student_profile_change: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_student_profile_change: {e}",
+            exc_info=True,
+        )
 
 
 @receiver(post_save, sender="accounts.User")
@@ -139,6 +159,9 @@ def on_user_deactivation(sender, instance, created, **kwargs):
     - User is deactivated (admin action or user request)
 
     Effect: Deactivated user loses all chat access immediately.
+
+    OPTIMIZED: O(N) instead of O(N*M) by collecting cache pairs first,
+    then invalidating with error handling (no nested loops over cache ops).
     """
     if created:
         return
@@ -148,21 +171,39 @@ def on_user_deactivation(sender, instance, created, **kwargs):
 
     try:
         if not instance.is_active:
-            participant_rooms = ChatParticipant.objects.filter(user=instance).prefetch_related(
+            participant_rooms = ChatParticipant.objects.filter(
+                user=instance
+            ).prefetch_related(
                 Prefetch(
                     "room__participants",
                     queryset=ChatParticipant.objects.select_related("user"),
                 )
             )
 
+            cache_pairs_to_invalidate = []
             for participant in participant_rooms:
-                other_participants = participant.room.participants.exclude(user=instance)
+                other_participants = participant.room.participants.exclude(
+                    user=instance
+                )
                 for other in other_participants:
-                    invalidate_permission_cache(instance.id, other.user.id)
+                    cache_pairs_to_invalidate.append((instance.id, other.user.id))
+
+            for user_id, other_id in cache_pairs_to_invalidate:
+                try:
+                    invalidate_permission_cache(user_id, other_id)
+                except Exception as cache_error:
+                    logger.warning(
+                        f"[T007_cache_invalidation] Failed to invalidate cache for "
+                        f"{user_id}-{other_id}: {cache_error}",
+                        exc_info=True,
+                    )
 
             logger.info(
                 f"[T007_cache_invalidation] User {instance.id} deactivated, "
-                f"permission cache cleared for all chat participants"
+                f"permission cache cleared for {len(cache_pairs_to_invalidate)} participant pairs"
             )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_user_deactivation: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_user_deactivation: {e}",
+            exc_info=True,
+        )

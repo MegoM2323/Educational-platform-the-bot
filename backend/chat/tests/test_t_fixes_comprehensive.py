@@ -18,17 +18,18 @@ Tests verify all performance optimizations and critical fixes:
 """
 
 import time
-from django.test import TestCase, override_settings
-from django.contrib.auth import get_user_model
-from django.db import connection
-from django.core.cache import cache
-from rest_framework.test import APITestCase, APIClient
-from rest_framework import status
 
-from backend.chat.models import ChatRoom, ChatParticipant, Message
-from backend.chat.services.chat_service import ChatService
-from backend.chat.serializers import MessageSerializer
-from backend.chat.permissions import can_initiate_chat
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db import connection
+from django.test import TestCase, override_settings
+from rest_framework import status
+from rest_framework.test import APIClient, APITestCase
+
+from chat.models import ChatParticipant, ChatRoom, Message
+from chat.permissions import can_initiate_chat
+from chat.serializers import MessageSerializer
+from chat.services.chat_service import ChatService
 
 User = get_user_model()
 
@@ -185,7 +186,7 @@ class T006CoalesceUnreadCountTest(TestCase):
     def setUp(self):
         self.user1 = User.objects.create_user(username="user1", role="student")
         self.user2 = User.objects.create_user(username="user2", role="teacher")
-        self.chat = ChatRoom.objects.create()
+        self.chat = ChatRoom.objects.create(created_by=self.user1)
         ChatParticipant.objects.create(user=self.user1, room=self.chat)
         ChatParticipant.objects.create(user=self.user2, room=self.chat)
 
@@ -239,7 +240,7 @@ class T007T008SignalOptimizationTest(TestCase):
             StudentProfile.objects.create(user=student)
             self.students.append(student)
             # Create direct chat
-            chat = ChatRoom.objects.create()
+            chat = ChatRoom.objects.create(created_by=self.teacher)
             ChatParticipant.objects.create(user=self.teacher, room=chat)
             ChatParticipant.objects.create(user=student, room=chat)
 
@@ -257,8 +258,9 @@ class T009DisconnectCleanupTest(TestCase):
 
     def test_disconnect_has_error_handling(self):
         """Test that disconnect method has try-except-finally pattern."""
-        from backend.chat.consumers import ChatConsumer
         import inspect
+
+        from backend.chat.consumers import ChatConsumer
 
         source = inspect.getsource(ChatConsumer.disconnect)
         # Check for try-except-finally pattern
@@ -274,12 +276,12 @@ class T014CountQueryOptimizationTest(TestCase):
     def setUp(self):
         self.user1 = User.objects.create_user(username="user1", role="student")
         self.user2 = User.objects.create_user(username="user2", role="teacher")
-        self.direct_chat = ChatRoom.objects.create()
+        self.direct_chat = ChatRoom.objects.create(created_by=self.user1)
         ChatParticipant.objects.create(user=self.user1, room=self.direct_chat)
         ChatParticipant.objects.create(user=self.user2, room=self.direct_chat)
 
         self.user3 = User.objects.create_user(username="user3", role="student")
-        self.group_chat = ChatRoom.objects.create()
+        self.group_chat = ChatRoom.objects.create(created_by=self.user1)
         ChatParticipant.objects.create(user=self.user1, room=self.group_chat)
         ChatParticipant.objects.create(user=self.user2, room=self.group_chat)
         ChatParticipant.objects.create(user=self.user3, room=self.group_chat)
@@ -357,7 +359,7 @@ class T018XSSProtectionTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="user", role="student")
-        self.chat = ChatRoom.objects.create()
+        self.chat = ChatRoom.objects.create(created_by=self.user)
         ChatParticipant.objects.create(user=self.user, room=self.chat)
 
     def test_xss_protection_in_serializer(self):
@@ -398,7 +400,7 @@ class T017MetricsTrackingTest(TestCase):
     def setUp(self):
         self.user1 = User.objects.create_user(username="user1", role="student")
         self.user2 = User.objects.create_user(username="user2", role="teacher")
-        self.chat = ChatRoom.objects.create()
+        self.chat = ChatRoom.objects.create(created_by=self.user1)
         ChatParticipant.objects.create(user=self.user1, room=self.chat)
         ChatParticipant.objects.create(user=self.user2, room=self.chat)
 
@@ -427,7 +429,7 @@ class T020IsMutedUnreadCountTest(TestCase):
     def setUp(self):
         self.user1 = User.objects.create_user(username="user1", role="student")
         self.user2 = User.objects.create_user(username="user2", role="teacher")
-        self.chat = ChatRoom.objects.create()
+        self.chat = ChatRoom.objects.create(created_by=self.user1)
         self.participant = ChatParticipant.objects.create(
             user=self.user1, room=self.chat, is_muted=False
         )

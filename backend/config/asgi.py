@@ -37,10 +37,18 @@ websocket_urlpatterns = (
 def setup_signal_handlers():
     """Setup SIGTERM handler for graceful shutdown"""
     import asyncio
+    from chat.signals import shutdown_all_connections
 
     def sigterm_handler(signum, frame):
         logger.info("SIGTERM received, initiating graceful shutdown...")
-        # Chat signals removed - API layer is deprecated
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                asyncio.create_task(shutdown_all_connections())
+            else:
+                loop.run_until_complete(shutdown_all_connections())
+        except Exception as e:
+            logger.error(f"Error during graceful shutdown: {e}")
 
     signal.signal(signal.SIGTERM, sigterm_handler)
     logger.debug("SIGTERM handler registered for graceful shutdown")
@@ -50,9 +58,7 @@ application = ProtocolTypeRouter(
     {
         "http": django_asgi_app,
         "websocket": AllowedHostsOriginValidator(
-            AuthMiddlewareStack(
-                URLRouter(websocket_urlpatterns)
-            )
+            AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
         ),
     }
 )

@@ -1,5 +1,5 @@
+from chat.models import ChatParticipant, ChatRoom, Message
 from django.contrib import admin
-from chat.models import ChatRoom, Message, ChatParticipant
 
 
 @admin.register(ChatRoom)

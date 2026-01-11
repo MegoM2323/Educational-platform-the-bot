@@ -1,25 +1,39 @@
 import logging
 import time
-from rest_framework import status, permissions
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.pagination import PageNumberPagination
-from rest_framework.throttling import UserRateThrottle
-from django.contrib.auth import get_user_model
-from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from chat.models import ChatRoom, Message
 from chat.serializers import (
-    ChatRoomListSerializer,
     ChatRoomDetailSerializer,
+    ChatRoomListSerializer,
     MessageSerializer,
 )
 from chat.services.chat_service import ChatService
+from django.contrib.auth import get_user_model
+from rest_framework import permissions, status
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+from rest_framework.views import APIView
 
 User = get_user_model()
+logger = logging.getLogger("chat")
 
 
 class ChatCreateThrottle(UserRateThrottle):
+    """Rate limit chat creation: 10/hour to prevent spam DoS attacks.
+
+    Limits each user to 10 new chat creation requests per hour.
+    Excess requests receive HTTP 429 Too Many Requests.
+
+    This threshold protects against:
+    - Bulk chat creation spam
+    - Resource exhaustion attacks
+    - Excessive database writes
+
+    Error response: {"detail": "Request was throttled. Expected available in X seconds."}
+    """
+
     scope = "chat_create"
     rate = "10/hour"
 
@@ -70,6 +84,10 @@ class ChatListCreateView(APIView):
         }
 
         Returns: созданный ChatRoom или existing если уже есть
+
+        Permission model:
+        - View: Checks IsAuthenticated
+        - Service: Checks chat creation business logic via can_initiate_chat()
         """
         user = request.user
         recipient_id = request.data.get("recipient_id")
@@ -100,13 +118,17 @@ class ChatDetailDeleteView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_chat_or_404(self, pk, user):
-        """Helper для получения чата с проверкой доступа"""
+        """Helper для получения чата с проверкой доступа.
+
+        Delegates business logic to service layer:
+        - ChatService.can_access_chat() checks if user is participant
+        """
         try:
             chat = ChatRoom.objects.get(id=pk, is_active=True)
         except ChatRoom.DoesNotExist:
             raise ValidationError({"detail": "Chat not found"})
 
-        # Проверить доступ
+        # Проверить доступ через service layer
         if not ChatService.can_access_chat(user, chat):
             raise PermissionDenied("You do not have access to this chat")
 
@@ -174,10 +196,25 @@ class MessageListCreateView(APIView):
         try:
             chat = self.get_chat_or_404(room_id, request.user)
 
-            limit = int(request.query_params.get("limit", 50))
-            before_id = request.query_params.get("before_id")
+            # Input validation: limit parameter with DoS protection (max 100 per page)
+            try:
+                limit = int(request.query_params.get("limit", 50))
+            except (ValueError, TypeError):
+                limit = 50
 
-            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
+            limit = max(1, min(limit, 100))
+
+            # Input validation: before_id must be integer or null
+            before_id = request.query_params.get("before_id")
+            if before_id:
+                try:
+                    before_id = int(before_id)
+                except (ValueError, TypeError):
+                    raise ValidationError({"before_id": "Must be an integer"})
+
+            messages = ChatService.get_chat_messages(
+                chat, limit=limit, before_id=before_id
+            )
 
             # Отсортировать по created_at (старые первыми)
             messages = list(reversed(messages))
@@ -203,26 +240,29 @@ class MessageListCreateView(APIView):
         }
 
         Returns: созданное сообщение
+
+        Validation: All content validation (XSS, length, whitespace) happens in MessageSerializer.validate_content()
         """
         chat = self.get_chat_or_404(room_id, request.user)
         user = request.user
 
-        content = request.data.get("content", "").strip()
+        # Use serializer for validation (no duplicate validation in view)
+        serializer = MessageSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise ValidationError(serializer.errors)
 
-        if not content:
-            raise ValidationError({"content": "Message content cannot be empty"})
+        validated_content = serializer.validated_data.get("content", "").strip()
 
-        if len(content) > 10000:
-            raise ValidationError({"content": "Message is too long (max 10000 chars)"})
-
-        # Создать сообщение
-        message = ChatService.create_message(user, chat, content, message_type="text")
+        # Создать сообщение с уже валидированным content
+        message = ChatService.create_message(
+            user, chat, validated_content, message_type="text"
+        )
 
         logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} created by user {user.id} in chat {chat.id}")
 
-        serializer = MessageSerializer(message)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response_serializer = MessageSerializer(message)
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
 
 
 class MessageDetailView(APIView):
@@ -260,21 +300,22 @@ class MessageDetailView(APIView):
         }
 
         Только автор может редактировать
+
+        Validation: All content validation happens in MessageSerializer.validate_content()
         """
         message, chat = self.get_message_or_404(room_id, message_id, request.user)
 
         if message.sender_id != request.user.id:
             raise PermissionDenied("You can only edit your own messages")
 
-        content = request.data.get("content", "").strip()
+        # Use serializer for validation (no duplicate validation in view)
+        serializer = MessageSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise ValidationError(serializer.errors)
 
-        if not content:
-            raise ValidationError({"content": "Message content cannot be empty"})
+        validated_content = serializer.validated_data.get("content", "").strip()
 
-        if len(content) > 10000:
-            raise ValidationError({"content": "Message is too long (max 10000 chars)"})
-
-        message.content = content
+        message.content = validated_content
         message = ChatService.update_message(request.user, message)
 
         logger = logging.getLogger("chat")
@@ -362,7 +403,9 @@ class ContactsListView(APIView):
 
             if not contacts_dict:
                 logger = logging.getLogger("chat")
-                logger.info(f"User {user.id} requested contacts list - found 0 available")
+                logger.info(
+                    f"User {user.id} requested contacts list - found 0 available"
+                )
                 return Response({"count": 0, "results": []})
 
             accessible_ids = contacts_dict.keys()
@@ -373,7 +416,8 @@ class ContactsListView(APIView):
             contacts = []
             for contact in accessible_users:
                 full_name = (
-                    f"{contact['first_name']} {contact['last_name']}".strip() or contact["username"]
+                    f"{contact['first_name']} {contact['last_name']}".strip()
+                    or contact["username"]
                 )
                 chat_info = contacts_dict[contact["id"]]
 
@@ -389,7 +433,9 @@ class ContactsListView(APIView):
             contacts.sort(key=lambda x: x["full_name"])
 
             logger = logging.getLogger("chat")
-            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
+            logger.info(
+                f"User {user.id} requested contacts list - found {len(contacts)} available"
+            )
 
             return Response({"count": len(contacts), "results": contacts})
         finally:

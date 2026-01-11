@@ -18,8 +18,8 @@ Safe for:
 - PostgreSQL (production via Supabase)
 """
 
-from django.db import migrations, models
 import django.db.models.deletion
+from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
@@ -28,16 +28,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="chatroom",
-            name="enrollment_id",
-            field=models.BigIntegerField(
-                blank=True,
-                help_text="ID зачисления студента на предмет (для forum_subject типа)",
-                null=True,
-                verbose_name="ID Зачисления на предмет",
-            ),
-        ),
         migrations.AlterField(
             model_name="chatroom",
             name="type",
@@ -54,6 +44,16 @@ class Migration(migrations.Migration):
                 default="direct",
                 max_length=20,
                 verbose_name="Тип",
+            ),
+        ),
+        migrations.AddField(
+            model_name="chatroom",
+            name="enrollment_id",
+            field=models.BigIntegerField(
+                blank=True,
+                help_text="ID зачисления студента на предмет (для forum_subject типа)",
+                null=True,
+                verbose_name="ID Зачисления на предмет",
             ),
         ),
         migrations.AddIndex(

@@ -64,15 +64,6 @@ class Migration(migrations.Migration):
                 name="message_created_at_idx",
             ),
         ),
-        # Index on thread for message threading
-        # Used for: Message.objects.filter(thread=t)
-        migrations.AddIndex(
-            model_name="message",
-            index=models.Index(
-                fields=["thread_id"],
-                name="message_thread_idx",
-            ),
-        ),
         # Index on message_type for filtering by content type
         # Used for: Message.objects.filter(message_type='file')
         migrations.AddIndex(

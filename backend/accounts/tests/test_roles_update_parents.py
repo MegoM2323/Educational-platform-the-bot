@@ -733,9 +733,9 @@ class TestParentUpdateEdgeCases:
         user = UserFactory(
             role=User.Role.STUDENT, username=_unique_username("user_update")
         )
-        # Change role to PARENT
+        # Change role to PARENT (using _admin_override to bypass protected field protection)
         user.role = User.Role.PARENT
-        user.save()
+        user.save(_admin_override=True)
 
         # Create parent profile
         ParentProfile.objects.get_or_create(user=user)

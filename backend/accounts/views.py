@@ -14,6 +14,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.hashers import make_password, check_password
 from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
+from django.db import IntegrityError
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ from .serializers import (
     UserMinimalSerializer,
     StudentProfileSerializer,
     TeacherProfileSerializer,
+    TeacherProfileUpdateSerializer,
     TutorProfileSerializer,
     ParentProfileSerializer,
     ChangePasswordSerializer,
@@ -79,18 +81,14 @@ def ensure_profile_exists(user):
         elif user.role == User.Role.PARENT:
             ParentProfile.objects.get_or_create(user=user)
         return True
-    except (
-        StudentProfile.DoesNotExist,
-        TeacherProfile.DoesNotExist,
-        TutorProfile.DoesNotExist,
-        ParentProfile.DoesNotExist,
-        IntegrityError,
-    ) as e:
-        logger.error(f"Failed to ensure profile for user {user.id}: {e}")
+    except IntegrityError as e:
+        logger.error(f"Failed to ensure profile for user {user.id}: {e}", exc_info=True)
         return False
     except Exception as e:
-        logger.exception(f"Unexpected error ensuring profile for user {user.id}: {e}")
-        raise
+        logger.error(
+            f"Unexpected error ensuring profile for user {user.id}: {e}", exc_info=True
+        )
+        return False
 
 
 @csrf_exempt
@@ -687,6 +685,12 @@ class TeacherProfileView(generics.RetrieveUpdateAPIView):
 
     serializer_class = TeacherProfileSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_serializer_class(self):
+        """Use TeacherProfileUpdateSerializer for PATCH/PUT operations"""
+        if self.request.method in ["PATCH", "PUT"]:
+            return TeacherProfileUpdateSerializer
+        return TeacherProfileSerializer
 
     def get_object(self):
         try:

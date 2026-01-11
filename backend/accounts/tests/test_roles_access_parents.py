@@ -76,7 +76,9 @@ class TestParentViewOwnProfile:
     def test_parent_profile_patch_updates_own_data(self):
         """PARENT can PATCH own profile to update fields"""
         payload = {"first_name": "Jane", "last_name": "Smith", "phone": "+79991111111"}
-        response = self.client.patch("/api/accounts/profile/parent/", data=payload, format="json")
+        response = self.client.patch(
+            "/api/accounts/profile/parent/", data=payload, format="json"
+        )
         assert response.status_code == 200
 
         self.parent.refresh_from_db()
@@ -87,7 +89,9 @@ class TestParentViewOwnProfile:
     def test_parent_cannot_change_email_in_profile(self):
         """PARENT cannot change email via PATCH"""
         payload = {"email": "newemail@example.com"}
-        response = self.client.patch("/api/accounts/profile/parent/", data=payload, format="json")
+        response = self.client.patch(
+            "/api/accounts/profile/parent/", data=payload, format="json"
+        )
 
         assert response.status_code == 400
         self.parent.refresh_from_db()
@@ -96,7 +100,9 @@ class TestParentViewOwnProfile:
     def test_parent_cannot_change_role(self):
         """PARENT cannot change own role"""
         payload = {"role": "student"}
-        response = self.client.patch("/api/accounts/profile/parent/", data=payload, format="json")
+        response = self.client.patch(
+            "/api/accounts/profile/parent/", data=payload, format="json"
+        )
 
         assert response.status_code == 400
         self.parent.refresh_from_db()
@@ -178,7 +184,9 @@ class TestParentViewChild:
 
     def test_parent_can_filter_students_list_shows_only_child(self):
         """PARENT's GET /api/accounts/students/ returns only own child"""
-        other_student = StudentFactory(email="other@example.com", username="other_student")
+        other_student = StudentFactory(
+            email="other@example.com", username="other_student"
+        )
 
         response = self.client.get("/api/accounts/students/")
 
@@ -191,7 +199,9 @@ class TestParentViewChild:
             assert other_student.id not in student_ids
         else:
             assert "results" in data
-            student_ids = [s["user"]["id"] if "user" in s else s["id"] for s in data["results"]]
+            student_ids = [
+                s["user"]["id"] if "user" in s else s["id"] for s in data["results"]
+            ]
             assert self.student.id in student_ids
             assert other_student.id not in student_ids
 
@@ -225,9 +235,13 @@ class TestParentViewPrivateFields:
     def setup_method(self):
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
-        self.other_parent = ParentFactory(email="other_parent@example.com", username="other_parent")
+        self.other_parent = ParentFactory(
+            email="other_parent@example.com", username="other_parent"
+        )
 
-        self.student = StudentFactory(email="student@example.com", username="student_user")
+        self.student = StudentFactory(
+            email="student@example.com", username="student_user"
+        )
         self.tutor = TutorFactory(email="tutor@example.com", username="tutor_user")
 
         self.student_profile = StudentProfile.objects.get(user=self.student)
@@ -287,7 +301,9 @@ class TestParentEditPermissions:
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
 
-        self.student = StudentFactory(email="student@example.com", username="student_user")
+        self.student = StudentFactory(
+            email="student@example.com", username="student_user"
+        )
         self.student_profile = StudentProfile.objects.get(user=self.student)
         self.student_profile.parent = self.parent
         self.student_profile.grade = 10
@@ -325,7 +341,9 @@ class TestParentEditPermissions:
         original_grade = self.student_profile.grade
 
         payload = {"grade": 11}
-        self.client.patch(f"/api/accounts/students/{self.student.id}/", data=payload, format="json")
+        self.client.patch(
+            f"/api/accounts/students/{self.student.id}/", data=payload, format="json"
+        )
 
         self.student_profile.refresh_from_db()
         assert self.student_profile.grade == original_grade
@@ -366,7 +384,9 @@ class TestParentAPIEndpoints:
 
         self.child1 = StudentFactory(email="child1@example.com", username="child1")
         self.child2 = StudentFactory(email="child2@example.com", username="child2")
-        self.other_student = StudentFactory(email="other@example.com", username="other_student")
+        self.other_student = StudentFactory(
+            email="other@example.com", username="other_student"
+        )
 
         sp1 = StudentProfile.objects.get(user=self.child1)
         sp1.parent = self.parent
@@ -398,11 +418,13 @@ class TestParentAPIEndpoints:
     def test_parent_patch_profile_parent_endpoint(self):
         """PATCH /api/accounts/profile/parent/ updates PARENT profile"""
         payload = {"first_name": "Updated"}
-        response = self.client.patch("/api/accounts/profile/parent/", data=payload, format="json")
+        response = self.client.patch(
+            "/api/accounts/profile/parent/", data=payload, format="json"
+        )
 
         assert response.status_code == 200
         data = response.json()
-        assert data["first_name"] == "Updated"
+        assert data["user"]["first_name"] == "Updated"
 
     def test_parent_get_students_returns_own_children(self):
         """GET /api/accounts/students/ returns only own children"""
@@ -415,7 +437,8 @@ class TestParentAPIEndpoints:
             student_ids = [s["user"]["id"] if "user" in s else s["id"] for s in data]
         else:
             student_ids = [
-                s["user"]["id"] if "user" in s else s["id"] for s in data.get("results", [])
+                s["user"]["id"] if "user" in s else s["id"]
+                for s in data.get("results", [])
             ]
 
         assert self.child1.id in student_ids
@@ -468,9 +491,13 @@ class TestParentAccessErrors:
     def setup_method(self):
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
-        self.other_parent = ParentFactory(email="other_parent@example.com", username="other_parent")
+        self.other_parent = ParentFactory(
+            email="other_parent@example.com", username="other_parent"
+        )
 
-        self.student = StudentFactory(email="student@example.com", username="student_user")
+        self.student = StudentFactory(
+            email="student@example.com", username="student_user"
+        )
         self.other_parent_child = StudentFactory(
             email="other_child@example.com", username="other_child"
         )
@@ -486,7 +513,9 @@ class TestParentAccessErrors:
     def test_parent_403_accessing_other_parent_child(self):
         """PARENT gets 403 accessing another PARENT's child"""
         self.client.force_authenticate(user=self.parent)
-        response = self.client.get(f"/api/accounts/students/{self.other_parent_child.id}/")
+        response = self.client.get(
+            f"/api/accounts/students/{self.other_parent_child.id}/"
+        )
 
         assert response.status_code == 403
 
@@ -495,7 +524,9 @@ class TestParentAccessErrors:
         self.client.force_authenticate(user=self.parent)
         payload = {"grade": 12}
         response = self.client.patch(
-            f"/api/accounts/students/{self.other_parent_child.id}/", data=payload, format="json"
+            f"/api/accounts/students/{self.other_parent_child.id}/",
+            data=payload,
+            format="json",
         )
 
         assert response.status_code == 403
@@ -546,7 +577,9 @@ class TestParentAccessErrors:
 
     def test_parent_cannot_access_student_without_parent_field_set(self):
         """PARENT cannot access student not assigned as parent"""
-        student_no_parent = StudentFactory(email="no_parent@example.com", username="no_parent")
+        student_no_parent = StudentFactory(
+            email="no_parent@example.com", username="no_parent"
+        )
 
         self.client.force_authenticate(user=self.parent)
         response = self.client.get(f"/api/accounts/students/{student_no_parent.id}/")
@@ -555,7 +588,9 @@ class TestParentAccessErrors:
 
     def test_parent_students_list_excludes_unassigned_students(self):
         """PARENT's students list excludes students without parent assigned"""
-        student_no_parent = StudentFactory(email="no_parent@example.com", username="no_parent")
+        student_no_parent = StudentFactory(
+            email="no_parent@example.com", username="no_parent"
+        )
 
         self.client.force_authenticate(user=self.parent)
         response = self.client.get("/api/accounts/students/")
@@ -567,7 +602,8 @@ class TestParentAccessErrors:
             student_ids = [s["user"]["id"] if "user" in s else s["id"] for s in data]
         else:
             student_ids = [
-                s["user"]["id"] if "user" in s else s["id"] for s in data.get("results", [])
+                s["user"]["id"] if "user" in s else s["id"]
+                for s in data.get("results", [])
             ]
 
         assert student_no_parent.id not in student_ids
@@ -600,7 +636,9 @@ class TestParentPublicFieldsVisibility:
     def setup_method(self):
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
-        self.other_teacher = TeacherFactory(email="teacher@example.com", username="teacher_user")
+        self.other_teacher = TeacherFactory(
+            email="teacher@example.com", username="teacher_user"
+        )
         self.tutor = TutorFactory(email="tutor@example.com", username="tutor_user")
 
         self.client.force_authenticate(user=self.parent)
@@ -707,7 +745,8 @@ class TestParentMultipleChildren:
             student_ids = [s["user"]["id"] if "user" in s else s["id"] for s in data]
         else:
             student_ids = [
-                s["user"]["id"] if "user" in s else s["id"] for s in data.get("results", [])
+                s["user"]["id"] if "user" in s else s["id"]
+                for s in data.get("results", [])
             ]
 
         assert len(student_ids) == 3
@@ -764,7 +803,9 @@ class TestParentAuthenticationRequired:
     def setup_method(self):
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
-        self.student = StudentFactory(email="student@example.com", username="student_user")
+        self.student = StudentFactory(
+            email="student@example.com", username="student_user"
+        )
 
         sp = StudentProfile.objects.get(user=self.student)
         sp.parent = self.parent
@@ -783,7 +824,9 @@ class TestParentAuthenticationRequired:
     def test_unauthenticated_cannot_patch_parent_profile(self):
         """Unauthenticated user gets 401 on PATCH /api/accounts/profile/parent/"""
         payload = {"first_name": "Jane"}
-        response = self.client.patch("/api/accounts/profile/parent/", data=payload, format="json")
+        response = self.client.patch(
+            "/api/accounts/profile/parent/", data=payload, format="json"
+        )
         assert response.status_code == 401
 
     def test_unauthenticated_cannot_get_students_list(self):
@@ -814,7 +857,9 @@ class TestParentDataConsistency:
     def setup_method(self):
         self.client = APIClient()
         self.parent = ParentFactory(email="parent@example.com", username="parent_user")
-        self.student = StudentFactory(email="student@example.com", username="student_user")
+        self.student = StudentFactory(
+            email="student@example.com", username="student_user"
+        )
 
         self.sp = StudentProfile.objects.get(user=self.student)
         self.sp.parent = self.parent
@@ -856,7 +901,8 @@ class TestParentDataConsistency:
             student_ids = [s["user"]["id"] if "user" in s else s["id"] for s in data]
         else:
             student_ids = [
-                s["user"]["id"] if "user" in s else s["id"] for s in data.get("results", [])
+                s["user"]["id"] if "user" in s else s["id"]
+                for s in data.get("results", [])
             ]
 
         assert self.student.id in student_ids

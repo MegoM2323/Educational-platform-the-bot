@@ -939,8 +939,9 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
     Сериализатор для обновления профиля преподавателя (admin-only)
 
     Поля для обновления:
-    - experience_years: Опыт работы (лет)
-    - bio: Биография (приватное поле для админов)
+    - first_name, last_name, phone: User fields
+    - subject, experience_years, bio, telegram, telegram_id: Profile fields
+    - avatar: Image field (handled via form upload)
 
     Примечание: subject (основной предмет) deprecated,
     используйте endpoint /api/staff/teachers/{id}/subjects/
@@ -948,7 +949,14 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TeacherProfile
-        fields = ("experience_years", "bio")
+        fields = (
+            "subject",
+            "experience_years",
+            "bio",
+            "telegram",
+            "telegram_id",
+            "avatar",
+        )
 
     def validate(self, data):
         """Защита protected полей - только админ может менять поля User"""
@@ -989,6 +997,30 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
         if value:
             value = escape(value)
         return value
+
+    def validate_telegram(self, value):
+        """Валидация Telegram username"""
+        if value and not isinstance(value, str):
+            raise serializers.ValidationError("Telegram должен быть строкой")
+        return value
+
+    def validate_telegram_id(self, value):
+        """Валидация Telegram ID"""
+        if value is not None:
+            if not isinstance(value, (int, str)):
+                raise serializers.ValidationError(
+                    "Telegram ID должен быть числом или строкой"
+                )
+            if isinstance(value, str) and not value.isdigit():
+                raise serializers.ValidationError(
+                    "Telegram ID должен содержать только цифры"
+                )
+        return value
+
+    def save(self, **kwargs):
+        """Save profile and return updated instance"""
+        instance = super().save(**kwargs)
+        return instance
 
 
 class TutorProfileUpdateSerializer(serializers.ModelSerializer):

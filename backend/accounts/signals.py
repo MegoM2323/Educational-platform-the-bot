@@ -922,7 +922,10 @@ def cascade_delete_student_user(sender, instance: StudentProfile, **kwargs) -> N
     try:
         # Проверяем, что user объект еще существует (может быть удален вручную)
         if instance.user:
-            if hasattr(instance.user, '_in_role_change') and instance.user._in_role_change:
+            if (
+                hasattr(instance.user, "_in_role_change")
+                and instance.user._in_role_change
+            ):
                 logger.debug(
                     f"[Signal] Skipping cascade delete for user {instance.user.id} "
                     f"because StudentProfile deletion is part of role change"

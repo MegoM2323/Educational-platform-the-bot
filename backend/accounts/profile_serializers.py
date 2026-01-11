@@ -201,9 +201,6 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
     """
 
     subjects_list = serializers.SerializerMethodField()
-    telegram_id = serializers.IntegerField(
-        read_only=True, source="user.telegram_id", allow_null=True
-    )
     is_telegram_linked = serializers.SerializerMethodField()
 
     class Meta:
@@ -288,9 +285,21 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
             validator = TelegramValidator(user=user)
             validator(value)
 
-            # Нормализируем: удаляем @ и преобразуем в lowercase
-            normalized = value.lstrip("@").lower()
-            return normalized
+            # Сохраняем как есть (включая @ если есть)
+            return value
+        return value
+
+    def validate_telegram_id(self, value):
+        """Валидация Telegram Chat ID"""
+        if value:
+            if not isinstance(value, (int, str)):
+                raise serializers.ValidationError(
+                    "Telegram ID должен быть числом или строкой"
+                )
+            if isinstance(value, str) and not value.isdigit():
+                raise serializers.ValidationError(
+                    "Telegram ID должен содержать только цифры"
+                )
         return value
 
     def update(self, instance, validated_data):

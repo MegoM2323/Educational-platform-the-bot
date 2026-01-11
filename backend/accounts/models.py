@@ -96,11 +96,10 @@ class User(AbstractUser):
         Protected fields enforcement and role/is_staff/is_superuser synchronization.
 
         Protected fields (cannot be changed by non-admin users):
+        - role: User role (student, teacher, tutor, parent, admin)
         - email: Email address (unique identifier)
+        - is_active: Account active status
         - username: Username (unique identifier)
-
-        Note: Role changes are handled by _handle_role_change() which is always allowed.
-        Protection of role from user edits is handled at serializer level.
 
         Model-level protection: if instance already exists in DB, preserve protected fields
         unless _admin_override=True is passed (for admin API operations).
@@ -118,7 +117,7 @@ class User(AbstractUser):
             original = User.objects.get(pk=self.pk)
             old_role = original.role
 
-            protected_fields = ["email", "username"]
+            protected_fields = ["role", "email", "is_active", "username"]
 
             for field in protected_fields:
                 setattr(self, field, getattr(original, field))
@@ -156,13 +155,13 @@ class User(AbstractUser):
         self._in_role_change = True
 
         try:
-            if old_role == self.Role.STUDENT and hasattr(self, 'student_profile'):
+            if old_role == self.Role.STUDENT and hasattr(self, "student_profile"):
                 self.student_profile.delete()
-            elif old_role == self.Role.TEACHER and hasattr(self, 'teacher_profile'):
+            elif old_role == self.Role.TEACHER and hasattr(self, "teacher_profile"):
                 self.teacher_profile.delete()
-            elif old_role == self.Role.TUTOR and hasattr(self, 'tutor_profile'):
+            elif old_role == self.Role.TUTOR and hasattr(self, "tutor_profile"):
                 self.tutor_profile.delete()
-            elif old_role == self.Role.PARENT and hasattr(self, 'parent_profile'):
+            elif old_role == self.Role.PARENT and hasattr(self, "parent_profile"):
                 self.parent_profile.delete()
 
             if new_role == self.Role.STUDENT:

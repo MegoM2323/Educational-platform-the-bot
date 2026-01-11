@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from django.utils import timezone
+from chat.state import ConnectionState
 
 logger = logging.getLogger("chat.websocket")
 
@@ -28,11 +29,22 @@ class HeartbeatManager:
         self._start_lock = asyncio.Lock()
 
     async def start(self):
-        """Start heartbeat task with double-start protection
+        """Start heartbeat task with double-start protection and state validation
 
+        Validates consumer state before starting to prevent inconsistent state.
         Uses asyncio.Lock to serialize concurrent start() calls.
         Multiple concurrent calls safely return without creating duplicate tasks.
+
+        Raises:
+            ValueError: If consumer not available or already disconnected
+            RuntimeError: If task creation fails
         """
+        if not self.consumer or not hasattr(self.consumer, "_state"):
+            raise ValueError("Consumer not available for heartbeat start")
+
+        if self.consumer._state == ConnectionState.DISCONNECTED:
+            raise ValueError("Cannot start heartbeat: consumer already disconnected")
+
         async with self._start_lock:
             if self._task is not None and not self._task.done():
                 return
@@ -40,7 +52,12 @@ class HeartbeatManager:
             if self._task is not None:
                 self._task = None
 
-            self._task = asyncio.create_task(self._send_heartbeat())
+            try:
+                self._task = asyncio.create_task(self._send_heartbeat())
+                await asyncio.sleep(0)
+            except Exception as e:
+                self._task = None
+                raise RuntimeError(f"Failed to start heartbeat task: {e}") from e
 
     async def stop(self):
         """Stop heartbeat task gracefully
@@ -76,10 +93,10 @@ class HeartbeatManager:
         exceptions, or cancellation) - prevents resource leaks.
         """
         try:
-            while not self.consumer._disconnected:
+            while self.consumer._state != ConnectionState.DISCONNECTED:
                 try:
                     await asyncio.sleep(self.interval)
-                    if self.consumer._disconnected:
+                    if self.consumer._state == ConnectionState.DISCONNECTED:
                         break
                     await self.consumer.send_json(
                         {

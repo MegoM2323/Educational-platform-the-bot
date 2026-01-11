@@ -1,6 +1,7 @@
 import logging
 from typing import Optional
 
+from django.db import transaction
 from django.db.models import Q, Prefetch, Count, F, Max, QuerySet
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -8,8 +9,12 @@ from django.core.cache import cache
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import PermissionDenied
 
-from ..models import ChatRoom, ChatParticipant, Message
-from ..permissions import can_initiate_chat, invalidate_permission_cache
+from chat.models import ChatRoom, ChatParticipant, Message
+from chat.permissions import (
+    can_initiate_chat,
+    invalidate_permission_cache,
+    PERMISSION_CACHE_TTL,
+)
 
 User = get_user_model()
 logger = logging.getLogger("chat")
@@ -17,8 +22,6 @@ logger = logging.getLogger("chat")
 
 class ChatService:
     """Сервис для управления чатами и сообщениями"""
-
-    PERMISSION_CACHE_TTL = 60
 
     @staticmethod
     def get_user_chats(user, page=1, page_size=20) -> QuerySet:
@@ -114,9 +117,10 @@ class ChatService:
         if existing_chat:
             return existing_chat
 
-        chat_room = ChatRoom.objects.create()
-        ChatParticipant.objects.create(room=chat_room, user=user1)
-        ChatParticipant.objects.create(room=chat_room, user=user2)
+        with transaction.atomic():
+            chat_room = ChatRoom.objects.create()
+            ChatParticipant.objects.create(room=chat_room, user=user1)
+            ChatParticipant.objects.create(room=chat_room, user=user2)
 
         logger.info(
             f"Created new direct chat {chat_room.id} between {user1.id} and {user2.id}"
@@ -134,11 +138,12 @@ class ChatService:
 
         Updates ChatParticipant.last_read_at = now()
         """
-        participant, created = ChatParticipant.objects.get_or_create(
-            room=chat_room, user=user
-        )
-        participant.last_read_at = timezone.now()
-        participant.save(update_fields=["last_read_at"])
+        with transaction.atomic():
+            participant, created = ChatParticipant.objects.get_or_create(
+                room=chat_room, user=user
+            )
+            participant.last_read_at = timezone.now()
+            participant.save(update_fields=["last_read_at"])
 
         logger.info(
             f"Marked messages as read for user {user.id} in chat {chat_room.id}"
@@ -224,12 +229,13 @@ class ChatService:
         Returns:
             Message instance
         """
-        message = Message.objects.create(
-            room=chat_room, sender=user, content=content, message_type=message_type
-        )
+        with transaction.atomic():
+            message = Message.objects.create(
+                room=chat_room, sender=user, content=content, message_type=message_type
+            )
 
-        chat_room.updated_at = timezone.now()
-        chat_room.save(update_fields=["updated_at"])
+            chat_room.updated_at = timezone.now()
+            chat_room.save(update_fields=["updated_at"])
 
         logger.info(
             f"Created message {message.id} in chat {chat_room.id} by user {user.id}"
@@ -254,8 +260,9 @@ class ChatService:
         if message.sender_id != user.id:
             raise PermissionDenied("Only author can edit message")
 
-        message.is_edited = True
-        message.save(update_fields=["content", "is_edited", "updated_at"])
+        with transaction.atomic():
+            message.is_edited = True
+            message.save(update_fields=["content", "is_edited", "updated_at"])
 
         logger.info(f"Edited message {message.id} by user {user.id}")
         return message
@@ -278,20 +285,27 @@ class ChatService:
         if message.sender_id != user.id and not user.is_staff:
             raise PermissionDenied("Only author or admin can delete message")
 
-        message.is_deleted = True
-        message.deleted_at = timezone.now()
-        message.save(update_fields=["is_deleted", "deleted_at"])
+        with transaction.atomic():
+            message.is_deleted = True
+            message.deleted_at = timezone.now()
+            message.save(update_fields=["is_deleted", "deleted_at"])
 
         logger.info(f"Deleted message {message.id} by user {user.id}")
         return message
 
     @staticmethod
-    def invalidate_permission_cache(user1_id: int, user2_id: int) -> None:
+    def get_last_message(chat_room) -> Optional[Message]:
         """
-        Инвалидировать кэш пермиссий между двумя пользователями.
+        Получить последнее сообщение в чате.
 
         Args:
-            user1_id: ID первого пользователя
-            user2_id: ID второго пользователя
+            chat_room: ChatRoom instance
+
+        Returns:
+            Message instance или None если нет сообщений
         """
-        invalidate_permission_cache(user1_id, user2_id)
+        return (
+            Message.objects.filter(room=chat_room, is_deleted=False)
+            .order_by("-created_at")
+            .first()
+        )

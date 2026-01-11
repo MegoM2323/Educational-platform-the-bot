@@ -8,14 +8,14 @@ from django.db.models import Count
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from .models import ChatRoom, Message, ChatParticipant
-from .serializers import (
+from chat.models import ChatRoom, Message, ChatParticipant
+from chat.serializers import (
     ChatRoomListSerializer,
     ChatRoomDetailSerializer,
     MessageSerializer,
 )
-from .services.chat_service import ChatService
-from .permissions import can_initiate_chat
+from chat.services.chat_service import ChatService
+from chat.permissions import can_initiate_chat
 
 User = get_user_model()
 
@@ -185,7 +185,10 @@ class MessageListCreateView(APIView):
 
         serializer = MessageSerializer(messages, many=True)
         return Response(
-            {"count": chat.messages.filter(is_deleted=False).count(), "results": serializer.data}
+            {
+                "count": chat.messages.filter(is_deleted=False).count(),
+                "results": serializer.data,
+            }
         )
 
     def post(self, request, room_id):

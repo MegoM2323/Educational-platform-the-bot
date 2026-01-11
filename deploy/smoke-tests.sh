@@ -53,8 +53,8 @@ test_endpoint_with_retry() {
     while [ $attempt -lt "$MAX_RETRIES" ]; do
         attempt=$((attempt + 1))
 
-        # Prepare curl command
-        local curl_cmd="curl -s -w '\n%{http_code}\n%{time_total}' --max-time $RESPONSE_TIME_THRESHOLD"
+        # Prepare curl command (with -L to follow redirects)
+        local curl_cmd="curl -s -L -w '\n%{http_code}\n%{time_total}' --max-time $RESPONSE_TIME_THRESHOLD"
 
         if [ "$method" = "POST" ]; then
             curl_cmd="$curl_cmd -X POST"

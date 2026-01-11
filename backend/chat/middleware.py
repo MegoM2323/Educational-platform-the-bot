@@ -243,7 +243,9 @@ class TokenAuthMiddleware(BaseMiddleware):
                 )
                 return None
 
-            if auth_header_value.startswith("Bearer ") or auth_header_value.startswith("bearer "):
+            if auth_header_value.startswith("Bearer ") or auth_header_value.startswith(
+                "bearer "
+            ):
                 token = auth_header_value[7:].strip()
                 if token:
                     logger.debug(
@@ -256,7 +258,9 @@ class TokenAuthMiddleware(BaseMiddleware):
                     )
                     return None
 
-            elif auth_header_value.startswith("Token ") or auth_header_value.startswith("token "):
+            elif auth_header_value.startswith("Token ") or auth_header_value.startswith(
+                "token "
+            ):
                 token = auth_header_value[6:].strip()
                 if token:
                     logger.debug(

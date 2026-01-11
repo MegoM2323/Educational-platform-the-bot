@@ -8,7 +8,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("chat", "0013_remove_messagethread_created_by_and_more"),
+        ("chat", "0018_alter_chatparticipant_user"),
     ]
 
     operations = [

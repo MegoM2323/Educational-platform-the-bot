@@ -1,8 +1,18 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .models import ChatRoom, ChatParticipant, Message
+from chat.models import ChatRoom, ChatParticipant, Message
 
 User = get_user_model()
+
+__all__ = [
+    "UserSimpleSerializer",
+    "MessageSerializer",
+    "ChatParticipantSerializer",
+    "ChatRoomListSerializer",
+    "ChatRoomDetailSerializer",
+    "ChatRoomCreateSerializer",
+    "ContactSerializer",
+]
 
 
 class UserSimpleSerializer(serializers.ModelSerializer):
@@ -32,13 +42,13 @@ class MessageSerializer(serializers.ModelSerializer):
     sender = UserSimpleSerializer(read_only=True)
     message_type = serializers.CharField(read_only=True)
     content = serializers.CharField(
-        max_length=10000,
+        max_length=5000,
         min_length=1,
         trim_whitespace=True,
         error_messages={
             "required": "Message content is required.",
             "blank": "Message content cannot be empty.",
-            "max_length": "Message content cannot exceed 10000 characters.",
+            "max_length": "Message content cannot exceed 5000 characters.",
             "min_length": "Message content must be at least 1 character.",
         },
     )
@@ -64,10 +74,30 @@ class MessageSerializer(serializers.ModelSerializer):
         )
 
     def validate_content(self, value):
-        """Валидировать содержимое сообщения"""
+        """Валидировать содержимое сообщения.
+
+        Проверяет:
+        - Длина 1-5000 символов
+        - Не пусто и не только пробелы
+        - Возвращает очищенное значение
+        """
         if not value or not value.strip():
-            raise serializers.ValidationError("Message content cannot be empty.")
-        return value.strip()
+            raise serializers.ValidationError(
+                "Message content cannot be blank or contain only whitespace."
+            )
+
+        stripped_value = value.strip()
+        if len(stripped_value) < 1:
+            raise serializers.ValidationError(
+                "Message content must be at least 1 character."
+            )
+
+        if len(stripped_value) > 5000:
+            raise serializers.ValidationError(
+                "Message content cannot exceed 5000 characters."
+            )
+
+        return stripped_value
 
     def create(self, validated_data):
         """Создать сообщение с автоматическим заполнением sender"""

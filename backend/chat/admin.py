@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ChatRoom, Message, ChatParticipant
+from chat.models import ChatRoom, Message, ChatParticipant
 
 
 @admin.register(ChatRoom)
@@ -27,7 +27,15 @@ class ChatRoomAdmin(admin.ModelAdmin):
 
 @admin.register(Message)
 class MessageAdmin(admin.ModelAdmin):
-    list_display = ["id", "room", "sender", "message_type", "created_at", "is_edited", "is_deleted"]
+    list_display = [
+        "id",
+        "room",
+        "sender",
+        "message_type",
+        "created_at",
+        "is_edited",
+        "is_deleted",
+    ]
     list_filter = ["message_type", "is_edited", "is_deleted", "created_at"]
     search_fields = ["room__id", "sender__username", "sender__email", "content"]
     readonly_fields = ["created_at", "updated_at", "id"]

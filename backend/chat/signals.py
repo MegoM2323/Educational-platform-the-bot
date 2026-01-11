@@ -37,7 +37,9 @@ async def shutdown_all_connections():
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     failed = sum(1 for r in results if isinstance(r, Exception))
-    logger.info(f"Graceful shutdown completed: total={len(active_consumers)}, failed={failed}")
+    logger.info(
+        f"Graceful shutdown completed: total={len(active_consumers)}, failed={failed}"
+    )
 
 
 @receiver(post_save, sender="materials.SubjectEnrollment")
@@ -65,7 +67,9 @@ def on_subject_enrollment_change(sender, instance, created, **kwargs):
             f"student={student_user_id}, teacher={teacher_id}, status={instance.status}"
         )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_subject_enrollment_change: {e}"
+        )
 
 
 @receiver(post_delete, sender="materials.SubjectEnrollment")
@@ -88,7 +92,9 @@ def on_subject_enrollment_delete(sender, instance, **kwargs):
             f"student={student_user_id}, teacher={teacher_id}"
         )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}"
+        )
 
 
 @receiver(post_save, sender="accounts.StudentProfile")
@@ -125,4 +131,45 @@ def on_student_profile_change(sender, instance, created, **kwargs):
                 f"student={student_user_id}, parent={parent_id}"
             )
     except Exception as e:
-        logger.error(f"[T007_cache_invalidation] Error in on_student_profile_change: {e}")
+        logger.error(
+            f"[T007_cache_invalidation] Error in on_student_profile_change: {e}"
+        )
+
+
+@receiver(post_save, sender="accounts.User")
+def on_user_deactivation(sender, instance, created, **kwargs):
+    """
+    Clear permission cache when user is deactivated.
+    TTL: 60 seconds - deactivated users lose access immediately.
+
+    CRITICAL: Fires when:
+    - User.is_active changed from True to False
+    - User is deactivated (admin action or user request)
+
+    Effect: Deactivated user loses all chat access immediately.
+    """
+    if created:
+        return
+
+    from chat.models import ChatParticipant
+    from chat.permissions import invalidate_permission_cache
+
+    try:
+        if not instance.is_active:
+            participant_rooms = ChatParticipant.objects.filter(
+                user=instance
+            ).select_related("room__participants__user")
+
+            for participant in participant_rooms:
+                other_participants = participant.room.participants.exclude(
+                    user=instance
+                )
+                for other in other_participants:
+                    invalidate_permission_cache(instance.id, other.user.id)
+
+            logger.info(
+                f"[T007_cache_invalidation] User {instance.id} deactivated, "
+                f"permission cache cleared for all chat participants"
+            )
+    except Exception as e:
+        logger.error(f"[T007_cache_invalidation] Error in on_user_deactivation: {e}")

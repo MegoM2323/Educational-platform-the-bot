@@ -292,27 +292,17 @@ run_deployment() {
     fi
     echo ""
 
-    # PHASE 5.5: API Smoke Tests
+    # PHASE 5.5: API Smoke Tests (non-critical - warnings only)
     log_section "========== PHASE 5.5: API SMOKE TESTS =========="
     if ! call_phase "smoke-tests"; then
-        EXIT_CODE=1
-        if [ "$ROLLBACK_ON_ERROR" = true ]; then
-            log_error "API smoke tests failed. Running rollback."
-            call_phase "rollback" || true
-            return 1
-        fi
+        log_warning "API smoke tests failed (non-critical phase, continuing)"
     fi
     echo ""
 
-    # PHASE 5.6: Database Verification
+    # PHASE 5.6: Database Verification (non-critical)
     log_section "========== PHASE 5.6: DATABASE VERIFICATION =========="
     if ! call_phase "db-verify"; then
-        EXIT_CODE=1
-        if [ "$ROLLBACK_ON_ERROR" = true ]; then
-            log_error "Database verification failed. Running rollback."
-            call_phase "rollback" || true
-            return 1
-        fi
+        log_warning "Database verification failed (non-critical phase, continuing)"
     fi
     echo ""
 

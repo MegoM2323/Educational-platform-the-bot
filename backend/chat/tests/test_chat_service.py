@@ -5,7 +5,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from chat.models import ChatRoom, ChatParticipant, Message
 from chat.services.chat_service import ChatService
-from chat.permissions import can_initiate_chat
+from chat.permissions import can_initiate_chat, invalidate_permission_cache
 
 User = get_user_model()
 
@@ -328,7 +328,7 @@ class ChatPermissionCacheTestCase(TestCase):
         self.assertFalse(result2)
 
         # Инвалидировать кэш
-        ChatService.invalidate_permission_cache(self.student1.id, self.student2.id)
+        invalidate_permission_cache(self.student1.id, self.student2.id)
 
         # Третий вызов будет свежим
         result3 = can_initiate_chat(self.student1, self.student2)

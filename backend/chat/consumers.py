@@ -69,19 +69,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def disconnect(self, close_code):
         """Отключение от WebSocket"""
         if hasattr(self, "room_group_name"):
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    "type": "user_left",
-                    "user_id": self.user.id,
-                },
-            )
+            if hasattr(self, "user") and self.user:
+                await self.channel_layer.group_send(
+                    self.room_group_name,
+                    {
+                        "type": "user_left",
+                        "user_id": self.user.id,
+                    },
+                )
 
             await self.channel_layer.group_discard(
                 self.room_group_name, self.channel_name
             )
 
-        logger.info(f"User {self.user.id} disconnected from chat {self.room_id}")
+        if hasattr(self, "user") and hasattr(self, "room_id"):
+            logger.info(f"User {self.user.id} disconnected from chat {self.room_id}")
+        elif hasattr(self, "room_id"):
+            logger.info(
+                f"Unauthenticated connection disconnected from chat {self.room_id}"
+            )
+        else:
+            logger.info("Connection disconnected before room_id was set")
 
     async def receive(self, text_data):
         """
@@ -100,7 +108,35 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.send_error("Invalid JSON format")
             return
 
+        if not isinstance(data, dict):
+            logger.warning(
+                f"Invalid message format from user {self.user.id}: not a dict"
+            )
+            await self.send_error("Message must be a JSON object")
+            return
+
+        if "type" not in data:
+            logger.warning(f"Missing 'type' field in message from user {self.user.id}")
+            await self.send_error("Message must contain 'type' field")
+            return
+
         event_type = data.get("type")
+        valid_types = [
+            "message_send",
+            "message_delete",
+            "message_edit",
+            "typing",
+            "read",
+        ]
+
+        if event_type not in valid_types:
+            logger.warning(
+                f"Invalid event type '{event_type}' from user {self.user.id}. Valid types: {valid_types}"
+            )
+            await self.send_error(
+                f"Invalid event type. Valid types are: {', '.join(valid_types)}"
+            )
+            return
 
         if event_type == "message_send":
             await self._handle_message_send(data.get("data", {}))
@@ -112,9 +148,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self._handle_typing(data.get("data", {}))
         elif event_type == "read":
             await self._handle_read()
-        else:
-            logger.warning(f"Unknown event type: {event_type}")
-            await self.send_error(f"Unknown event type: {event_type}")
 
     async def _handle_message_send(self, data):
         """Обработка отправки сообщения"""

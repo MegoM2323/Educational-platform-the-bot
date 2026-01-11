@@ -10,6 +10,12 @@ logger = logging.getLogger(__name__)
 
 PERMISSION_CACHE_TTL = 60
 
+__all__ = [
+    "can_initiate_chat",
+    "invalidate_permission_cache",
+    "PERMISSION_CACHE_TTL",
+]
+
 
 def _get_permission_cache_key(user1_id: int, user2_id: int) -> str:
     """Build cache key for user pair (symmetric, order-independent)."""

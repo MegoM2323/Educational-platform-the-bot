@@ -11,20 +11,20 @@ WorkingDirectory=/home/mg/THE_BOT_platform/backend
 EnvironmentFile=/home/mg/THE_BOT_platform/.env
 EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 
-# Ensure PATH includes venv bin directory
-Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+# Ensure PATH includes venv bin directory and full system paths
+Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Kill any lingering daphne processes before starting
-ExecStartPre=-/bin/sh -c 'pkill -9 -f "daphne.*8000" || true'
-ExecStartPre=-/bin/sh -c 'sleep 2'
+# Kill any lingering daphne processes before starting (using full paths)
+ExecStartPre=-/usr/bin/pkill -9 -f "daphne.*8000"
+ExecStartPre=-/bin/sleep 2
 
-ExecStart=/home/mg/THE_BOT_platform/.venv/bin/daphne \
+ExecStart=/home/mg/.venv/bin/daphne \
     -b 127.0.0.1 \
     -p 8000 \
     config.asgi:application
 
 # Kill process group on stop
-ExecStop=-/bin/sh -c 'pkill -9 -f "daphne.*8000" || true'
+ExecStop=-/usr/bin/pkill -9 -f "daphne.*8000"
 
 Restart=always
 RestartSec=10

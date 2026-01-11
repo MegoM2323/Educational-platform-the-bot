@@ -45,6 +45,17 @@ if [ "${DRY_RUN:-false}" = true ]; then
     exit 0
 fi
 
+# ===== COPY SYSTEMD TEMPLATES TO PRODUCTION =====
+
+log_info "Syncing systemd templates to production..."
+
+if ! rsync -avz --delete "$DEPLOY_DIR/systemd-templates/" "$PROD_SERVER:$PROD_HOME/deploy/systemd-templates/" 2>&1 | tail -5 >> "$DEPLOY_LOG"; then
+    log_error "Failed to sync systemd templates"
+    exit 1
+fi
+
+log_success "Systemd templates synced"
+
 # ===== INSTALL SYSTEMD UNIT FILES =====
 
 log_info "Installing systemd unit files..."
@@ -61,7 +72,7 @@ for service in "${SERVICES[@]}"; do
         continue
     fi
 
-    # Copy unit file to systemd directory
+    # Copy unit file to systemd directory with sudo
     if ! ssh "$PROD_SERVER" "echo '$SUDO_PASSWORD' | sudo -S cp '$template_path' '$target_path' && echo '$SUDO_PASSWORD' | sudo -S chmod 644 '$target_path'" 2>/dev/null; then
         log_error "Failed to install: $service_file"
         exit 1

@@ -11,21 +11,22 @@ WorkingDirectory=/home/mg/THE_BOT_platform/backend
 EnvironmentFile=/home/mg/THE_BOT_platform/.env
 EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 
-# Ensure PATH includes venv bin directory
-Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+# Ensure PATH includes venv bin directory and full system paths
+Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Kill any lingering celery beat processes before starting
-ExecStartPre=-/bin/sh -c 'pkill -9 -f "celery.*beat" || true'
-ExecStartPre=-/bin/sh -c 'sleep 1'
+# Kill any lingering celery beat processes before starting (using full paths)
+ExecStartPre=-/usr/bin/pkill -9 -f "celery.*beat"
+ExecStartPre=-/bin/sleep 1
 
-ExecStart=/home/mg/THE_BOT_platform/.venv/bin/celery \
+ExecStart=/home/mg/.venv/bin/celery \
     -A core \
     beat \
     --loglevel=info \
-    --logfile=/var/log/celery/beat.log
+    --logfile=/var/log/celery/beat.log \
+    --scheduler django_celery_beat.schedulers:DatabaseScheduler
 
 # Kill process group on stop
-ExecStop=-/bin/sh -c 'pkill -9 -f "celery.*beat" || true'
+ExecStop=-/usr/bin/pkill -9 -f "celery.*beat"
 
 Restart=always
 RestartSec=10

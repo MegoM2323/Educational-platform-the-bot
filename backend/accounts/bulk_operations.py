@@ -26,11 +26,12 @@ from core.models import AuditLog
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
-audit_logger = logging.getLogger('audit')
+audit_logger = logging.getLogger("audit")
 
 
 class BulkOperationError(Exception):
     """Exception raised during bulk operations"""
+
     pass
 
 
@@ -66,7 +67,9 @@ class BulkUserOperationService:
         self.admin_user = admin_user
         self.operation_id = str(uuid.uuid4())
 
-    def _validate_user_ids(self, user_ids: List[int]) -> Tuple[List[int], List[Dict[str, Any]]]:
+    def _validate_user_ids(
+        self, user_ids: List[int]
+    ) -> Tuple[List[int], List[Dict[str, Any]]]:
         """
         Validate that all user IDs exist and are not the admin user.
 
@@ -90,51 +93,58 @@ class BulkUserOperationService:
 
         # Check for admin self-modification
         if self.admin_user.id in user_ids:
-            raise BulkOperationError("Cannot modify your own account in bulk operations")
+            raise BulkOperationError(
+                "Cannot modify your own account in bulk operations"
+            )
 
         # Fetch all users
-        existing_users = User.objects.filter(id__in=user_ids).values_list('id', flat=True)
+        existing_users = User.objects.filter(id__in=user_ids).values_list(
+            "id", flat=True
+        )
         existing_ids = set(existing_users)
         requested_ids = set(user_ids)
 
         # Find missing IDs
         failed_validations = []
         for user_id in requested_ids - existing_ids:
-            failed_validations.append({
-                'user_id': user_id,
-                'reason': 'User not found'
-            })
+            failed_validations.append({"user_id": user_id, "reason": "User not found"})
 
         return list(existing_ids), failed_validations
 
     def _get_client_ip(self, request) -> str:
         """Extract client IP from request"""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR', '')
+            return x_forwarded_for.split(",")[0].strip()
+        return request.META.get("REMOTE_ADDR", "")
 
-    def _log_audit(self, action: str, target_ids: List[int], metadata: Dict[str, Any] = None, request=None):
+    def _log_audit(
+        self,
+        action: str,
+        target_ids: List[int],
+        metadata: Dict[str, Any] = None,
+        request=None,
+    ):
         """Log bulk operation to audit trail"""
-        ip_address = self._get_client_ip(request) if request else '127.0.0.1'
-        user_agent = request.META.get('HTTP_USER_AGENT', '') if request else ''
+        ip_address = self._get_client_ip(request) if request else "127.0.0.1"
+        user_agent = request.META.get("HTTP_USER_AGENT", "") if request else ""
 
         audit_metadata = metadata or {}
-        audit_metadata['operation_id'] = self.operation_id
-        audit_metadata['target_count'] = len(target_ids)
+        audit_metadata["operation_id"] = self.operation_id
+        audit_metadata["target_count"] = len(target_ids)
 
         try:
             AuditLog.objects.create(
                 user=self.admin_user,
                 action=AuditLog.Action.ADMIN_ACTION,
-                target_type='bulk_users',
+                target_type="bulk_users",
                 metadata={
-                    'action': action,
-                    'user_ids': target_ids[:100],  # Log first 100 for brevity
-                    **audit_metadata
+                    "action": action,
+                    "user_ids": target_ids[:100],  # Log first 100 for brevity
+                    **audit_metadata,
                 },
                 ip_address=ip_address,
-                user_agent=user_agent
+                user_agent=user_agent,
             )
         except Exception as e:
             logger.error(f"Failed to log audit: {str(e)}")
@@ -151,7 +161,7 @@ class BulkUserOperationService:
             True if email sent successfully, False otherwise
         """
         try:
-            subject = 'Password Reset - THE BOT Platform'
+            subject = "Password Reset - THE BOT Platform"
             message = f"""
 Hello {user.get_full_name()},
 
@@ -172,7 +182,9 @@ The THE BOT Platform Team
             )
             return True
         except Exception as e:
-            logger.error(f"Failed to send password reset email to {user.email}: {str(e)}")
+            logger.error(
+                f"Failed to send password reset email to {user.email}: {str(e)}"
+            )
             return False
 
     def bulk_activate(self, user_ids: List[int], request=None) -> Dict[str, Any]:
@@ -191,16 +203,16 @@ The THE BOT Platform Team
 
         if not valid_ids:
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': 'No valid users to activate',
-                'successes': [],
-                'failures': failed_validations,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': 0,
-                    'failure_count': len(failed_validations)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": "No valid users to activate",
+                "successes": [],
+                "failures": failed_validations,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": 0,
+                    "failure_count": len(failed_validations),
+                },
             }
 
         successes = []
@@ -215,44 +227,46 @@ The THE BOT Platform Team
                     # Fetch updated users for response
                     activated_users = User.objects.filter(id__in=valid_ids)
                     for user in activated_users:
-                        successes.append({
-                            'user_id': user.id,
-                            'email': user.email,
-                            'full_name': user.get_full_name()
-                        })
+                        successes.append(
+                            {
+                                "user_id": user.id,
+                                "email": user.email,
+                                "full_name": user.get_full_name(),
+                            }
+                        )
 
                     # Log audit
                     self._log_audit(
-                        'bulk_activate',
+                        "bulk_activate",
                         valid_ids,
-                        {'activated_count': updated},
-                        request
+                        {"activated_count": updated},
+                        request,
                     )
         except Exception as e:
             logger.error(f"Bulk activation failed: {str(e)}")
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': str(e),
-                'successes': successes,
-                'failures': failures,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': len(successes),
-                    'failure_count': len(failures)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": str(e),
+                "successes": successes,
+                "failures": failures,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": len(successes),
+                    "failure_count": len(failures),
+                },
             }
 
         return {
-            'operation_id': self.operation_id,
-            'success': True,
-            'successes': successes,
-            'failures': failures,
-            'summary': {
-                'total_requested': len(user_ids),
-                'success_count': len(successes),
-                'failure_count': len(failures)
-            }
+            "operation_id": self.operation_id,
+            "success": True,
+            "successes": successes,
+            "failures": failures,
+            "summary": {
+                "total_requested": len(user_ids),
+                "success_count": len(successes),
+                "failure_count": len(failures),
+            },
         }
 
     def bulk_deactivate(self, user_ids: List[int], request=None) -> Dict[str, Any]:
@@ -271,16 +285,16 @@ The THE BOT Platform Team
 
         if not valid_ids:
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': 'No valid users to deactivate',
-                'successes': [],
-                'failures': failed_validations,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': 0,
-                    'failure_count': len(failed_validations)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": "No valid users to deactivate",
+                "successes": [],
+                "failures": failed_validations,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": 0,
+                    "failure_count": len(failed_validations),
+                },
             }
 
         successes = []
@@ -295,47 +309,51 @@ The THE BOT Platform Team
                     # Fetch updated users for response
                     deactivated_users = User.objects.filter(id__in=valid_ids)
                     for user in deactivated_users:
-                        successes.append({
-                            'user_id': user.id,
-                            'email': user.email,
-                            'full_name': user.get_full_name()
-                        })
+                        successes.append(
+                            {
+                                "user_id": user.id,
+                                "email": user.email,
+                                "full_name": user.get_full_name(),
+                            }
+                        )
 
                     # Log audit
                     self._log_audit(
-                        'bulk_deactivate',
+                        "bulk_deactivate",
                         valid_ids,
-                        {'deactivated_count': updated},
-                        request
+                        {"deactivated_count": updated},
+                        request,
                     )
         except Exception as e:
             logger.error(f"Bulk deactivation failed: {str(e)}")
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': str(e),
-                'successes': successes,
-                'failures': failures,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': len(successes),
-                    'failure_count': len(failures)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": str(e),
+                "successes": successes,
+                "failures": failures,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": len(successes),
+                    "failure_count": len(failures),
+                },
             }
 
         return {
-            'operation_id': self.operation_id,
-            'success': True,
-            'successes': successes,
-            'failures': failures,
-            'summary': {
-                'total_requested': len(user_ids),
-                'success_count': len(successes),
-                'failure_count': len(failures)
-            }
+            "operation_id": self.operation_id,
+            "success": True,
+            "successes": successes,
+            "failures": failures,
+            "summary": {
+                "total_requested": len(user_ids),
+                "success_count": len(successes),
+                "failure_count": len(failures),
+            },
         }
 
-    def bulk_assign_role(self, user_ids: List[int], new_role: str, request=None) -> Dict[str, Any]:
+    def bulk_assign_role(
+        self, user_ids: List[int], new_role: str, request=None
+    ) -> Dict[str, Any]:
         """
         Atomically assign role to multiple users.
 
@@ -360,16 +378,16 @@ The THE BOT Platform Team
 
         if not valid_ids:
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': 'No valid users to assign role',
-                'successes': [],
-                'failures': failed_validations,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': 0,
-                    'failure_count': len(failed_validations)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": "No valid users to assign role",
+                "successes": [],
+                "failures": failed_validations,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": 0,
+                    "failure_count": len(failed_validations),
+                },
             }
 
         successes = []
@@ -384,45 +402,47 @@ The THE BOT Platform Team
                     # Fetch updated users for response
                     updated_users = User.objects.filter(id__in=valid_ids)
                     for user in updated_users:
-                        successes.append({
-                            'user_id': user.id,
-                            'email': user.email,
-                            'full_name': user.get_full_name(),
-                            'new_role': new_role
-                        })
+                        successes.append(
+                            {
+                                "user_id": user.id,
+                                "email": user.email,
+                                "full_name": user.get_full_name(),
+                                "new_role": new_role,
+                            }
+                        )
 
                     # Log audit
                     self._log_audit(
-                        'bulk_assign_role',
+                        "bulk_assign_role",
                         valid_ids,
-                        {'new_role': new_role, 'updated_count': updated},
-                        request
+                        {"new_role": new_role, "updated_count": updated},
+                        request,
                     )
         except Exception as e:
             logger.error(f"Bulk role assignment failed: {str(e)}")
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': str(e),
-                'successes': successes,
-                'failures': failures,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': len(successes),
-                    'failure_count': len(failures)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": str(e),
+                "successes": successes,
+                "failures": failures,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": len(successes),
+                    "failure_count": len(failures),
+                },
             }
 
         return {
-            'operation_id': self.operation_id,
-            'success': True,
-            'successes': successes,
-            'failures': failures,
-            'summary': {
-                'total_requested': len(user_ids),
-                'success_count': len(successes),
-                'failure_count': len(failures)
-            }
+            "operation_id": self.operation_id,
+            "success": True,
+            "successes": successes,
+            "failures": failures,
+            "summary": {
+                "total_requested": len(user_ids),
+                "success_count": len(successes),
+                "failure_count": len(failures),
+            },
         }
 
     def bulk_reset_password(self, user_ids: List[int], request=None) -> Dict[str, Any]:
@@ -441,17 +461,17 @@ The THE BOT Platform Team
 
         if not valid_ids:
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': 'No valid users to reset passwords',
-                'successes': [],
-                'failures': failed_validations,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': 0,
-                    'failure_count': len(failed_validations),
-                    'emails_sent': 0
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": "No valid users to reset passwords",
+                "successes": [],
+                "failures": failed_validations,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": 0,
+                    "failure_count": len(failed_validations),
+                    "emails_sent": 0,
+                },
             }
 
         successes = []
@@ -467,60 +487,65 @@ The THE BOT Platform Team
                     # Generate temporary password
                     temp_password = get_random_string(
                         length=12,
-                        allowed_chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%'
+                        allowed_chars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%",
                     )
 
                     # Set password
                     user.set_password(temp_password)
-                    user.save(update_fields=['password'])
+                    user.save(update_fields=["password"])
 
                     # Try to send email
                     email_sent = self._send_password_reset_email(user, temp_password)
                     if email_sent:
                         emails_sent += 1
 
-                    successes.append({
-                        'user_id': user.id,
-                        'email': user.email,
-                        'full_name': user.get_full_name(),
-                        'temp_password': temp_password,  # Return to admin who will distribute
-                        'email_sent': email_sent
-                    })
+                    successes.append(
+                        {
+                            "user_id": user.id,
+                            "email": user.email,
+                            "full_name": user.get_full_name(),
+                            "email_sent": email_sent,
+                            "message": "Password reset link sent to email",
+                        }
+                    )
 
                 # Log audit
                 self._log_audit(
-                    'bulk_reset_password',
+                    "bulk_reset_password",
                     valid_ids,
-                    {'emails_sent': emails_sent, 'password_reset_count': len(successes)},
-                    request
+                    {
+                        "emails_sent": emails_sent,
+                        "password_reset_count": len(successes),
+                    },
+                    request,
                 )
         except Exception as e:
             logger.error(f"Bulk password reset failed: {str(e)}")
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': str(e),
-                'successes': successes,
-                'failures': failures,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': len(successes),
-                    'failure_count': len(failures),
-                    'emails_sent': emails_sent
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": str(e),
+                "successes": successes,
+                "failures": failures,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": len(successes),
+                    "failure_count": len(failures),
+                    "emails_sent": emails_sent,
+                },
             }
 
         return {
-            'operation_id': self.operation_id,
-            'success': True,
-            'successes': successes,
-            'failures': failures,
-            'summary': {
-                'total_requested': len(user_ids),
-                'success_count': len(successes),
-                'failure_count': len(failures),
-                'emails_sent': emails_sent
-            }
+            "operation_id": self.operation_id,
+            "success": True,
+            "successes": successes,
+            "failures": failures,
+            "summary": {
+                "total_requested": len(user_ids),
+                "success_count": len(successes),
+                "failure_count": len(failures),
+                "emails_sent": emails_sent,
+            },
         }
 
     def bulk_suspend(self, user_ids: List[int], request=None) -> Dict[str, Any]:
@@ -572,16 +597,16 @@ The THE BOT Platform Team
 
         if not valid_ids:
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': 'No valid users to delete',
-                'successes': [],
-                'failures': failed_validations,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': 0,
-                    'failure_count': len(failed_validations)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": "No valid users to delete",
+                "successes": [],
+                "failures": failed_validations,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": 0,
+                    "failure_count": len(failed_validations),
+                },
             }
 
         successes = []
@@ -594,45 +619,47 @@ The THE BOT Platform Team
 
                 for user in users_to_delete:
                     user.is_active = False
-                    user.save(update_fields=['is_active'])
+                    user.save(update_fields=["is_active"])
 
-                    successes.append({
-                        'user_id': user.id,
-                        'email': user.email,
-                        'full_name': user.get_full_name(),
-                        'status': 'archived'
-                    })
+                    successes.append(
+                        {
+                            "user_id": user.id,
+                            "email": user.email,
+                            "full_name": user.get_full_name(),
+                            "status": "archived",
+                        }
+                    )
 
                 # Log audit - note: we use action ADMIN_ACTION with 'delete' metadata
                 self._log_audit(
-                    'bulk_delete',
+                    "bulk_delete",
                     valid_ids,
-                    {'archived_count': len(successes)},
-                    request
+                    {"archived_count": len(successes)},
+                    request,
                 )
         except Exception as e:
             logger.error(f"Bulk deletion failed: {str(e)}")
             return {
-                'operation_id': self.operation_id,
-                'success': False,
-                'error': str(e),
-                'successes': successes,
-                'failures': failures,
-                'summary': {
-                    'total_requested': len(user_ids),
-                    'success_count': len(successes),
-                    'failure_count': len(failures)
-                }
+                "operation_id": self.operation_id,
+                "success": False,
+                "error": str(e),
+                "successes": successes,
+                "failures": failures,
+                "summary": {
+                    "total_requested": len(user_ids),
+                    "success_count": len(successes),
+                    "failure_count": len(failures),
+                },
             }
 
         return {
-            'operation_id': self.operation_id,
-            'success': True,
-            'successes': successes,
-            'failures': failures,
-            'summary': {
-                'total_requested': len(user_ids),
-                'success_count': len(successes),
-                'failure_count': len(failures)
-            }
+            "operation_id": self.operation_id,
+            "success": True,
+            "successes": successes,
+            "failures": failures,
+            "summary": {
+                "total_requested": len(user_ids),
+                "success_count": len(successes),
+                "failure_count": len(failures),
+            },
         }

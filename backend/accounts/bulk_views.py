@@ -12,6 +12,7 @@ Endpoints for managing multiple users atomically:
 """
 
 import logging
+from django_ratelimit.decorators import ratelimit
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -47,6 +48,7 @@ class BulkUserOperationsViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser]
     authentication_classes = [TokenAuthentication, SessionAuthentication]
 
+    @ratelimit(key="user", rate="10/h", method="POST")
     @action(detail=False, methods=["post"])
     def bulk_activate(self, request):
         """
@@ -171,6 +173,7 @@ class BulkUserOperationsViewSet(viewsets.ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @ratelimit(key="user", rate="5/h", method="POST")
     @action(detail=False, methods=["post"])
     def bulk_reset_password(self, request):
         """
@@ -304,6 +307,7 @@ class BulkUserOperationsViewSet(viewsets.ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @ratelimit(key="user", rate="3/h", method="POST")
     @action(detail=False, methods=["post"])
     def bulk_delete(self, request):
         """

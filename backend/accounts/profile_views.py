@@ -86,6 +86,7 @@ class StudentProfileView(APIView):
     authentication_classes = [CustomTokenAuthentication]
     permission_classes = [IsAuthenticated, IsStudent]
 
+    @transaction.atomic
     def get(self, request) -> Response:
         """Получить данные профиля студента"""
 
@@ -141,7 +142,7 @@ class StudentProfileView(APIView):
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
                 ProfileService.handle_avatar_upload(
-                    profile=profile, file=request.FILES["avatar"]
+                    user=request.user, file=request.FILES["avatar"]
                 )
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
@@ -363,7 +364,7 @@ class TeacherProfileView(APIView):
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
                 ProfileService.handle_avatar_upload(
-                    profile=profile, file=request.FILES["avatar"]
+                    user=request.user, file=request.FILES["avatar"]
                 )
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
@@ -526,7 +527,7 @@ class TutorProfileView(APIView):
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
                 ProfileService.handle_avatar_upload(
-                    profile=profile, file=request.FILES["avatar"]
+                    user=request.user, file=request.FILES["avatar"]
                 )
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()
@@ -665,7 +666,7 @@ class ParentProfileView(APIView):
             if "avatar" in request.FILES:
                 # handle_avatar_upload сохраняет файл и обновляет user.avatar
                 ProfileService.handle_avatar_upload(
-                    profile=profile, file=request.FILES["avatar"]
+                    user=request.user, file=request.FILES["avatar"]
                 )
                 # Обновляем request.user из БД для получения актуального avatar
                 request.user.refresh_from_db()

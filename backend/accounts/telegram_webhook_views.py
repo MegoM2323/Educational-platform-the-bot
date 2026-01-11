@@ -1,6 +1,7 @@
 """
 Webhook view для обработки Telegram updates.
 Альтернатива polling режиму для production.
+SECURITY: Uses X-Telegram-Bot-Api-Secret-Token header for authentication.
 """
 import hmac
 import json
@@ -21,19 +22,21 @@ logger = logging.getLogger(__name__)
 @method_decorator(csrf_exempt, name="dispatch")
 class TelegramWebhookView(View):
     """
-    POST /api/telegram/webhook/<secret>/
+    POST /api/profile/telegram/webhook/
     Обрабатывает updates от Telegram.
-    Secret токен в URL для аутентификации.
+    Аутентификация через заголовок X-Telegram-Bot-Api-Secret-Token.
+    SECURITY: Secret in header only, not in URL.
     """
 
-    def post(self, request: HttpRequest, secret: str) -> HttpResponse:
+    def post(self, request: HttpRequest) -> HttpResponse:
         bot_secret = getattr(settings, "TELEGRAM_BOT_SECRET", "")
+        secret_header = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+
         if not bot_secret:
             logger.error("[TelegramWebhook] TELEGRAM_BOT_SECRET not configured")
             return HttpResponse(status=500)
 
-        # Use constant-time comparison to prevent timing attacks
-        if not hmac.compare_digest(secret, bot_secret):
+        if not hmac.compare_digest(secret_header, bot_secret):
             logger.warning(
                 f"[TelegramWebhook] Invalid secret from IP={request.META.get('REMOTE_ADDR')}"
             )

@@ -1,8 +1,15 @@
 from django.contrib.auth.models import AbstractUser
-from django.db import models
-from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator, MaxLengthValidator
+from django.db import models, transaction
+from django.core.validators import (
+    RegexValidator,
+    MaxValueValidator,
+    MinValueValidator,
+    MaxLengthValidator,
+)
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 import logging
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +119,7 @@ class User(AbstractUser):
             _admin_override: If True, allows changes to protected fields (use only for admin operations)
         """
         old_role = None
+        new_role = self.role  # Capture intended new role before any restoration
 
         if self.pk and not _admin_override:
             original = User.objects.get(pk=self.pk)
@@ -121,6 +129,9 @@ class User(AbstractUser):
 
             for field in protected_fields:
                 setattr(self, field, getattr(original, field))
+        elif self.pk and _admin_override:
+            original = User.objects.get(pk=self.pk)
+            old_role = original.role
 
         if self.role == self.Role.ADMIN:
             if not self.is_staff or not self.is_superuser:
@@ -139,15 +150,19 @@ class User(AbstractUser):
 
         super().save(*args, **kwargs)
 
-        if old_role and old_role != self.role:
-            self._handle_role_change(old_role, self.role)
+        if old_role and old_role != new_role:
+            self._handle_role_change(old_role, new_role)
 
+    @transaction.atomic
     def _handle_role_change(self, old_role, new_role):
         """
-        Handle profile deletion/creation when user role changes.
+        Atomically change user role with data preservation via archiving.
 
-        When a user changes role, delete the old profile and create a new one.
-        Admin role does not have a profile.
+        When a user changes role, archive the old profile data, delete the old profile,
+        and create a new one. Admin role does not have a profile.
+
+        All operations are atomic - if any step fails, the entire transaction rolls back.
+        Profile data is archived in UserProfileArchive for compliance and recovery.
 
         Sets a flag to prevent cascade delete signal from deleting the User
         when deleting the old profile during role change.
@@ -155,25 +170,73 @@ class User(AbstractUser):
         self._in_role_change = True
 
         try:
-            if old_role == self.Role.STUDENT and hasattr(self, "student_profile"):
-                self.student_profile.delete()
-            elif old_role == self.Role.TEACHER and hasattr(self, "teacher_profile"):
-                self.teacher_profile.delete()
-            elif old_role == self.Role.TUTOR and hasattr(self, "tutor_profile"):
-                self.tutor_profile.delete()
-            elif old_role == self.Role.PARENT and hasattr(self, "parent_profile"):
-                self.parent_profile.delete()
+            with transaction.atomic():
+                if old_role == self.Role.STUDENT and hasattr(self, "student_profile"):
+                    self._archive_profile_data(self.student_profile, old_role)
+                    self.student_profile.delete()
+                elif old_role == self.Role.TEACHER and hasattr(self, "teacher_profile"):
+                    self._archive_profile_data(self.teacher_profile, old_role)
+                    self.teacher_profile.delete()
+                elif old_role == self.Role.TUTOR and hasattr(self, "tutor_profile"):
+                    self._archive_profile_data(self.tutor_profile, old_role)
+                    self.tutor_profile.delete()
+                elif old_role == self.Role.PARENT and hasattr(self, "parent_profile"):
+                    self._archive_profile_data(self.parent_profile, old_role)
+                    self.parent_profile.delete()
 
-            if new_role == self.Role.STUDENT:
-                StudentProfile.objects.get_or_create(user=self)
-            elif new_role == self.Role.TEACHER:
-                TeacherProfile.objects.get_or_create(user=self)
-            elif new_role == self.Role.TUTOR:
-                TutorProfile.objects.get_or_create(user=self)
-            elif new_role == self.Role.PARENT:
-                ParentProfile.objects.get_or_create(user=self)
+                if new_role == self.Role.STUDENT:
+                    StudentProfile.objects.get_or_create(user=self)
+                elif new_role == self.Role.TEACHER:
+                    TeacherProfile.objects.get_or_create(user=self)
+                elif new_role == self.Role.TUTOR:
+                    TutorProfile.objects.get_or_create(user=self)
+                elif new_role == self.Role.PARENT:
+                    ParentProfile.objects.get_or_create(user=self)
+
+        except Exception as e:
+            logger.error(
+                f"Role change failed for user {self.id} ({self.email}): {str(e)}",
+                exc_info=True,
+            )
+            raise
         finally:
             self._in_role_change = False
+
+    def _archive_profile_data(self, profile, role_type):
+        """
+        Archive profile data before deletion for compliance and recovery.
+
+        Creates a UserProfileArchive record containing serialized profile data
+        before the profile is deleted.
+
+        Args:
+            profile: The profile instance to archive (StudentProfile, TeacherProfile, etc.)
+            role_type: The role type being changed from (User.Role.STUDENT, etc.)
+        """
+        try:
+            profile_data = {
+                "id": profile.id,
+                "user_id": profile.user_id,
+                "role": role_type,
+                "archived_at": timezone.now().isoformat(),
+            }
+
+            for field in profile._meta.fields:
+                if field.name not in ["id", "user"]:
+                    value = getattr(profile, field.name)
+                    if isinstance(value, (str, int, float, bool, type(None))):
+                        profile_data[field.name] = value
+
+            UserProfileArchive.objects.create(
+                user=self, old_role=role_type, archived_data=profile_data
+            )
+            logger.info(f"Archived {role_type} profile data for user {self.id}")
+        except Exception as e:
+            logger.error(
+                f"Failed to archive profile data for user {self.id}: {str(e)}",
+                exc_info=True,
+            )
+            raise
 
 
 class StudentProfile(models.Model):
@@ -271,20 +334,24 @@ class StudentProfile(models.Model):
         if errors:
             raise ValidationError(errors)
 
+    @transaction.atomic
     def delete(self, *args, **kwargs):
         """
-        Cascade delete related data when StudentProfile is deleted.
-        Removes all enrollments, lessons, chat participants associated with the student.
+        Atomically cascade delete related data when StudentProfile is deleted.
+
+        Removes all enrollments, lessons, and chat participants associated with the student.
+        All cascade operations are performed in a single transaction - if any operation fails,
+        the entire deletion is rolled back and no orphaned records are created.
         """
         from materials.models import SubjectEnrollment
         from scheduling.models import Lesson
         from chat.models import ChatParticipant
 
-        SubjectEnrollment.objects.filter(student=self.user).delete()
-        Lesson.objects.filter(student=self.user).delete()
-        ChatParticipant.objects.filter(user=self.user).delete()
-
-        super().delete(*args, **kwargs)
+        with transaction.atomic():
+            SubjectEnrollment.objects.filter(student=self.user).delete()
+            Lesson.objects.filter(student=self.user).delete()
+            ChatParticipant.objects.filter(user=self.user).delete()
+            super().delete(*args, **kwargs)
 
 
 class TeacherProfile(models.Model):
@@ -303,7 +370,7 @@ class TeacherProfile(models.Model):
     experience_years = models.PositiveIntegerField(
         default=0,
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        verbose_name="Опыт работы (лет)"
+        verbose_name="Опыт работы (лет)",
     )
 
     bio = models.TextField(blank=True, verbose_name="Биография")
@@ -339,7 +406,7 @@ class TutorProfile(models.Model):
     experience_years = models.PositiveIntegerField(
         default=0,
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        verbose_name="Опыт работы (лет)"
+        verbose_name="Опыт работы (лет)",
     )
 
     bio = models.TextField(blank=True, verbose_name="Биография")
@@ -489,3 +556,53 @@ class TelegramLinkToken(models.Model):
         from django.utils import timezone
 
         return timezone.now() > self.expires_at
+
+
+class UserProfileArchive(models.Model):
+    """
+    Archive of deleted user profiles for compliance and recovery.
+
+    When a user changes roles, their old profile data is archived before deletion.
+    This allows for compliance, audit trails, and potential data recovery.
+
+    Fields:
+        user: Reference to the User whose profile was archived
+        old_role: The role being changed FROM (e.g., User.Role.STUDENT)
+        archived_data: JSON object containing serialized profile fields
+        archived_at: Timestamp when the profile was archived
+    """
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile_archives",
+        verbose_name="Пользователь",
+    )
+
+    old_role = models.CharField(
+        max_length=20,
+        choices=User.Role.choices,
+        verbose_name="Старая роль",
+    )
+
+    archived_data = models.JSONField(
+        default=dict,
+        verbose_name="Архивированные данные профиля",
+    )
+
+    archived_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Дата архивирования",
+    )
+
+    class Meta:
+        verbose_name = "Архив профиля пользователя"
+        verbose_name_plural = "Архивы профилей пользователей"
+        ordering = ["-archived_at"]
+        indexes = [
+            models.Index(fields=["user", "-archived_at"]),
+            models.Index(fields=["old_role", "-archived_at"]),
+        ]
+
+    def __str__(self):
+        return f"Archive: {self.user.email} ({self.old_role}) at {self.archived_at}"

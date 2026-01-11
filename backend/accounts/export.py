@@ -21,6 +21,24 @@ from django.conf import settings
 User = get_user_model()
 
 
+def escape_csv_formula(value: Any) -> Any:
+    """
+    Escape CSV formula injection attacks.
+
+    Prepends single quote to values starting with formula characters
+    (=, +, -, @) to prevent Excel/LibreOffice from interpreting as formulas.
+
+    Args:
+        value: Value to escape
+
+    Returns:
+        Escaped value (with ' prefix if needed)
+    """
+    if isinstance(value, str) and value and value[0] in "=+@-":
+        return "'" + value
+    return value
+
+
 class UserDataExporter:
     """
     Collects and exports user data in GDPR-compliant manner.
@@ -44,14 +62,14 @@ class UserDataExporter:
             dict: Complete user data structure
         """
         self.export_data = {
-            'user': self._export_user_profile(),
-            'profile': self._export_role_profiles(),
-            'notifications': self._export_notifications(),
-            'messages': self._export_messages(),
-            'assignments': self._export_assignments(),
-            'payments': self._export_payments(),
-            'activity': self._export_activity(),
-            'export_timestamp': timezone.now().isoformat(),
+            "user": self._export_user_profile(),
+            "profile": self._export_role_profiles(),
+            "notifications": self._export_notifications(),
+            "messages": self._export_messages(),
+            "assignments": self._export_assignments(),
+            "payments": self._export_payments(),
+            "activity": self._export_activity(),
+            "export_timestamp": timezone.now().isoformat(),
         }
         return self.export_data
 
@@ -63,18 +81,18 @@ class UserDataExporter:
             dict: User profile data
         """
         return {
-            'id': self.user.id,
-            'username': self.user.username,
-            'email': self.user.email,
-            'first_name': self.user.first_name,
-            'last_name': self.user.last_name,
-            'full_name': self.user.get_full_name(),
-            'role': self.user.role,
-            'phone': self.user.phone,
-            'is_verified': self.user.is_verified,
-            'is_active': self.user.is_active,
-            'created_at': self.user.created_at.isoformat(),
-            'updated_at': self.user.updated_at.isoformat(),
+            "id": self.user.id,
+            "username": self.user.username,
+            "email": self.user.email,
+            "first_name": self.user.first_name,
+            "last_name": self.user.last_name,
+            "full_name": self.user.get_full_name(),
+            "role": self.user.role,
+            "phone": self.user.phone,
+            "is_verified": self.user.is_verified,
+            "is_active": self.user.is_active,
+            "created_at": self.user.created_at.isoformat(),
+            "updated_at": self.user.updated_at.isoformat(),
         }
 
     def _export_role_profiles(self) -> Dict[str, Any]:
@@ -87,45 +105,45 @@ class UserDataExporter:
         profiles = {}
 
         # Student profile
-        if hasattr(self.user, 'student_profile'):
+        if hasattr(self.user, "student_profile"):
             sp = self.user.student_profile
-            profiles['student'] = {
-                'grade': sp.grade,
-                'goal': sp.goal,
-                'progress_percentage': sp.progress_percentage,
-                'streak_days': sp.streak_days,
-                'total_points': sp.total_points,
-                'accuracy_percentage': sp.accuracy_percentage,
-                'telegram': sp.telegram,
+            profiles["student"] = {
+                "grade": sp.grade,
+                "goal": sp.goal,
+                "progress_percentage": sp.progress_percentage,
+                "streak_days": sp.streak_days,
+                "total_points": sp.total_points,
+                "accuracy_percentage": sp.accuracy_percentage,
+                "telegram": sp.telegram,
             }
 
         # Teacher profile
-        if hasattr(self.user, 'teacher_profile'):
+        if hasattr(self.user, "teacher_profile"):
             tp = self.user.teacher_profile
-            profiles['teacher'] = {
-                'subject': tp.subject,
-                'experience_years': tp.experience_years,
-                'bio': tp.bio,
-                'telegram': tp.telegram,
+            profiles["teacher"] = {
+                "subject": tp.subject,
+                "experience_years": tp.experience_years,
+                "bio": tp.bio,
+                "telegram": tp.telegram,
             }
 
         # Tutor profile
-        if hasattr(self.user, 'tutor_profile'):
+        if hasattr(self.user, "tutor_profile"):
             tp = self.user.tutor_profile
-            profiles['tutor'] = {
-                'specialization': tp.specialization,
-                'experience_years': tp.experience_years,
-                'bio': tp.bio,
-                'telegram': tp.telegram,
+            profiles["tutor"] = {
+                "specialization": tp.specialization,
+                "experience_years": tp.experience_years,
+                "bio": tp.bio,
+                "telegram": tp.telegram,
             }
 
         # Parent profile
-        if hasattr(self.user, 'parent_profile'):
+        if hasattr(self.user, "parent_profile"):
             pp = self.user.parent_profile
-            profiles['parent'] = {
-                'relationship': pp.relationship,
-                'telegram': pp.telegram,
-                'children_count': pp.children_students.count(),
+            profiles["parent"] = {
+                "telegram": pp.telegram,
+                "telegram_id": pp.telegram_id,
+                "children_count": pp.children.count(),
             }
 
         return profiles
@@ -139,12 +157,13 @@ class UserDataExporter:
         """
         from notifications.models import Notification
 
-        notifications = Notification.objects.filter(
-            user=self.user
-        ).values(
-            'id', 'type', 'title', 'message', 'is_read',
-            'created_at', 'read_at'
-        ).order_by('-created_at')
+        notifications = (
+            Notification.objects.filter(user=self.user)
+            .values(
+                "id", "type", "title", "message", "is_read", "created_at", "read_at"
+            )
+            .order_by("-created_at")
+        )
 
         return list(notifications)
 
@@ -152,19 +171,41 @@ class UserDataExporter:
         """
         Export user's chat messages (only their own side).
 
+        Uses iterator(chunk_size=1000) to avoid loading all messages into memory.
+        For large datasets (100K+ messages), use _export_messages_generator() instead.
+
         Returns:
             list: User's messages
         """
         from chat.models import Message
 
-        messages = Message.objects.filter(
-            sender=self.user
-        ).values(
-            'id', 'content', 'created_at', 'is_edited',
-            'edited_at', 'room_id'
-        ).order_by('created_at')
+        messages = (
+            Message.objects.filter(sender=self.user)
+            .values("id", "content", "created_at", "is_edited", "edited_at", "room_id")
+            .order_by("created_at")
+        )
 
-        return list(messages)
+        # Use iterator with chunk_size to process in batches
+        return [msg for msg in messages.iterator(chunk_size=1000)]
+
+    def _export_messages_generator(self):
+        """
+        Generator for exporting messages without loading all into memory.
+
+        Yields:
+            dict: Message data
+        """
+        from chat.models import Message
+
+        messages = (
+            Message.objects.filter(sender=self.user)
+            .values("id", "content", "created_at", "is_edited", "edited_at", "room_id")
+            .order_by("created_at")
+            .iterator(chunk_size=1000)
+        )
+
+        for message in messages:
+            yield message
 
     def _export_assignments(self) -> Dict[str, Any]:
         """
@@ -175,30 +216,42 @@ class UserDataExporter:
         """
         from assignments.models import Assignment, AssignmentSubmission
 
-        assignments_data = {
-            'assigned': [],
-            'submissions': []
-        }
+        assignments_data = {"assigned": [], "submissions": []}
 
         # Assignments assigned to user
-        assigned = Assignment.objects.filter(
-            assigned_to=self.user
-        ).values(
-            'id', 'title', 'description', 'type', 'status',
-            'max_score', 'start_date', 'due_date'
-        ).order_by('-due_date')
+        assigned = (
+            Assignment.objects.filter(assigned_to=self.user)
+            .values(
+                "id",
+                "title",
+                "description",
+                "type",
+                "status",
+                "max_score",
+                "start_date",
+                "due_date",
+            )
+            .order_by("-due_date")
+        )
 
-        assignments_data['assigned'] = list(assigned)
+        assignments_data["assigned"] = list(assigned)
 
         # Submissions made by user
-        submissions = AssignmentSubmission.objects.filter(
-            student=self.user
-        ).values(
-            'id', 'assignment_id', 'status', 'score',
-            'feedback', 'submitted_at', 'graded_at'
-        ).order_by('-submitted_at')
+        submissions = (
+            AssignmentSubmission.objects.filter(student=self.user)
+            .values(
+                "id",
+                "assignment_id",
+                "status",
+                "score",
+                "feedback",
+                "submitted_at",
+                "graded_at",
+            )
+            .order_by("-submitted_at")
+        )
 
-        assignments_data['submissions'] = list(submissions)
+        assignments_data["submissions"] = list(submissions)
 
         return assignments_data
 
@@ -211,30 +264,27 @@ class UserDataExporter:
         """
         from payments.models import Payment, Invoice
 
-        payments_data = {
-            'payments': [],
-            'invoices': []
-        }
+        payments_data = {"payments": [], "invoices": []}
 
         # Payments
-        payments = Payment.objects.filter(
-            customer_id=self.user.id
-        ).values(
-            'id', 'amount', 'status', 'service_name',
-            'created', 'paid_at'
-        ).order_by('-created')
+        payments = (
+            Payment.objects.filter(customer_id=self.user.id)
+            .values("id", "amount", "status", "service_name", "created", "paid_at")
+            .order_by("-created")
+        )
 
-        payments_data['payments'] = list(payments)
+        payments_data["payments"] = list(payments)
 
         # Invoices
-        invoices = Invoice.objects.filter(
-            user=self.user
-        ).values(
-            'id', 'invoice_number', 'amount', 'status',
-            'created_at', 'due_date'
-        ).order_by('-created_at')
+        invoices = (
+            Invoice.objects.filter(user=self.user)
+            .values(
+                "id", "invoice_number", "amount", "status", "created_at", "due_date"
+            )
+            .order_by("-created_at")
+        )
 
-        payments_data['invoices'] = list(invoices)
+        payments_data["invoices"] = list(invoices)
 
         return payments_data
 
@@ -247,12 +297,19 @@ class UserDataExporter:
         """
         from core.models import ActivityLog
 
-        activity = ActivityLog.objects.filter(
-            user=self.user
-        ).values(
-            'id', 'action', 'resource_type', 'resource_id',
-            'ip_address', 'user_agent', 'timestamp'
-        ).order_by('-timestamp')[:1000]  # Last 1000 events
+        activity = (
+            ActivityLog.objects.filter(user=self.user)
+            .values(
+                "id",
+                "action",
+                "resource_type",
+                "resource_id",
+                "ip_address",
+                "user_agent",
+                "timestamp",
+            )
+            .order_by("-timestamp")[:1000]
+        )  # Last 1000 events
 
         return list(activity)
 
@@ -264,16 +321,25 @@ class UserDataExporter:
             str: JSON-formatted user data
         """
         # Convert datetime objects to ISO format strings
-        return json.dumps(
-            self.export_data,
-            default=str,
-            indent=2,
-            ensure_ascii=False
-        )
+        return json.dumps(self.export_data, default=str, indent=2, ensure_ascii=False)
+
+    def _escape_row(self, row: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Escape all values in a row to prevent CSV injection.
+
+        Args:
+            row: Dictionary of values
+
+        Returns:
+            Dictionary with escaped values
+        """
+        return {k: escape_csv_formula(v) for k, v in row.items()}
 
     def to_csv(self) -> Dict[str, str]:
         """
         Export data as CSV (multiple files).
+
+        All user-controlled data is escaped to prevent formula injection attacks.
 
         Returns:
             dict: File names mapped to CSV content
@@ -282,65 +348,81 @@ class UserDataExporter:
 
         # User profile CSV
         user_csv = StringIO()
-        writer = csv.DictWriter(user_csv, fieldnames=self.export_data['user'].keys())
+        escaped_user = self._escape_row(self.export_data["user"])
+        writer = csv.DictWriter(user_csv, fieldnames=escaped_user.keys())
         writer.writeheader()
-        writer.writerow(self.export_data['user'])
-        csv_files['user.csv'] = user_csv.getvalue()
+        writer.writerow(escaped_user)
+        csv_files["user.csv"] = user_csv.getvalue()
 
         # Notifications CSV
-        if self.export_data['notifications']:
+        if self.export_data["notifications"]:
             notif_csv = StringIO()
             writer = csv.DictWriter(
-                notif_csv,
-                fieldnames=self.export_data['notifications'][0].keys()
+                notif_csv, fieldnames=self.export_data["notifications"][0].keys()
             )
             writer.writeheader()
-            writer.writerows(self.export_data['notifications'])
-            csv_files['notifications.csv'] = notif_csv.getvalue()
+            escaped_rows = [
+                self._escape_row(row) for row in self.export_data["notifications"]
+            ]
+            writer.writerows(escaped_rows)
+            csv_files["notifications.csv"] = notif_csv.getvalue()
 
         # Messages CSV
-        if self.export_data['messages']:
+        if self.export_data["messages"]:
             msg_csv = StringIO()
             writer = csv.DictWriter(
-                msg_csv,
-                fieldnames=self.export_data['messages'][0].keys()
+                msg_csv, fieldnames=self.export_data["messages"][0].keys()
             )
             writer.writeheader()
-            writer.writerows(self.export_data['messages'])
-            csv_files['messages.csv'] = msg_csv.getvalue()
+            escaped_rows = [
+                self._escape_row(row) for row in self.export_data["messages"]
+            ]
+            writer.writerows(escaped_rows)
+            csv_files["messages.csv"] = msg_csv.getvalue()
 
         # Assignments CSV
-        if self.export_data['assignments']['assigned']:
+        if self.export_data["assignments"]["assigned"]:
             assign_csv = StringIO()
             writer = csv.DictWriter(
                 assign_csv,
-                fieldnames=self.export_data['assignments']['assigned'][0].keys()
+                fieldnames=self.export_data["assignments"]["assigned"][0].keys(),
             )
             writer.writeheader()
-            writer.writerows(self.export_data['assignments']['assigned'])
-            csv_files['assignments.csv'] = assign_csv.getvalue()
+            escaped_rows = [
+                self._escape_row(row)
+                for row in self.export_data["assignments"]["assigned"]
+            ]
+            writer.writerows(escaped_rows)
+            csv_files["assignments.csv"] = assign_csv.getvalue()
 
         # Submissions CSV
-        if self.export_data['assignments']['submissions']:
+        if self.export_data["assignments"]["submissions"]:
             subm_csv = StringIO()
             writer = csv.DictWriter(
                 subm_csv,
-                fieldnames=self.export_data['assignments']['submissions'][0].keys()
+                fieldnames=self.export_data["assignments"]["submissions"][0].keys(),
             )
             writer.writeheader()
-            writer.writerows(self.export_data['assignments']['submissions'])
-            csv_files['submissions.csv'] = subm_csv.getvalue()
+            escaped_rows = [
+                self._escape_row(row)
+                for row in self.export_data["assignments"]["submissions"]
+            ]
+            writer.writerows(escaped_rows)
+            csv_files["submissions.csv"] = subm_csv.getvalue()
 
         # Payments CSV
-        if self.export_data['payments']['payments']:
+        if self.export_data["payments"]["payments"]:
             pay_csv = StringIO()
             writer = csv.DictWriter(
-                pay_csv,
-                fieldnames=self.export_data['payments']['payments'][0].keys()
+                pay_csv, fieldnames=self.export_data["payments"]["payments"][0].keys()
             )
             writer.writeheader()
-            writer.writerows(self.export_data['payments']['payments'])
-            csv_files['payments.csv'] = pay_csv.getvalue()
+            escaped_rows = [
+                self._escape_row(row)
+                for row in self.export_data["payments"]["payments"]
+            ]
+            writer.writerows(escaped_rows)
+            csv_files["payments.csv"] = pay_csv.getvalue()
 
         return csv_files
 
@@ -367,11 +449,7 @@ class ExportTokenGenerator:
         secret = settings.SECRET_KEY
         timestamp = timezone.now().isoformat()
         message = f"{user_id}:{filename}:{timestamp}".encode()
-        token = hmac.new(
-            secret.encode(),
-            message,
-            hashlib.sha256
-        ).hexdigest()
+        token = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
         return token
 
     @classmethod
@@ -391,11 +469,7 @@ class ExportTokenGenerator:
         # Verify token signature
         secret = settings.SECRET_KEY
         message = f"{user_id}:{filename}:{timestamp}".encode()
-        expected_token = hmac.new(
-            secret.encode(),
-            message,
-            hashlib.sha256
-        ).hexdigest()
+        expected_token = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
         if not hmac.compare_digest(token, expected_token):
             return False
@@ -414,7 +488,7 @@ class ExportFileManager:
     Manage export file storage and cleanup.
     """
 
-    EXPORT_DIR = 'user_exports'
+    EXPORT_DIR = "user_exports"
     CLEANUP_AFTER_DAYS = 7
 
     @classmethod
@@ -429,8 +503,8 @@ class ExportFileManager:
         Returns:
             str: File path
         """
-        timestamp = timezone.now().strftime('%Y%m%d_%H%M%S')
-        extension = 'json' if export_format == 'json' else 'zip'
+        timestamp = timezone.now().strftime("%Y%m%d_%H%M%S")
+        extension = "json" if export_format == "json" else "zip"
         filename = f"export_user_{user_id}_{timestamp}.{extension}"
         return f"{cls.EXPORT_DIR}/{filename}"
 

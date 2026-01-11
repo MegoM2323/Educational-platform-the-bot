@@ -382,36 +382,54 @@ def create_staff(request):
     try:
         with transaction.atomic():
             django_user = None
-            # Создаем локально в Django
+            # Создаем локально в Django - используем атомарный get_or_create
             username = email
-            if User.objects.filter(username=username).exists():
-                base = email.split("@")[0]
-                i = 1
-                username = f"{base}{i}@local"
-                while User.objects.filter(username=username).exists():
-                    i += 1
-                    username = f"{base}{i}@local"
-            try:
-                django_user = User.objects.create(
-                    username=username,
-                    email=email,
-                    first_name=first_name,
-                    last_name=last_name,
-                    role=role,
-                    is_active=True,
+            created = False
+            max_attempts = 100
+            attempt = 0
+
+            while attempt < max_attempts:
+                try:
+                    django_user, created = User.objects.get_or_create(
+                        username=username,
+                        defaults={
+                            "email": email,
+                            "role": role,
+                            "first_name": first_name,
+                            "last_name": last_name,
+                            "is_active": True,
+                        },
+                    )
+                    if created:
+                        break
+                    # Username exists - try next suffix
+                    base = email.split("@")[0]
+                    attempt += 1
+                    username = f"{base}{attempt}@local"
+                except IntegrityError as e:
+                    if "email" in str(e).lower():
+                        return Response(
+                            {"detail": "Email уже зарегистрирован"},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                    elif "username" in str(e).lower():
+                        # Try next suffix on username collision
+                        base = email.split("@")[0]
+                        attempt += 1
+                        username = f"{base}{attempt}@local"
+                        if attempt >= max_attempts:
+                            raise
+                    else:
+                        raise
+
+            if not created:
+                return Response(
+                    {
+                        "detail": f"Could not create unique username after {max_attempts} attempts"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-            except IntegrityError as e:
-                if "email" in str(e).lower():
-                    return Response(
-                        {"detail": "Email уже зарегистрирован"},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                elif "username" in str(e).lower():
-                    return Response(
-                        {"detail": "Пользователь с таким username уже существует"},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                raise
+
             django_user.set_password(generated_password)
             django_user.save()
 
@@ -1331,30 +1349,33 @@ def delete_user(request, user_id):
         user_id: ID пользователя
 
     Query params:
-        - soft: true/false (по умолчанию false - hard delete)
+        - hard_delete: true (required for permanent deletion with confirmation)
+        - confirm_hard_delete: user email (confirmation required for hard delete)
 
     Логика:
-        - Hard delete (по умолчанию): полное удаление из БД
-        - Soft delete (soft=true): is_active = False
+        - Soft delete (по умолчанию): is_active = False (GDPR-compliant, reversible)
+        - Hard delete (опционально): полное удаление из БД (требует подтверждения)
 
     Проверки:
         - Нельзя удалить самого себя
         - Нельзя удалить единственного суперпользователя (is_superuser=True)
+        - Hard delete требует явного подтверждения (hard_delete=true AND confirm_hard_delete={email})
 
     Каскадное удаление (при hard delete):
         - Профиль (StudentProfile, TeacherProfile, etc.)
         - SubjectEnrollment
         - Payment (помечаются как archived)
         - Report
+        - Сначала создается архив пользователя
 
     Returns:
         {
             "success": true,
-            "message": "Пользователь полностью удален из системы" | "Пользователь деактивирован (soft delete)"
+            "message": "Пользователь деактивирован" | "Пользователь полностью удален из системы"
         }
 
     Raises:
-        - 400: Попытка удалить себя или последнего superuser
+        - 400: Попытка удалить себя, последнего superuser, или hard delete без подтверждения
         - 404: Пользователь не найден
     """
     try:
@@ -1382,15 +1403,38 @@ def delete_user(request, user_id):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    soft_delete = request.query_params.get("soft", "false").lower() == "true"
+    # Check if hard delete is requested
+    hard_delete_requested = (
+        request.query_params.get("hard_delete", "false").lower() == "true"
+    )
+
+    if hard_delete_requested:
+        # Hard delete requires explicit confirmation with user email
+        confirmation_email = request.query_params.get("confirm_hard_delete", "")
+        if confirmation_email != user.email:
+            audit_logger.warning(
+                f"Admin {request.user.id} attempted hard delete without proper confirmation for user {user_id}"
+            )
+            return Response(
+                {
+                    "error": "Hard delete requires confirmation",
+                    "message": f"Pass ?confirm_hard_delete={user.email} to permanently delete this user",
+                    "warning": "This action is irreversible. User data will be permanently removed.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     with transaction.atomic():
-        if soft_delete:
-            user.is_active = False
-            user.save(update_fields=["is_active"])
-            message = "Пользователь деактивирован (soft delete)"
-            logger.info(f"[delete_user] Soft deleted user {user.id} ({user.email})")
-        else:
+        if hard_delete_requested:
+            # Archive user first (if UserArchive model exists)
+            try:
+                from accounts.models import UserArchive
+
+                UserArchive.create_from_user(user)
+            except (ImportError, AttributeError):
+                # UserArchive not available, continue with deletion
+                logger.debug("UserArchive not available, skipping archival")
+
             user_id_deleted = user.id
             user_email = user.email
             user.delete()
@@ -1399,8 +1443,17 @@ def delete_user(request, user_id):
                 f"[delete_user] Hard deleted user {user_id_deleted} ({user_email}) from database"
             )
             message = "Пользователь полностью удален из системы"
+            audit_logger.warning(
+                f"Admin {request.user.id} PERMANENTLY DELETED user {user_id}"
+            )
+        else:
+            # Default: soft delete (is_active = False)
+            user.is_active = False
+            user.save(update_fields=["is_active"])
+            message = "Пользователь деактивирован (soft delete)"
+            logger.info(f"[delete_user] Soft deleted user {user.id} ({user.email})")
+            audit_logger.info(f"Admin {request.user.id} soft-deleted user {user_id}")
 
-    audit_logger.info(f"Admin {request.user.id} deleted user {user_id}")
     return Response({"success": True, "message": message}, status=status.HTTP_200_OK)
 
 

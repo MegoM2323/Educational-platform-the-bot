@@ -26,7 +26,6 @@ class BotSecretAuthentication:
             logger.error("[TelegramLink] TELEGRAM_BOT_SECRET not configured")
             return False
         request_secret = request.headers.get("X-Bot-Secret", "")
-        # Use constant-time comparison to prevent timing attacks
         return hmac.compare_digest(request_secret, bot_secret)
 
 
@@ -35,6 +34,7 @@ class GenerateTelegramLinkView(APIView):
     POST /api/profile/telegram/generate-link/
     Генерирует токен и ссылку для привязки Telegram.
     Требует авторизации.
+    SECURITY: Response does NOT contain raw token, only link URL and TTL.
     """
 
     permission_classes = [IsAuthenticated]
@@ -43,10 +43,14 @@ class GenerateTelegramLinkView(APIView):
         try:
             result = TelegramLinkService.generate_link_token(request.user)
             logger.info(
-                f"[TelegramLink] Generated link token for user_id={request.user.id} "
-                f"email={request.user.email}"
+                f"[TelegramLink] Generated link token for user_id={request.user.id}"
             )
-            return Response(result)
+            response_data = {
+                "link": result["link"],
+                "expires_at": result["expires_at"],
+                "ttl_minutes": result["ttl_minutes"],
+            }
+            return Response(response_data)
         except ValueError as e:
             logger.warning(
                 f"[TelegramLink] Rate limit exceeded for user_id={request.user.id}: {e}"

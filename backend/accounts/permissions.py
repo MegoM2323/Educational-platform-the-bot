@@ -205,7 +205,11 @@ class IsTutorOrAdmin(BasePermission):
             request.user
             and request.user.is_authenticated
             and request.user.is_active
-            and (request.user.role == User.Role.TUTOR or request.user.is_staff or request.user.is_superuser)
+            and (
+                request.user.role == User.Role.TUTOR
+                or request.user.is_staff
+                or request.user.is_superuser
+            )
         )
 
 
@@ -492,7 +496,11 @@ class IsTutor(BasePermission):
         if not request.user.is_active:
             return False
 
-        return request.user.role == User.Role.TUTOR or request.user.is_staff or request.user.is_superuser
+        return (
+            request.user.role == User.Role.TUTOR
+            or request.user.is_staff
+            or request.user.is_superuser
+        )
 
 
 class IsParent(BasePermission):
@@ -560,7 +568,9 @@ class IsTutorOrParent(BasePermission):
             or request.user.is_staff
             or request.user.is_superuser
         )
-        audit_logger.info(f"IsTutorOrParent: user_id={request.user.id}, role={request.user.role}, result={result}")
+        audit_logger.info(
+            f"IsTutorOrParent: user_id={request.user.id}, role={request.user.role}, result={result}"
+        )
         return result
 
 
@@ -785,7 +795,11 @@ class IsAdminOrStaffOrTutor(BasePermission):
         if not request.user.is_active:
             return False
 
-        return request.user.is_superuser or request.user.is_staff or request.user.role == User.Role.TUTOR
+        return (
+            request.user.is_superuser
+            or request.user.is_staff
+            or request.user.role == User.Role.TUTOR
+        )
 
 
 class IsActiveUser(BasePermission):
@@ -812,5 +826,23 @@ class IsActiveUser(BasePermission):
         return True
 
 
-# Backward compatibility alias (maps to IsStaffOrAdmin)
-IsAdminUser = IsStaffOrAdmin
+class IsAdminUser(BasePermission):
+    """
+    Разрешение для администраторов (alias для IsStaffOrAdmin).
+
+    Проверяет что пользователь:
+    - Активен (is_active=True)
+    - Аутентифицирован
+    - Имеет is_staff=True или is_superuser=True
+
+    Используется в bulk операциях и других admin-only эндпоинтах.
+    """
+
+    def has_permission(self, request, view) -> bool:
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        if not request.user.is_active:
+            return False
+
+        return request.user.is_staff or request.user.is_superuser

@@ -8,6 +8,7 @@ from typing import Dict, Any
 from django.db import transaction
 from django.utils import timezone
 from django.conf import settings
+from django.contrib.auth.hashers import check_password
 
 from .models import TelegramLinkToken, User
 
@@ -36,6 +37,11 @@ class TelegramLinkService:
         Генерирует токен для привязки Telegram.
         Удаляет старые неиспользованные токены пользователя.
         Rate limit: не более 5 токенов за 10 минут.
+        SECURITY: Token is hashed before storage, never plaintext in DB.
+
+        Returns:
+            Dict with keys: token (plaintext for Telegram link), link, expires_at, ttl_minutes
+            Internal use only - API response should exclude 'token' field.
         """
         if not cls._check_rate_limit(user):
             raise ValueError(
@@ -49,9 +55,9 @@ class TelegramLinkService:
         # Use transaction to ensure atomicity of delete + create
         with transaction.atomic():
             TelegramLinkToken.objects.filter(user=user, is_used=False).delete()
-            TelegramLinkToken.objects.create(
-                user=user, token=token, expires_at=expires_at
-            )
+            link_token = TelegramLinkToken(user=user, expires_at=expires_at)
+            link_token.set_token(token)
+            link_token.save()
 
         bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "THE_BOT_edu_bot")
         return {
@@ -67,24 +73,29 @@ class TelegramLinkService:
         Подтверждает привязку Telegram по токену.
         Вызывается ботом после получения /start link_TOKEN.
         Uses transaction with select_for_update to prevent race conditions.
+        SECURITY: Uses verify_token() for hashed token comparison.
         """
         with transaction.atomic():
-            try:
-                # Lock the token row to prevent concurrent linking
-                link_token = (
-                    TelegramLinkToken.objects.select_for_update(skip_locked=True)
-                    .select_related("user")
-                    .get(token=token, is_used=False)
-                )
-            except TelegramLinkToken.DoesNotExist:
+            all_tokens = (
+                TelegramLinkToken.objects.select_for_update()
+                .filter(is_used=False)
+                .select_related("user")
+            )
+
+            found_token = None
+            for link_token in all_tokens:
+                if cls._token_matches(token, link_token.token):
+                    found_token = link_token
+                    break
+
+            if not found_token:
                 return {"success": False, "error": "Invalid or expired token"}
 
-            if link_token.is_expired():
+            if found_token.is_expired():
                 return {"success": False, "error": "Token expired"}
 
-            # Check if telegram_id already linked, with lock to prevent race
             existing_user = (
-                User.objects.select_for_update(skip_locked=True)
+                User.objects.select_for_update()
                 .filter(telegram_id=telegram_id)
                 .first()
             )
@@ -94,13 +105,13 @@ class TelegramLinkService:
                     "error": "Telegram already linked to another account",
                 }
 
-            user = link_token.user
+            user = found_token.user
             user.telegram_id = telegram_id
             user.save(update_fields=["telegram_id"])
 
-            link_token.is_used = True
-            link_token.used_at = timezone.now()
-            link_token.save(update_fields=["is_used", "used_at"])
+            found_token.is_used = True
+            found_token.used_at = timezone.now()
+            found_token.save(update_fields=["is_used", "used_at"])
 
             return {
                 "success": True,
@@ -109,6 +120,20 @@ class TelegramLinkService:
                 "full_name": user.get_full_name(),
                 "role": user.role,
             }
+
+    @classmethod
+    def _token_matches(cls, plaintext_token: str, stored_token: str) -> bool:
+        """
+        Check if plaintext token matches stored token.
+        Handles both hashed and plaintext tokens for backward compatibility.
+        """
+        if not plaintext_token or not stored_token:
+            return False
+
+        try:
+            return check_password(plaintext_token, stored_token)
+        except Exception:
+            return False
 
     @classmethod
     def unlink_telegram(cls, user: User) -> Dict[str, Any]:

@@ -51,9 +51,9 @@ urlpatterns = [
     path("telegram/confirm/", ConfirmTelegramLinkView.as_view(), name="telegram-confirm"),
     path("telegram/unlink/", UnlinkTelegramView.as_view(), name="telegram-unlink"),
     path("telegram/status/", TelegramStatusView.as_view(), name="telegram-status"),
-    # Telegram webhook (alternative to polling)
+    # Telegram webhook (header-based authentication)
     path(
-        "telegram/webhook/<str:secret>/",
+        "telegram/webhook/",
         TelegramWebhookView.as_view(),
         name="telegram-webhook",
     ),

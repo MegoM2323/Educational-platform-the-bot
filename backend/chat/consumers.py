@@ -29,11 +29,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
     - read: {"type": "read"} - отметить как прочитанное
     """
 
+    STATE_CONNECTING = "connecting"
+    STATE_CONNECTED = "connected"
+    STATE_DISCONNECTED = "disconnected"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._disconnected = False
+        self._state = self.STATE_CONNECTING
         self._access_checked = False
         self.heartbeat_manager = None
+        self._lifecycle_lock = asyncio.Lock()
 
     def _get_user_id(self):
         """Safe user_id extraction for logging"""
@@ -51,7 +56,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         1. accept() - confirm connection first
         2. group_add() - add to group after confirmation
         3. group_send() - broadcast after settled connection
-        4. heartbeat_manager.start() - start heartbeat LAST with _disconnected check
+        4. heartbeat_manager.start() - start heartbeat LAST with state check
+
+        State transitions: CONNECTING → CONNECTED (or DISCONNECTED on error)
         """
         self.room_id = self.scope["url_route"]["kwargs"]["room_id"]
         self.room_group_name = f"chat_{self.room_id}"
@@ -60,9 +67,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
         user_id = self._get_user_id()
         logger.info(f"User {user_id} attempting to connect to chat {self.room_id}")
 
+        if self._state != self.STATE_CONNECTING:
+            logger.warning(f"Connection attempt in state {self._state}, aborting")
+            await self.close()
+            return
+
         if not self.user or not self.user.is_authenticated:
             logger.warning(f"Unauthenticated connection attempt to chat {self.room_id}")
             await self.close()
+            self._state = self.STATE_DISCONNECTED
             return
 
         has_access = await ChatOperations.check_access(self.user, self.room_id)
@@ -70,105 +83,149 @@ class ChatConsumer(AsyncWebsocketConsumer):
             user_id = self._get_user_id()
             logger.warning(f"User {user_id} denied access to chat {self.room_id}")
             await self.close()
+            self._state = self.STATE_DISCONNECTED
             return
 
         self._access_checked = True
 
-        if self._disconnected:
-            logger.debug(
-                f"Connection cancelled for user {user_id}: already disconnected during auth"
-            )
+        if self._state != self.STATE_CONNECTING:
+            logger.debug(f"Connection cancelled for user {user_id}: disconnect called during auth")
             await self.close()
+            self._state = self.STATE_DISCONNECTED
             return
 
-        await self.accept()
+        async with self._lifecycle_lock:
+            logger.debug(f"User {user_id}: acquired lifecycle lock for accept()")
 
-        if self._disconnected:
-            logger.debug(
-                f"Connection cancelled for user {user_id}: disconnect called during accept()"
-            )
-            return
+            if self._state != self.STATE_CONNECTING:
+                logger.debug(
+                    f"Connection cancelled for user {user_id}: state is {self._state}, not CONNECTING"
+                )
+                await self.close()
+                return
 
-        register_consumer(self)
+            await self.accept()
+            logger.debug(f"User {user_id}: accepted WebSocket connection")
 
-        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+            if self._state != self.STATE_CONNECTING:
+                logger.debug(
+                    f"Connection cancelled for user {user_id}: disconnect called after accept()"
+                )
+                return
 
-        if not self._disconnected:
-            self.heartbeat_manager = HeartbeatManager(self)
-            await self.heartbeat_manager.start()
+            register_consumer(self)
+            logger.debug(f"User {user_id}: registered consumer")
 
-        user_id = self._get_user_id()
-        logger.info(f"User {user_id} connected to chat {self.room_id}")
+            await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+            logger.debug(f"User {user_id}: added to group {self.room_group_name}")
 
-        try:
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    "type": "user_joined",
-                    "user_id": self.user.id,
-                    "username": self.user.get_full_name() or self.user.username,
-                },
-            )
-        except Exception as e:
+            if self._state == self.STATE_CONNECTING:
+                self.heartbeat_manager = HeartbeatManager(self)
+                await self.heartbeat_manager.start()
+                logger.debug(f"User {user_id}: started heartbeat manager")
+
+                self._state = self.STATE_CONNECTED
+                logger.debug(f"User {user_id}: state transition CONNECTING → CONNECTED")
+            else:
+                logger.debug(
+                    f"Connection cancelled for user {user_id}: disconnect called before state transition"
+                )
+
+        if self._state == self.STATE_CONNECTED:
+            try:
+                await self.channel_layer.group_send(
+                    self.room_group_name,
+                    {
+                        "type": "user_joined",
+                        "user_id": self.user.id,
+                        "username": self.user.get_full_name() or self.user.username,
+                    },
+                )
+            except Exception as e:
+                user_id = self._get_user_id()
+                await ErrorHandler.broadcast_error(
+                    self,
+                    e,
+                    "user_joined",
+                    {
+                        "room_id": self.room_id,
+                        "user_id": user_id,
+                    },
+                )
+
             user_id = self._get_user_id()
-            await ErrorHandler.broadcast_error(
-                self,
-                e,
-                "user_joined",
-                {
-                    "room_id": self.room_id,
-                    "user_id": user_id,
-                },
-            )
+            logger.info(f"User {user_id} connected to chat {self.room_id}")
 
     async def disconnect(self, close_code):
-        """Отключение от WebSocket"""
-        if self._disconnected:
+        """
+        Отключение от WebSocket.
+
+        State transitions: CONNECTING/CONNECTED → DISCONNECTED
+        Guard checks ensure idempotency and proper cleanup.
+        """
+        if self._state == self.STATE_DISCONNECTED:
+            logger.debug(f"User {self._get_user_id()}: already disconnected, skipping")
             return
-        self._disconnected = True
 
-        if self.heartbeat_manager:
-            await self.heartbeat_manager.stop()
+        async with self._lifecycle_lock:
+            logger.debug(f"User {self._get_user_id()}: acquired lifecycle lock for disconnect()")
 
-        unregister_consumer(self)
+            if self._state == self.STATE_DISCONNECTED:
+                logger.debug(
+                    f"User {self._get_user_id()}: already disconnected in locked section, skipping"
+                )
+                return
 
-        try:
-            if hasattr(self, "room_group_name"):
-                try:
-                    if hasattr(self, "user") and self.user:
+            old_state = self._state
+            self._state = self.STATE_DISCONNECTED
+            logger.debug(f"User {self._get_user_id()}: state transition {old_state} → DISCONNECTED")
+
+            if self.heartbeat_manager:
+                logger.debug(f"User {self._get_user_id()}: stopping heartbeat manager")
+                await self.heartbeat_manager.stop()
+                self.heartbeat_manager = None
+
+            unregister_consumer(self)
+            logger.debug(f"User {self._get_user_id()}: unregistered consumer")
+
+            try:
+                if hasattr(self, "room_group_name"):
+                    try:
+                        if hasattr(self, "user") and self.user:
+                            user_id = self._get_user_id()
+                            await self.channel_layer.group_send(
+                                self.room_group_name,
+                                {
+                                    "type": "user_left",
+                                    "user_id": user_id,
+                                },
+                            )
+                    except Exception as e:
                         user_id = self._get_user_id()
-                        await self.channel_layer.group_send(
-                            self.room_group_name,
+                        await ErrorHandler.broadcast_error(
+                            self,
+                            e,
+                            "user_left",
                             {
-                                "type": "user_left",
+                                "room_id": self.room_id,
                                 "user_id": user_id,
                             },
                         )
-                except Exception as e:
-                    user_id = self._get_user_id()
-                    await ErrorHandler.broadcast_error(
-                        self,
-                        e,
-                        "user_left",
-                        {
-                            "room_id": self.room_id,
-                            "user_id": user_id,
-                        },
-                    )
-                finally:
-                    await self.channel_layer.group_discard(
-                        self.room_group_name, self.channel_name
-                    )
-        except Exception as e:
-            logger.error(f"Unexpected error in disconnect: {e}")
+                    finally:
+                        await self.channel_layer.group_discard(
+                            self.room_group_name, self.channel_name
+                        )
+                        logger.debug(
+                            f"User {self._get_user_id()}: discarded from group {self.room_group_name}"
+                        )
+            except Exception as e:
+                logger.error(f"Unexpected error in disconnect: {e}")
 
         if hasattr(self, "user") and hasattr(self, "room_id"):
             user_id = self._get_user_id()
             logger.info(f"User {user_id} disconnected from chat {self.room_id}")
         elif hasattr(self, "room_id"):
-            logger.info(
-                f"Unauthenticated connection disconnected from chat {self.room_id}"
-            )
+            logger.info(f"Unauthenticated connection disconnected from chat {self.room_id}")
         else:
             logger.info("Connection disconnected before room_id was set")
 
@@ -260,7 +317,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def graceful_shutdown(self):
         """Graceful shutdown - close WebSocket connection cleanly"""
-        if not self._disconnected:
+        if self._state != self.STATE_DISCONNECTED:
             try:
                 await self.close()
             except Exception as e:

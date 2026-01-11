@@ -191,19 +191,18 @@ class SubjectSerializer(serializers.Serializer):
 
 
 class LessonSerializer(serializers.ModelSerializer):
-    """Serializer for lessons with computed fields."""
+    """Serializer for lessons with timezone-aware datetime conversion."""
 
     teacher_name = serializers.CharField(source="teacher.get_full_name", read_only=True)
     student_name = serializers.SerializerMethodField()
     subject_name = serializers.CharField(source="subject.name", read_only=True)
-    # Explicit ID fields for frontend compatibility
     teacher_id = serializers.ReadOnlyField(source="teacher.id")
     subject_id = serializers.ReadOnlyField(source="subject.id")
     student_id = serializers.SerializerMethodField()
     is_upcoming = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
-    datetime_start = serializers.DateTimeField(read_only=True)
-    datetime_end = serializers.DateTimeField(read_only=True)
+    datetime_start = serializers.SerializerMethodField()
+    datetime_end = serializers.SerializerMethodField()
 
     def get_student_name(self, obj):
         """Get student full name or placeholder if not assigned."""
@@ -216,6 +215,46 @@ class LessonSerializer(serializers.ModelSerializer):
         if obj.student is None:
             return None
         return obj.student.id
+
+    def _get_user_timezone(self):
+        """Get user timezone from request or use default."""
+        user = None
+        if hasattr(self, "context") and "request" in self.context:
+            user = self.context["request"].user
+
+        if user and hasattr(user, "timezone") and user.timezone:
+            try:
+                import pytz
+
+                return pytz.timezone(user.timezone)
+            except (pytz.exceptions.UnknownTimeZoneError, AttributeError):
+                pass
+
+        return timezone.get_current_timezone()
+
+    def get_datetime_start(self, obj):
+        """Convert lesson start datetime to user timezone."""
+        user_tz = self._get_user_timezone()
+        dt = obj.datetime_start
+
+        if timezone.is_aware(dt):
+            dt = dt.astimezone(user_tz)
+        else:
+            dt = timezone.make_aware(dt, timezone=user_tz)
+
+        return dt
+
+    def get_datetime_end(self, obj):
+        """Convert lesson end datetime to user timezone."""
+        user_tz = self._get_user_timezone()
+        dt = obj.datetime_end
+
+        if timezone.is_aware(dt):
+            dt = dt.astimezone(user_tz)
+        else:
+            dt = timezone.make_aware(dt, timezone=user_tz)
+
+        return dt
 
     class Meta:
         model = Lesson
@@ -271,16 +310,32 @@ class LessonSerializer(serializers.ModelSerializer):
 
 
 class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
-    """Serializer for creating lessons."""
+    """Serializer for creating lessons with timezone conversion."""
 
     student = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-    subject = serializers.CharField()  # ID предмета
+    subject = serializers.CharField()
     date = serializers.DateField()
     start_time = serializers.TimeField()
     end_time = serializers.TimeField()
     description = serializers.CharField(required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True)
     telemost_link = serializers.URLField(required=False, allow_blank=True)
+
+    def _get_user_timezone(self):
+        """Get user timezone from request or use default."""
+        user = None
+        if hasattr(self, "context") and "request" in self.context:
+            user = self.context["request"].user
+
+        if user and hasattr(user, "timezone") and user.timezone:
+            try:
+                import pytz
+
+                return pytz.timezone(user.timezone)
+            except (pytz.exceptions.UnknownTimeZoneError, AttributeError):
+                pass
+
+        return timezone.get_current_timezone()
 
     def validate_date(self, value):
         """
@@ -328,7 +383,6 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
         if value:
             return escape(value)
         return value
-
 
     def validate(self, data):
         """Validate lesson creation."""
@@ -512,7 +566,10 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
         else:
             # DELEGATION: Time validation via models.clean()
             # Only validate if time fields or telemost_link are being updated
-            if any(field in data for field in ["date", "start_time", "end_time", "telemost_link"]):
+            if any(
+                field in data
+                for field in ["date", "start_time", "end_time", "telemost_link"]
+            ):
                 # Create lesson copy with updated values for validation
                 update_data = {
                     "date": data.get("date", lesson.date),

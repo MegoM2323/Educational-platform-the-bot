@@ -27,7 +27,8 @@ def validate_telemost_link(value):
 
     if not any(value.startswith(domain) for domain in allowed_domains):
         raise ValidationError(
-            "Only Yandex Telemost or Google Meet links are allowed. " f"Provided: {value[:50]}..."
+            "Only Yandex Telemost or Google Meet links are allowed. "
+            f"Provided: {value[:50]}..."
         )
 
 
@@ -157,25 +158,22 @@ class Lesson(models.Model):
 
     @property
     def datetime_start(self):
-        """Full datetime of lesson start (always timezone-aware)."""
+        """Full datetime of lesson start (always timezone-aware in server timezone)."""
         dt = datetime.datetime.combine(self.date, self.start_time)
         if not timezone.is_aware(dt):
-            dt = timezone.make_aware(dt, timezone=datetime.timezone.utc)
+            dt = timezone.make_aware(dt, timezone=timezone.get_current_timezone())
         return dt
 
     @property
     def datetime_end(self):
-        """Full datetime of lesson end (always timezone-aware, handles midnight crossing)."""
+        """Full datetime of lesson end (always timezone-aware in server timezone, handles midnight crossing)."""
         dt = datetime.datetime.combine(self.date, self.end_time)
 
-        # Если end_time < start_time → урок переходит в следующий день
-        # Пример: start=23:00, end=01:00 → end должен быть в СЛЕДУЮЩИЙ день
         if self.end_time < self.start_time:
             dt += datetime.timedelta(days=1)
 
-        # ВСЕГДА делай timezone-aware (используй UTC)
         if not timezone.is_aware(dt):
-            dt = timezone.make_aware(dt, timezone=datetime.timezone.utc)
+            dt = timezone.make_aware(dt, timezone=timezone.get_current_timezone())
 
         return dt
 
@@ -269,11 +267,15 @@ class Lesson(models.Model):
                     )
                 except (ValueError, AttributeError):
                     # Fallback to UTC if current timezone unavailable
-                    lesson_start = timezone.make_aware(lesson_start, timezone=datetime.timezone.utc)
+                    lesson_start = timezone.make_aware(
+                        lesson_start, timezone=datetime.timezone.utc
+                    )
 
                 # Check if lesson is less than 2 minutes from now
                 if lesson_start < now + datetime.timedelta(minutes=2):
-                    errors["start_time"] = "Cannot create lesson less than 2 minutes from now"
+                    errors[
+                        "start_time"
+                    ] = "Cannot create lesson less than 2 minutes from now"
 
         # ENROLLMENT VALIDATION: teacher teaches subject to student
         # Only validate if all three are assigned and saved
@@ -324,7 +326,9 @@ class Lesson(models.Model):
             try:
                 old_instance = Lesson.objects.get(pk=self.pk)
                 if old_instance.status != self.status:  # Статус изменился
-                    allowed_transitions = STATUS_TRANSITIONS.get(old_instance.status, set())
+                    allowed_transitions = STATUS_TRANSITIONS.get(
+                        old_instance.status, set()
+                    )
                     if self.status not in allowed_transitions:
                         raise ValidationError(
                             f"Invalid status transition: {old_instance.status} -> {self.status}. "
@@ -359,7 +363,9 @@ class LessonHistory(models.Model):
         Lesson, on_delete=models.CASCADE, related_name="history", verbose_name="Lesson"
     )
 
-    action = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name="Action")
+    action = models.CharField(
+        max_length=20, choices=ACTION_CHOICES, verbose_name="Action"
+    )
 
     performed_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, verbose_name="Performed by"

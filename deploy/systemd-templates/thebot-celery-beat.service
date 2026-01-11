@@ -6,14 +6,25 @@ After=network.target
 Type=simple
 User=mg
 WorkingDirectory=/home/mg/THE_BOT_platform/backend
+
+# Load environment variables from .env files
+EnvironmentFile=/home/mg/THE_BOT_platform/.env
+EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
+
+# Ensure PATH includes venv bin directory
 Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+
 ExecStart=/home/mg/THE_BOT_platform/.venv/bin/celery \
     -A core \
     beat \
     --loglevel=info \
     --logfile=/var/log/celery/beat.log
+
 Restart=always
-RestartSec=5
+RestartSec=10
+StartLimitInterval=60s
+StartLimitBurst=3
+
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=thebot-celery-beat

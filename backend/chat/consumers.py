@@ -9,6 +9,7 @@ from chat.handlers.message_handlers import MessageHandler
 from chat.heartbeat import HeartbeatManager
 from chat.operations import ChatOperations
 from chat.signals import register_consumer, unregister_consumer
+from chat.state import ConnectionState
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -29,13 +30,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
     - read: {"type": "read"} - отметить как прочитанное
     """
 
-    STATE_CONNECTING = "connecting"
-    STATE_CONNECTED = "connected"
-    STATE_DISCONNECTED = "disconnected"
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._state = self.STATE_CONNECTING
+        self._state = ConnectionState.CONNECTING
         self._access_checked = False
         self.heartbeat_manager = None
         self._lifecycle_lock = asyncio.Lock()
@@ -121,11 +118,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
             if self._state == self.STATE_CONNECTING:
                 self.heartbeat_manager = HeartbeatManager(self)
-                await self.heartbeat_manager.start()
-                logger.debug(f"User {user_id}: started heartbeat manager")
+                try:
+                    await self.heartbeat_manager.start()
+                    logger.debug(f"User {user_id}: started heartbeat manager")
 
-                self._state = self.STATE_CONNECTED
-                logger.debug(f"User {user_id}: state transition CONNECTING → CONNECTED")
+                    self._state = self.STATE_CONNECTED
+                    logger.debug(f"User {user_id}: state transition CONNECTING → CONNECTED")
+                except (ValueError, RuntimeError) as e:
+                    logger.error(f"Failed to start heartbeat for user {user_id}: {e}")
+                    self.heartbeat_manager = None
+                    self._state = self.STATE_DISCONNECTED
+                    await self.close()
+                    return
             else:
                 logger.debug(
                     f"Connection cancelled for user {user_id}: disconnect called before state transition"

@@ -43,54 +43,75 @@ class HeartbeatManager:
             self._task = asyncio.create_task(self._send_heartbeat())
 
     async def stop(self):
-        """Stop heartbeat task gracefully"""
-        if self._task and not self._task.done():
-            self._task.cancel()
-            try:
-                await self._task
-            except asyncio.CancelledError:
-                pass
-            except Exception as e:
-                logger.warning(f"Error cancelling heartbeat task: {e}")
+        """Stop heartbeat task gracefully
+
+        Uses try/finally to guarantee cleanup even if early returns or exceptions
+        occur during _send_heartbeat execution (race condition prevention - H5-002).
+        """
+        try:
+            if self._task and not self._task.done():
+                self._task.cancel()
+                try:
+                    await self._task
+                except asyncio.CancelledError:
+                    pass
+                except Exception as e:
+                    logger.warning(f"Error cancelling heartbeat task: {e}")
+        finally:
+            await self._cleanup_resources()
+
+    async def _cleanup_resources(self):
+        """Cleanup all resources allocated by heartbeat manager
+
+        Guaranteed to execute even if early returns or exceptions occur.
+        Clears task reference, failure counter to prevent resource leaks.
+        """
         self._task = None
         self._failures = 0
 
     async def _send_heartbeat(self):
-        """Periodic ping for detection of stale connections"""
-        while not self.consumer._disconnected:
-            try:
-                await asyncio.sleep(self.interval)
-                if self.consumer._disconnected:
-                    break
-                await self.consumer.send_json(
-                    {
-                        "type": "heartbeat",
-                        "timestamp": timezone.now().isoformat(),
-                    }
-                )
-                self._failures = 0
-            except asyncio.CancelledError:
-                user_id = self._get_user_id()
-                logger.debug(f"Heartbeat task cancelled for user {user_id}")
-                break
-            except Exception as e:
-                self._failures += 1
-                user_id = self._get_user_id()
-                if self._failures >= self.max_failures:
-                    logger.warning(
-                        f"Heartbeat failed {self._failures} times for user {user_id}, "
-                        f"closing connection"
+        """Periodic ping for detection of stale connections
+
+        Uses try/finally to guarantee cleanup on any exit path (early returns,
+        exceptions, or cancellation) - prevents resource leaks.
+        """
+        try:
+            while not self.consumer._disconnected:
+                try:
+                    await asyncio.sleep(self.interval)
+                    if self.consumer._disconnected:
+                        break
+                    await self.consumer.send_json(
+                        {
+                            "type": "heartbeat",
+                            "timestamp": timezone.now().isoformat(),
+                        }
                     )
-                    try:
-                        await self.consumer.close()
-                    except Exception as close_error:
-                        logger.warning(
-                            f"Error closing connection after heartbeat failure: {close_error} (user={user_id})"
-                        )
+                    self._failures = 0
+                except asyncio.CancelledError:
+                    user_id = self._get_user_id()
+                    logger.debug(f"Heartbeat task cancelled for user {user_id}")
                     break
-                logger.warning(
-                    f"Heartbeat failed (attempt {self._failures}/{self.max_failures}) for user {user_id}: {e}"
-                )
+                except Exception as e:
+                    self._failures += 1
+                    user_id = self._get_user_id()
+                    if self._failures >= self.max_failures:
+                        logger.warning(
+                            f"Heartbeat failed {self._failures} times for user {user_id}, "
+                            f"closing connection"
+                        )
+                        try:
+                            await self.consumer.close()
+                        except Exception as close_error:
+                            logger.warning(
+                                f"Error closing connection after heartbeat failure: {close_error} (user={user_id})"
+                            )
+                        break
+                    logger.warning(
+                        f"Heartbeat failed (attempt {self._failures}/{self.max_failures}) for user {user_id}: {e}"
+                    )
+        finally:
+            await self._cleanup_resources()
 
     def _get_user_id(self):
         """Safe user_id extraction for logging"""

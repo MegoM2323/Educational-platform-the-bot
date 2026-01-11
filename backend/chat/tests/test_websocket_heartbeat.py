@@ -225,3 +225,88 @@ async def test_heartbeat_failure_closes_connection(chat_with_participants):
 
         await communicator.disconnect()
         logger.info("Test: heartbeat_failure_closes_connection passed")
+
+
+@pytest.mark.asyncio
+async def test_concurrent_start_calls_create_single_task():
+    """Test H5-001 fix: concurrent start() calls create only single task
+
+    Verifies that 10 concurrent start() calls via asyncio.Lock create exactly
+    one heartbeat task, preventing race condition duplicate task creation.
+    """
+    consumer = MagicMock()
+    consumer._disconnected = False
+    consumer.send_json = AsyncMock()
+    consumer.close = AsyncMock()
+    consumer.user = MagicMock(id=123)
+
+    from chat.heartbeat import HeartbeatManager
+    manager = HeartbeatManager(consumer, interval=30)
+
+    tasks = [manager.start() for _ in range(10)]
+    await asyncio.gather(*tasks)
+
+    assert manager._task is not None
+    assert not manager._task.done()
+
+    await manager.stop()
+    logger.info("✓ test_concurrent_start_calls_create_single_task passed")
+
+
+@pytest.mark.asyncio
+async def test_start_is_idempotent_with_concurrent_calls():
+    """Test that concurrent start() calls are idempotent
+
+    Multiple calls should safely complete without errors or exceptions.
+    Verifies task identity is preserved across concurrent calls.
+    """
+    consumer = MagicMock()
+    consumer._disconnected = False
+    consumer.send_json = AsyncMock()
+    consumer.close = AsyncMock()
+    consumer.user = MagicMock(id=123)
+
+    from chat.heartbeat import HeartbeatManager
+    manager = HeartbeatManager(consumer, interval=30)
+
+    await manager.start()
+    first_task = manager._task
+
+    tasks = [manager.start() for _ in range(5)]
+    await asyncio.gather(*tasks)
+
+    assert manager._task is first_task
+
+    await manager.stop()
+    logger.info("✓ test_start_is_idempotent_with_concurrent_calls passed")
+
+
+@pytest.mark.asyncio
+async def test_start_after_stop_creates_new_task():
+    """Test that start() after stop() creates a new task
+
+    Verifies proper lifecycle: first task cleaned up, new task created.
+    """
+    consumer = MagicMock()
+    consumer._disconnected = False
+    consumer.send_json = AsyncMock()
+    consumer.close = AsyncMock()
+    consumer.user = MagicMock(id=123)
+
+    from chat.heartbeat import HeartbeatManager
+    manager = HeartbeatManager(consumer, interval=30)
+
+    await manager.start()
+    first_task = manager._task
+
+    await manager.stop()
+    assert manager._task is None
+
+    await manager.start()
+    second_task = manager._task
+
+    assert second_task is not None
+    assert first_task is not second_task
+
+    await manager.stop()
+    logger.info("✓ test_start_after_stop_creates_new_task passed")

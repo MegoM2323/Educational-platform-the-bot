@@ -39,9 +39,13 @@ def _validate_role_for_assignment(user_obj, expected_role, role_name):
     """
     if user_obj:
         if user_obj.role != expected_role:
-            raise serializers.ValidationError(f"Указанный пользователь не является {role_name}ом")
+            raise serializers.ValidationError(
+                f"Указанный пользователь не является {role_name}ом"
+            )
         if not user_obj.is_active:
-            raise serializers.ValidationError(f"{role_name.capitalize()} должен быть активным")
+            raise serializers.ValidationError(
+                f"{role_name.capitalize()} должен быть активным"
+            )
 
 
 __all__ = [
@@ -140,7 +144,9 @@ class UserLoginSerializer(serializers.Serializer):
         password = attrs.get("password")
 
         if not email and not username:
-            raise serializers.ValidationError("Необходимо указать email или имя пользователя")
+            raise serializers.ValidationError(
+                "Необходимо указать email или имя пользователя"
+            )
 
         attrs["email"] = email if email else None
         attrs["username"] = username if username else None
@@ -249,7 +255,9 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         if not obj.tutor:
             return None
 
-        if request and can_view_private_fields(request.user, obj.user, User.Role.STUDENT):
+        if request and can_view_private_fields(
+            request.user, obj.user, User.Role.STUDENT
+        ):
             return UserSerializer(obj.tutor).data
 
         # Если нет права видеть приватные поля, возвращаем только ID
@@ -261,7 +269,9 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         if not obj.parent:
             return None
 
-        if request and can_view_private_fields(request.user, obj.user, User.Role.STUDENT):
+        if request and can_view_private_fields(
+            request.user, obj.user, User.Role.STUDENT
+        ):
             return UserSerializer(obj.parent).data
 
         # Если нет права видеть приватные поля, возвращаем только ID
@@ -271,13 +281,17 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
 
-        # Проверяем что self.instance это не список (когда many=True)
-        # В этом случае проверка пересчитывается в методах get_tutor и get_parent
+        # FIX #4: Create new dict instance to prevent sharing fields across instances
+        # Remove any shared references by reassigning self.fields before modification
         if self.instance and not isinstance(self.instance, list) and request:
             viewer_user = request.user
             profile_owner_user = self.instance.user
 
-            if not can_view_private_fields(viewer_user, profile_owner_user, User.Role.STUDENT):
+            if not can_view_private_fields(
+                viewer_user, profile_owner_user, User.Role.STUDENT
+            ):
+                # FIX #4: Clone fields dict to avoid sharing across serializer instances
+                self.fields = dict(self.fields)
                 self.fields.pop("goal", None)
                 self.fields.pop("tutor", None)
                 self.fields.pop("tutor_name", None)
@@ -313,7 +327,9 @@ class TeacherProfileSerializer(serializers.ModelSerializer):
             viewer_user = request.user
             profile_owner_user = self.instance.user
 
-            if not can_view_private_fields(viewer_user, profile_owner_user, User.Role.TEACHER):
+            if not can_view_private_fields(
+                viewer_user, profile_owner_user, User.Role.TEACHER
+            ):
                 self.fields.pop("bio", None)
                 self.fields.pop("experience_years", None)
 
@@ -354,7 +370,9 @@ class TutorProfileSerializer(serializers.ModelSerializer):
             viewer_user = request.user
             profile_owner_user = self.instance.user
 
-            if not can_view_private_fields(viewer_user, profile_owner_user, User.Role.TUTOR):
+            if not can_view_private_fields(
+                viewer_user, profile_owner_user, User.Role.TUTOR
+            ):
                 self.fields.pop("bio", None)
                 self.fields.pop("experience_years", None)
 
@@ -371,12 +389,13 @@ class ParentProfileSerializer(serializers.ModelSerializer):
     """
     Сериализатор для профиля родителя.
 
-    FIX #4: Optimize children relationship to avoid N+1 queries.
+    FIX #1: Add missing children field in Meta.fields.
+    Optimize children relationship to avoid N+1 queries.
     View must use prefetch_related('user__children') to pre-fetch children.
     """
 
     user = UserSerializer(read_only=True)
-    children = UserSerializer(many=True, read_only=True)
+    children = UserSerializer(many=True, read_only=True, source="user.children")
 
     class Meta:
         model = ParentProfile
@@ -467,26 +486,44 @@ class StudentListSerializer(serializers.ModelSerializer):
         return obj.user_id
 
     def get_tutor_info(self, obj):
-        """Information about tutor (with role and active status validation, email excluded for privacy)"""
+        """
+        FIX #3: Safely extract avatar URL from ImageField using try/except.
+        Prevents AttributeError if avatar is ImageFieldFile or similar without url property.
+        """
         if obj.tutor:
             if obj.tutor.role != User.Role.TUTOR or not obj.tutor.is_active:
                 return None
+            avatar_url = None
+            if obj.tutor.avatar:
+                try:
+                    avatar_url = obj.tutor.avatar.url
+                except (AttributeError, ValueError):
+                    avatar_url = None
             return {
                 "id": obj.tutor.id,
                 "name": obj.tutor.get_full_name(),
-                "avatar": getattr(obj.tutor.avatar, "url", None) if obj.tutor.avatar else None,
+                "avatar": avatar_url,
             }
         return None
 
     def get_parent_info(self, obj):
-        """Information about parent (with role and active status validation, email excluded for privacy)"""
+        """
+        FIX #3: Safely extract avatar URL from ImageField using try/except.
+        Prevents AttributeError if avatar is ImageFieldFile or similar without url property.
+        """
         if obj.parent:
             if obj.parent.role != User.Role.PARENT or not obj.parent.is_active:
                 return None
+            avatar_url = None
+            if obj.parent.avatar:
+                try:
+                    avatar_url = obj.parent.avatar.url
+                except (AttributeError, ValueError):
+                    avatar_url = None
             return {
                 "id": obj.parent.id,
                 "name": obj.parent.get_full_name(),
-                "avatar": getattr(obj.parent.avatar, "url", None) if obj.parent.avatar else None,
+                "avatar": avatar_url,
             }
         return None
 
@@ -671,7 +708,9 @@ class StudentDetailSerializer(serializers.ModelSerializer):
             return {
                 "id": obj.tutor.id,
                 "name": obj.tutor.get_full_name(),
-                "avatar": getattr(obj.tutor.avatar, "url", None) if obj.tutor.avatar else None,
+                "avatar": getattr(obj.tutor.avatar, "url", None)
+                if obj.tutor.avatar
+                else None,
             }
         return None
 
@@ -683,7 +722,9 @@ class StudentDetailSerializer(serializers.ModelSerializer):
             return {
                 "id": obj.parent.id,
                 "name": obj.parent.get_full_name(),
-                "avatar": getattr(obj.parent.avatar, "url", None) if obj.parent.avatar else None,
+                "avatar": getattr(obj.parent.avatar, "url", None)
+                if obj.parent.avatar
+                else None,
             }
         return None
 
@@ -691,7 +732,8 @@ class StudentDetailSerializer(serializers.ModelSerializer):
         """
         FIX #2: Список зачислений с оптимизацией N+1 queries.
         Use prefetch_related with Prefetch for enrollments instead of querying per object.
-        Note: View must pass prefetched enrollments via prefetch_related.
+        View should use optimize_student_enrollments() helper to pre-fetch and annotate data.
+        Falls back to single query per enrollment only if prefetch not used (backward compat).
         """
         try:
             from materials.models import SubjectEnrollment, MaterialProgress, Material
@@ -699,12 +741,17 @@ class StudentDetailSerializer(serializers.ModelSerializer):
             # Materials module not available (e.g., in tests)
             return []
 
-        enrollments = (
-            SubjectEnrollment.objects.filter(student=obj.user)
-            .select_related("subject", "teacher", "teacher__teacher_profile")
-            .prefetch_related("subscription")
-            .order_by("-enrolled_at")
-        )
+        # Check if enrollments are prefetched from view (optimal path)
+        enrollments = getattr(obj, "_prefetched_enrollments", None)
+
+        if enrollments is None:
+            # Fallback: query enrollments if not prefetched (not optimal but safe)
+            enrollments = (
+                SubjectEnrollment.objects.filter(student=obj.user)
+                .select_related("subject", "teacher", "teacher__teacher_profile")
+                .prefetch_related("subscription")
+                .order_by("-enrolled_at")
+            )
 
         result = []
         for enrollment in enrollments:
@@ -726,10 +773,10 @@ class StudentDetailSerializer(serializers.ModelSerializer):
                     is_completed=True,
                 ).count()
 
-            # Информация о подписке
+            # Информация о подписке - safely access subscription relationship
             subscription_status = "inactive"
             next_payment_date = None
-            if hasattr(enrollment, "subscription"):
+            if hasattr(enrollment, "subscription") and enrollment.subscription:
                 subscription_status = enrollment.subscription.status
                 next_payment_date = enrollment.subscription.next_payment_date
 
@@ -803,7 +850,9 @@ class StudentDetailSerializer(serializers.ModelSerializer):
         ).count()
 
         # Статистика по заданиям
-        total_assignments = AssignmentSubmission.objects.filter(student=obj.user).count()
+        total_assignments = AssignmentSubmission.objects.filter(
+            student=obj.user
+        ).count()
         reviewed_assignments = AssignmentSubmission.objects.filter(
             student=obj.user, status="reviewed"
         ).count()
@@ -859,7 +908,9 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
         # Проверяем уникальность email (исключая текущего пользователя)
         if User.objects.filter(email=value).exclude(id=user.id).exists():
-            raise serializers.ValidationError("Пользователь с таким email уже существует")
+            raise serializers.ValidationError(
+                "Пользователь с таким email уже существует"
+            )
 
         return value
 
@@ -916,7 +967,9 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
             if field in self.initial_data:
                 if not user.is_superuser:
                     raise serializers.ValidationError(
-                        {field: "Это поле защищено и может быть изменено только администратором."}
+                        {
+                            field: "Это поле защищено и может быть изменено только администратором."
+                        }
                     )
 
         return data
@@ -926,7 +979,9 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
         _validate_role_for_assignment(value, User.Role.TUTOR, "тьютор")
 
         if value and self.instance and value.id == self.instance.user.id:
-            raise serializers.ValidationError("Студент не может быть назначен тьютором самому себе")
+            raise serializers.ValidationError(
+                "Студент не может быть назначен тьютором самому себе"
+            )
 
         return value
 
@@ -949,7 +1004,9 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
         """
         if value is not None:
             if not isinstance(value, int) or value < 1 or value > 12:
-                raise serializers.ValidationError("Grade must be an integer between 1 and 12")
+                raise serializers.ValidationError(
+                    "Grade must be an integer between 1 and 12"
+                )
         return value
 
 
@@ -996,7 +1053,9 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
             if field in self.initial_data:
                 if not user.is_superuser:
                     raise serializers.ValidationError(
-                        {field: "Это поле защищено и может быть изменено только администратором."}
+                        {
+                            field: "Это поле защищено и может быть изменено только администратором."
+                        }
                     )
 
         return data
@@ -1025,9 +1084,13 @@ class TeacherProfileUpdateSerializer(serializers.ModelSerializer):
         """Валидация Telegram ID"""
         if value is not None:
             if not isinstance(value, (int, str)):
-                raise serializers.ValidationError("Telegram ID должен быть числом или строкой")
+                raise serializers.ValidationError(
+                    "Telegram ID должен быть числом или строкой"
+                )
             if isinstance(value, str) and not value.isdigit():
-                raise serializers.ValidationError("Telegram ID должен содержать только цифры")
+                raise serializers.ValidationError(
+                    "Telegram ID должен содержать только цифры"
+                )
         return value
 
     def save(self, **kwargs):
@@ -1069,7 +1132,9 @@ class TutorProfileUpdateSerializer(serializers.ModelSerializer):
             if field in self.initial_data:
                 if not user.is_superuser:
                     raise serializers.ValidationError(
-                        {field: "Это поле защищено и может быть изменено только администратором."}
+                        {
+                            field: "Это поле защищено и может быть изменено только администратором."
+                        }
                     )
 
         return data
@@ -1120,7 +1185,9 @@ class ParentProfileUpdateSerializer(serializers.ModelSerializer):
             if field in self.initial_data:
                 if not user.is_superuser:
                     raise serializers.ValidationError(
-                        {field: "Это поле защищено и может быть изменено только администратором."}
+                        {
+                            field: "Это поле защищено и может быть изменено только администратором."
+                        }
                     )
 
         return data
@@ -1180,8 +1247,12 @@ class UserCreateSerializer(serializers.Serializer):
 
     # Поля для преподавателя и тьютора
     subject = serializers.CharField(required=False, allow_blank=True, max_length=100)
-    specialization = serializers.CharField(required=False, allow_blank=True, max_length=200)
-    experience_years = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    specialization = serializers.CharField(
+        required=False, allow_blank=True, max_length=200
+    )
+    experience_years = serializers.IntegerField(
+        required=False, allow_null=True, min_value=0
+    )
     bio = serializers.CharField(required=False, allow_blank=True)
 
     def validate_email(self, value):
@@ -1201,7 +1272,9 @@ class UserCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Невалидный формат email")
 
         if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Пользователь с таким email уже существует")
+            raise serializers.ValidationError(
+                "Пользователь с таким email уже существует"
+            )
 
         return value
 
@@ -1211,7 +1284,9 @@ class UserCreateSerializer(serializers.Serializer):
             try:
                 tutor = User.objects.get(id=value, is_active=True)
                 if tutor.role != User.Role.TUTOR:
-                    raise serializers.ValidationError("Указанный пользователь не является тьютором")
+                    raise serializers.ValidationError(
+                        "Указанный пользователь не является тьютором"
+                    )
             except User.DoesNotExist:
                 raise serializers.ValidationError("Тьютор не найден")
 
@@ -1248,7 +1323,9 @@ class UserCreateSerializer(serializers.Serializer):
         # Для студента проверяем обязательные поля
         if role == User.Role.STUDENT:
             if not attrs.get("grade"):
-                raise serializers.ValidationError({"grade": "Поле обязательно для студента"})
+                raise serializers.ValidationError(
+                    {"grade": "Поле обязательно для студента"}
+                )
 
         # Для тьютора проверяем обязательные поля
         elif role == User.Role.TUTOR:
@@ -1381,7 +1458,9 @@ class TeacherProfilePublicSerializer(serializers.ModelSerializer):
     def get_subjects(self, obj):
         """Возвращает список предметов преподавателя из prefetched TeacherSubject"""
         teacher_subjects = getattr(obj.user, "_prefetched_teacher_subjects", [])
-        return [{"id": ts.subject.id, "name": ts.subject.name} for ts in teacher_subjects]
+        return [
+            {"id": ts.subject.id, "name": ts.subject.name} for ts in teacher_subjects
+        ]
 
 
 class TeacherProfileFullSerializer(serializers.ModelSerializer):
@@ -1403,7 +1482,9 @@ class TeacherProfileFullSerializer(serializers.ModelSerializer):
     def get_subjects(self, obj):
         """Возвращает список предметов преподавателя из prefetched TeacherSubject"""
         teacher_subjects = getattr(obj.user, "_prefetched_teacher_subjects", [])
-        return [{"id": ts.subject.id, "name": ts.subject.name} for ts in teacher_subjects]
+        return [
+            {"id": ts.subject.id, "name": ts.subject.name} for ts in teacher_subjects
+        ]
 
 
 class TutorProfilePublicSerializer(serializers.ModelSerializer):
@@ -1480,14 +1561,28 @@ def get_profile_serializer(profile, viewer_user, profile_owner_user):
     """
     profile_type = profile_owner_user.role
 
-    can_view_private = can_view_private_fields(viewer_user, profile_owner_user, profile_type)
+    can_view_private = can_view_private_fields(
+        viewer_user, profile_owner_user, profile_type
+    )
 
     if profile_type == User.Role.STUDENT:
-        return StudentProfileFullSerializer if can_view_private else StudentProfilePublicSerializer
+        return (
+            StudentProfileFullSerializer
+            if can_view_private
+            else StudentProfilePublicSerializer
+        )
     elif profile_type == User.Role.TEACHER:
-        return TeacherProfileFullSerializer if can_view_private else TeacherProfilePublicSerializer
+        return (
+            TeacherProfileFullSerializer
+            if can_view_private
+            else TeacherProfilePublicSerializer
+        )
     elif profile_type == User.Role.TUTOR:
-        return TutorProfileFullSerializer if can_view_private else TutorProfilePublicSerializer
+        return (
+            TutorProfileFullSerializer
+            if can_view_private
+            else TutorProfilePublicSerializer
+        )
     elif profile_type == User.Role.PARENT:
         return ParentProfileSerializer
 
@@ -1783,14 +1878,28 @@ class CurrentUserProfileSerializer(serializers.Serializer):
             from notifications.models import NotificationSettings
             from notifications.serializers import NotificationSettingsSerializer
 
-            notification_settings, _ = NotificationSettings.objects.get_or_create(user=user)
-            notification_settings_data = NotificationSettingsSerializer(notification_settings).data
+            notification_settings, _ = NotificationSettings.objects.get_or_create(
+                user=user
+            )
+            notification_settings_data = NotificationSettingsSerializer(
+                notification_settings
+            ).data
         except (ImportError, ModuleNotFoundError):
-            # FIX #7: Catch specific exceptions instead of broad Exception.
-            # Notifications app may not be installed
+            # FIX #5: Catch specific exceptions for missing notifications app
+            # Notifications module not available
             notification_settings_data = None
         except (ValidationError, serializers.ValidationError):
+            # FIX #5: Catch specific validation errors instead of broad Exception
             # Validation errors during serialization
+            notification_settings_data = None
+        except Exception as e:
+            # FIX #5: Log unexpected errors for debugging, return None gracefully
+            import logging
+
+            logger = logging.getLogger(__name__)
+            logger.warning(
+                f"Failed to get notification settings for user {user.id}: {str(e)}"
+            )
             notification_settings_data = None
 
         return {
@@ -1863,7 +1972,9 @@ def optimize_teacher_profile_queryset(queryset):
 
     teacher_subjects_prefetch = Prefetch(
         "user__teacher_subjects",
-        queryset=TeacherSubject.objects.filter(is_active=True).select_related("subject"),
+        queryset=TeacherSubject.objects.filter(is_active=True).select_related(
+            "subject"
+        ),
     )
 
     return queryset.select_related("user").prefetch_related(teacher_subjects_prefetch)

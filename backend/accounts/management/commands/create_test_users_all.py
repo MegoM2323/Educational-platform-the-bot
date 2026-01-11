@@ -17,7 +17,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         # ЕДИНЫЙ ПАРОЛЬ для всех тестовых аккаунтов
-        TEST_PASSWORD = "TestPass123!"
+        TEST_PASSWORD = "TestPass123"
         PRODUCTION_PASSWORD = "bangbang"
 
         # Предсказуемые тестовые данные

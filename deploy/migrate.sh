@@ -21,10 +21,18 @@ validate_required_vars PROD_SERVER PROD_HOME VENV_PATH DEPLOY_LOG
 log_info "Starting migration phase..."
 
 if [ "${DRY_RUN:-false}" = true ]; then
+    log_info "[DRY-RUN] Would install Python dependencies"
     log_info "[DRY-RUN] Would run Django migrations"
     log_info "[DRY-RUN] Would collect static files"
     exit 0
 fi
+
+# Install Python dependencies first
+log_info "Installing Python dependencies..."
+
+ssh "$PROD_SERVER" "bash -c 'source $VENV_PATH/bin/activate && pip install -q -r $PROD_HOME/backend/requirements.txt'" || exit 1
+
+log_success "Dependencies installed"
 
 # Run migrations on production
 log_info "Running Django migrations..."

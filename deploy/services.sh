@@ -15,6 +15,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEPLOY_DIR="$SCRIPT_DIR"
 LIB_DIR="$SCRIPT_DIR/lib"
 
 source "$LIB_DIR/shared.sh"
@@ -33,6 +34,7 @@ fi
 # ===== DRY-RUN MODE =====
 
 if [ "${DRY_RUN:-false}" = true ]; then
+    log_info "[DRY-RUN] Would ensure Python dependencies are installed"
     log_info "[DRY-RUN] Would install systemd units:"
     for service in "${SERVICES[@]}"; do
         log_info "  - $service"
@@ -43,6 +45,14 @@ if [ "${DRY_RUN:-false}" = true ]; then
     log_info "[DRY-RUN] Would restart systemd services"
     log_info "[DRY-RUN] Would reload nginx"
     exit 0
+fi
+
+# ===== ENSURE PYTHON DEPENDENCIES ARE INSTALLED =====
+
+log_info "Ensuring Python dependencies are installed..."
+
+if ! ssh "$PROD_SERVER" "bash -c 'source $VENV_PATH/bin/activate && pip install -q -r $PROD_HOME/backend/requirements.txt'" 2>/dev/null; then
+    log_warning "Python dependencies installation had issues (may be OK if already installed)"
 fi
 
 # ===== COPY SYSTEMD TEMPLATES TO PRODUCTION =====

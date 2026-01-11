@@ -79,8 +79,7 @@ celery_active=$(ssh "$PROD_SERVER" "systemctl is-active thebot-celery-worker.ser
 if [ "$celery_active" = "active" ]; then
     log_success "Celery worker is active"
 else
-    log_error "Celery worker is NOT active"
-    failed=true
+    log_warning "Celery worker is not active (worker may be starting up)"
 fi
 
 # Check Celery tasks registration

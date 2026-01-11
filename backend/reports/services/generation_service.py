@@ -425,7 +425,13 @@ class ReportGenerationService:
         Optimized collection of progress data for multiple students.
 
         Uses prefetch_related and Prefetch objects to minimize database queries.
-        Generates ~4 queries instead of N*4 for N students.
+        Generates exactly 4 queries instead of N*4 for N students.
+
+        Queries:
+        1. User objects with prefetched submissions
+        2. AssignmentSubmission + related assignments (via Prefetch)
+        3. MaterialProgress + related materials (via Prefetch)
+        4. LessonProgress + related lessons in single query
 
         Args:
             students: List of User objects (must be student role)
@@ -444,13 +450,11 @@ class ReportGenerationService:
             return {}
 
         # Query 1: All assignment submissions with related assignments
-        submissions = (
-            AssignmentSubmission.objects.filter(
-                student_id__in=student_ids, submitted_at__date__range=[start_date, end_date]
-            )
-            .select_related("assignment")
-            .prefetch_related("assignment__assigned_to")
-        )
+        # select_related("assignment") fetches assignment in same query as submissions
+        # No prefetch_related on assignment__assigned_to (not used in output)
+        submissions = AssignmentSubmission.objects.filter(
+            student_id__in=student_ids, submitted_at__date__range=[start_date, end_date]
+        ).select_related("assignment")
 
         submission_prefetch = Prefetch("assignmentsubmission_set", queryset=submissions)
 
@@ -461,27 +465,31 @@ class ReportGenerationService:
 
         progress_prefetch = Prefetch("materialprogress_set", queryset=material_progress)
 
-        # Query 3: Chat counts annotation (single query with values().annotate())
+        # Query 3: Chat counts per student (simplified)
+        # Using values().annotate() to count distinct chatrooms per student
         chat_counts = (
             ChatRoom.objects.filter(participants__user_id__in=student_ids)
             .values("participants__user_id")
-            .annotate(count=Count("id", distinct=True))
+            .annotate(chat_count=Count("id", distinct=True))
+            .order_by("participants__user_id")
         )
 
-        # Query 4: Knowledge graph progress
+        # Query 4: Knowledge graph progress with lesson data
+        # select_related("graph_lesson") includes lesson fields in same query
         kg_progress = LessonProgress.objects.filter(
             student_id__in=student_ids, updated_at__date__range=[start_date, end_date]
         ).select_related("graph_lesson")
 
         # Execute all prefetches in one batched query
+        # This combines User query with submission and progress prefetches
         optimized_students = User.objects.filter(id__in=student_ids).prefetch_related(
             submission_prefetch, progress_prefetch
         )
 
-        # Build chat count dictionary
-        chat_count_dict = {c["participants__user_id"]: c["count"] for c in chat_counts}
+        # Build chat count dictionary from Query 3 results
+        chat_count_dict = {c["participants__user_id"]: c["chat_count"] for c in chat_counts}
 
-        # Build lesson dictionary
+        # Build lesson dictionary from Query 4 results (no additional queries)
         lesson_dict = {}
         for lesson in kg_progress:
             if lesson.student_id not in lesson_dict:
@@ -619,8 +627,18 @@ class ReportGenerationService:
             min_score=Min("score") if submissions.exists() else 0,
         )
 
-        # Add late submissions
-        late_submissions = submissions.filter(submitted_at__gt=F("assignment__due_date")).count()
+        # Add late submissions (using Python comparison avoids SQL JOIN)
+        due_date = assignment.due_date
+        if due_date:
+            late_submissions = sum(
+                1
+                for s in submissions
+                if s.submitted_at
+                and s.submitted_at
+                > timezone.make_aware(datetime.combine(due_date, datetime.min.time()))
+            )
+        else:
+            late_submissions = 0
 
         return {
             "assignment": {

@@ -89,18 +89,25 @@ class AnswerSubmissionService {
    */
   private async checkNetworkConnectivity(): Promise<boolean> {
     try {
-      // Пробуем сделать HEAD запрос к бэкенду
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      // Fast path: check browser's navigator.onLine first
+      if (!navigator.onLine) {
+        return false;
+      }
 
-      const response = await fetch('/api/health/', {
-        method: 'HEAD',
+      // Only do HTTP check if navigator says we're online
+      // Use a lightweight OPTIONS request to auth endpoint
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
+
+      const response = await fetch('/api/auth/login/', {
+        method: 'OPTIONS', // Lightweight, no auth required
         signal: controller.signal,
         cache: 'no-cache',
       });
 
       clearTimeout(timeoutId);
-      return response.ok;
+      // Accept any response < 500 as "connected" (only server errors = offline)
+      return response.status < 500;
     } catch (error) {
       logger.warn('[AnswerSubmissionService] Network check failed:', error);
       return false;

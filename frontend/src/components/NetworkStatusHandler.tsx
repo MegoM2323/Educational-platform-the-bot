@@ -47,14 +47,23 @@ export const NetworkStatusHandler: React.FC<NetworkStatusHandlerProps> = ({
   // Check network connectivity
   const checkConnectivity = useCallback(async (): Promise<boolean> => {
     try {
-      // Try to fetch a small resource to verify connectivity
-      const response = await fetch('/api/health/', {
-        method: 'HEAD',
+      // Check browser's navigator.onLine status - much faster than HTTP request
+      // This is sufficient for basic connectivity check without backend overhead
+      if (!navigator.onLine) {
+        return false;
+      }
+
+      // Only do HTTP check if navigator.onLine says we're connected
+      // Use a lightweight endpoint that doesn't require auth
+      const response = await fetch('/api/auth/login/', {
+        method: 'OPTIONS', // Use OPTIONS to avoid POST with body
         cache: 'no-cache',
-        signal: AbortSignal.timeout(5000), // 5 second timeout
+        signal: AbortSignal.timeout(3000), // 3 second timeout
       });
-      return response.ok;
+      // Accept any 2xx or 4xx response as "connected" (only 5xx or network error = offline)
+      return response.status < 500;
     } catch (error) {
+      // Network error = offline
       return false;
     }
   }, []);

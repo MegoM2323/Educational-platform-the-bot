@@ -1,0 +1,189 @@
+DETAILED ANALYSIS OF FAILED TESTS
+==================================
+
+SUMMARY
+-------
+Test Run: 278 total tests
+Results: 219 passed, 59 failed (78.8% pass rate)
+Execution Time: 55.13 seconds
+Status: REGRESSION - 2 fewer tests passing than previous run
+
+FAILURE PATTERNS IDENTIFIED
+============================
+
+1. SERIALIZER RESPONSE FORMAT ISSUE (15 failures)
+   Affected: test_roles_update_parents.py
+   Root Cause: Response structure mismatch
+
+   Example Error:
+   - Expected: response.data["user"]["first_name"]
+   - Actual: response.data does not contain "user" key
+
+   Impact: Parent update endpoint returns incorrect response structure
+
+   Affected Tests:
+   - test_parent_can_update_own_profile
+   - test_parent_update_first_name
+   - test_parent_update_last_name
+   - test_parent_update_phone
+   - test_parent_update_multiple_fields_together
+   - test_parent_update_with_empty_string_field
+   - test_valid_phone_formats_accepted
+   - test_update_response_contains_user_data
+   - test_update_response_contains_profile_data
+   - test_unicode_names_accepted
+   - test_parent_cannot_update_child_profile
+   - test_profile_returned_in_update_response
+   - test_update_returns_correct_user_id_in_profile
+   - test_parent_update_after_role_change
+   - test_parent_has_allowed_editable_fields
+
+2. PROTECTED FIELD VALIDATION FAILURE (9 failures)
+   Affected: test_roles_update_students.py, test_roles_update_tutors.py
+   Root Cause: Protected field validation not working correctly
+
+   Impacted Fields:
+   - role (is_parent, is_student, etc.)
+   - email
+   - is_active
+   - is_staff
+   - is_superuser
+   - username
+
+   Failed Tests:
+   - test_student_cannot_change_role
+   - test_student_cannot_change_email
+   - test_student_cannot_change_is_active
+   - test_student_cannot_change_username
+   - test_tutor_cannot_change_role
+   - test_tutor_cannot_change_is_active
+   - test_tutor_cannot_change_is_staff
+   - test_tutor_cannot_change_is_superuser
+   - test_protected_field_update_returns_403
+
+3. TUTOR PROFILE UPDATE FAILURES (25 failures)
+   Affected: test_roles_update_tutors.py
+   Root Cause: Profile update endpoint implementation issues
+
+   Field Issues:
+   - phone validation failures
+   - specialization field handling
+   - experience_years field handling
+   - bio field handling
+   - telegram field handling
+   - telegram_id field handling
+
+   Failed Tests:
+   - test_tutor_can_update_phone
+   - test_tutor_can_update_specialization
+   - test_tutor_can_update_experience_years
+   - test_tutor_can_update_bio
+   - test_tutor_can_update_telegram
+   - test_tutor_can_update_telegram_id
+   - test_tutor_can_update_multiple_fields_at_once
+   - test_invalid_phone_format_rejected
+   - test_negative_experience_years_rejected
+   - test_inactive_tutor_cannot_update_profile
+   - test_empty_bio_accepted
+   - test_zero_experience_years_accepted
+   - test_profile_refresh_shows_persisted_profile_changes
+   - test_multiple_sequential_updates_persist
+   - test_specialization_field_accepts_long_text
+   - test_bio_field_accepts_long_text
+   - test_telegram_field_accepts_telegram_format
+   - test_large_experience_years_accepted
+   - test_valid_phone_formats_accepted
+   - test_invalid_request_returns_400
+
+4. ROLE CHANGE FLAG SYNCHRONIZATION FAILURES (11 failures)
+   Affected: test_roles_sync_flags.py
+   Root Cause: Role change sync logic broken
+
+   Specific Issues:
+   - is_staff flag not updated when role changes
+   - is_superuser flag not updated when role changes
+   - Multiple role changes cause flag inconsistency
+   - Race conditions in concurrent saves
+
+   Failed Tests:
+   - test_update_student_to_admin_sets_flags
+   - test_update_admin_to_student_clears_flags
+   - test_update_admin_to_teacher_clears_flags
+   - test_update_teacher_to_admin_sets_flags
+   - test_update_tutor_to_parent_keeps_flags_false
+   - test_multiple_role_changes
+   - test_flags_consistent_after_save
+   - test_sync_works_when_only_role_changed
+   - test_no_race_condition_on_concurrent_saves
+   - test_consistency_after_multiple_updates
+   - test_rapid_role_changes_maintain_consistency
+
+5. TEACHER PROFILE UPDATE FAILURES (3 failures)
+   Affected: test_roles_update_teachers.py
+   Root Cause: Telegram field update issues
+
+   Failed Tests:
+   - test_teacher_can_update_telegram
+   - test_teacher_can_update_telegram_id
+   - test_teacher_update_all_editable_fields
+
+6. EMAIL VALIDATION FAILURE (1 failure)
+   Affected: test_roles_update_students.py
+   Root Cause: Duplicate email validation not working
+
+   Failed Test:
+   - test_student_update_duplicate_email_rejected
+
+CRITICAL ISSUES REQUIRING IMMEDIATE ATTENTION
+==============================================
+
+ISSUE #1: Parent Profile Serializer Response Structure
+Priority: HIGH
+Files: backend/accounts/serializers.py, backend/accounts/views/parent.py
+Description: Parent update endpoint returns response without proper "user" key nesting
+Action Required: Fix ParentProfileSerializer to include nested user data
+
+ISSUE #2: Protected Fields Validation
+Priority: HIGH
+Files: backend/accounts/serializers.py, backend/accounts/mixins.py
+Description: Protected fields (role, email, is_active) are not being properly protected
+Action Required: Verify and fix field protection logic in serializers
+
+ISSUE #3: Tutor Profile Update Endpoint
+Priority: CRITICAL (25 failures)
+Files: backend/accounts/views/tutor.py, backend/accounts/serializers.py
+Description: Multiple field validation and update failures
+Action Required: Complete rewrite/review of tutor profile update logic
+
+ISSUE #4: Role Change Flag Synchronization
+Priority: HIGH
+Files: backend/accounts/models.py, backend/accounts/signals.py
+Description: is_staff and is_superuser flags not updating on role changes
+Action Required: Fix role_changed signal handler and save method logic
+
+TEST STATISTICS BY ROLE
+=======================
+Parents: 40 total, 15 failed (62.5% pass rate)
+Students: 46 total, 5 failed (89.1% pass rate)
+Teachers: 22 total, 3 failed (86.4% pass rate)
+Tutors: 45 total, 25 failed (44.4% pass rate) <-- WORST PERFORMANCE
+Flags: 125 total, 11 failed (91.2% pass rate)
+
+RECOMMENDED FIX ORDER
+====================
+1. Fix tutor profile update endpoint (highest failure count)
+2. Fix parent profile serializer response structure
+3. Fix protected field validation in serializers
+4. Fix role change flag synchronization logic
+5. Fix teacher telegram field handling
+
+REGRESSION ANALYSIS
+===================
+Previous: 221 passed, 57 failed
+Current: 219 passed, 59 failed
+Delta: -2 tests, +2 failures
+
+New Failures Since Last Run:
+- Likely caused by incomplete fixes or new code introduction
+- Parents lost 15 tests (was working, now broken)
+- Tutor endpoint still partially broken (25 persistent failures)

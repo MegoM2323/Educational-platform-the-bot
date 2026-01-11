@@ -2,6 +2,7 @@
 Account factories for test data generation
 """
 import factory
+import uuid
 from factory.django import DjangoModelFactory
 from django.contrib.auth import get_user_model
 
@@ -16,8 +17,8 @@ class UserFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"user{n}")
-    email = factory.Sequence(lambda n: f"user{n}@example.com")
+    username = factory.LazyFunction(lambda: f"user_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"user_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"
@@ -46,8 +47,8 @@ class StudentFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"student{n}")
-    email = factory.Sequence(lambda n: f"student{n}@example.com")
+    username = factory.LazyFunction(lambda: f"student_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"student_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"
@@ -80,8 +81,8 @@ class TeacherFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"teacher{n}")
-    email = factory.Sequence(lambda n: f"teacher{n}@example.com")
+    username = factory.LazyFunction(lambda: f"teacher_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"teacher_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"
@@ -114,8 +115,8 @@ class TutorFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"tutor{n}")
-    email = factory.Sequence(lambda n: f"tutor{n}@example.com")
+    username = factory.LazyFunction(lambda: f"tutor_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"tutor_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"
@@ -148,8 +149,8 @@ class ParentFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"parent{n}")
-    email = factory.Sequence(lambda n: f"parent{n}@example.com")
+    username = factory.LazyFunction(lambda: f"parent_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"parent_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"
@@ -182,8 +183,8 @@ class AdminFactory(DjangoModelFactory):
     class Meta:
         model = _get_user_model()
 
-    username = factory.Sequence(lambda n: f"admin{n}")
-    email = factory.Sequence(lambda n: f"admin{n}@example.com")
+    username = factory.LazyFunction(lambda: f"admin_{uuid.uuid4().hex[:12]}")
+    email = factory.LazyFunction(lambda: f"admin_{uuid.uuid4().hex[:12]}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     password = "testpass123!"

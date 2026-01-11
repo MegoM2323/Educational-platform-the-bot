@@ -24653,3 +24653,866 @@ AttributeError: type object 'ChatRoom' has no attribute 'Type'
 [AUDIT] 2026-01-11 08:56:31 action=create_profile type=TutorProfile user_id=114694 email=tutor112@example.com specialization=N/A experience_years=0 bio=N/A
 [AUDIT] 2026-01-11 08:56:37 action=create_user user_id=114695 email=parent_update@test.com role=parent first_name=John last_name=Doe is_active=True is_staff=False
 [AUDIT] 2026-01-11 08:56:37 action=create_profile type=ParentProfile user_id=114695 email=parent_update@test.com
+[AUDIT] 2026-01-11 08:57:04 action=create_user user_id=114696 email=tutor_81aac0a7adc7@example.com role=tutor first_name=Veronica last_name=Austin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:04 action=create_profile type=TutorProfile user_id=114696 email=tutor_81aac0a7adc7@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:04 action=create_user user_id=114697 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:04 action=create_user user_id=114698 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:04 action=create_profile type=StudentProfile user_id=114697 email= grade=10 goal=N/A tutor_id=114696 parent_id=114698
+[AUDIT] 2026-01-11 08:57:04 [Signal] No active enrollments found for student 114697 when assigning tutor 114696
+[AUDIT] 2026-01-11 08:57:04 action=create_profile type=ParentProfile user_id=114698 email=
+[AUDIT] 2026-01-11 08:57:04 action=create_user user_id=114699 email=tutor_63cc78fe5c8e@example.com role=tutor first_name=Rita last_name=Hamilton is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:04 action=create_profile type=TutorProfile user_id=114699 email=tutor_63cc78fe5c8e@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114700 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114701 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=StudentProfile user_id=114700 email= grade=10 goal=Подготовка к экзаменам tutor_id=114699 parent_id=114701
+[AUDIT] 2026-01-11 08:57:05 [Signal] No active enrollments found for student 114700 when assigning tutor 114699
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=ParentProfile user_id=114701 email=
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114702 email=tutor_40e1e163290d@example.com role=tutor first_name=Michael last_name=Greene is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=TutorProfile user_id=114702 email=tutor_40e1e163290d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114703 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114704 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=StudentProfile user_id=114703 email= grade=10 goal=N/A tutor_id=114702 parent_id=114704
+[AUDIT] 2026-01-11 08:57:05 [Signal] No active enrollments found for student 114703 when assigning tutor 114702
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=ParentProfile user_id=114704 email=
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114705 email=tutor_5bb50ec5f0cc@example.com role=tutor first_name=Richard last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=TutorProfile user_id=114705 email=tutor_5bb50ec5f0cc@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114706 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114707 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=StudentProfile user_id=114706 email= grade=10 goal=N/A tutor_id=114705 parent_id=114707
+[AUDIT] 2026-01-11 08:57:05 [Signal] No active enrollments found for student 114706 when assigning tutor 114705
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=ParentProfile user_id=114707 email=
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114708 email=tutor_54e3f352f35a@example.com role=tutor first_name=Christine last_name=Lowery is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=TutorProfile user_id=114708 email=tutor_54e3f352f35a@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114709 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114710 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=StudentProfile user_id=114709 email= grade=10 goal=N/A tutor_id=114708 parent_id=114710
+[AUDIT] 2026-01-11 08:57:05 [Signal] No active enrollments found for student 114709 when assigning tutor 114708
+[AUDIT] 2026-01-11 08:57:05 action=create_profile type=ParentProfile user_id=114710 email=
+[AUDIT] 2026-01-11 08:57:05 action=create_user user_id=114711 email=tutor_114b3b579d7d@example.com role=tutor first_name=Abigail last_name=Haley is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=TutorProfile user_id=114711 email=tutor_114b3b579d7d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114712 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114713 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=StudentProfile user_id=114712 email= grade=10 goal=N/A tutor_id=114711 parent_id=114713
+[AUDIT] 2026-01-11 08:57:06 [Signal] No active enrollments found for student 114712 when assigning tutor 114711
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=ParentProfile user_id=114713 email=
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114714 email=tutor_b9ded8986e2b@example.com role=tutor first_name=Brian last_name=Spencer is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=TutorProfile user_id=114714 email=tutor_b9ded8986e2b@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114715 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114716 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=StudentProfile user_id=114715 email= grade=9 goal=N/A tutor_id=114714 parent_id=114716
+[AUDIT] 2026-01-11 08:57:06 [Signal] No active enrollments found for student 114715 when assigning tutor 114714
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=ParentProfile user_id=114716 email=
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114717 email=tutor_6bb81d1dc30f@example.com role=tutor first_name=Ashley last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=TutorProfile user_id=114717 email=tutor_6bb81d1dc30f@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114718 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114719 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=StudentProfile user_id=114718 email= grade=9 goal=N/A tutor_id=114717 parent_id=114719
+[AUDIT] 2026-01-11 08:57:06 [Signal] No active enrollments found for student 114718 when assigning tutor 114717
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=ParentProfile user_id=114719 email=
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114720 email=tutor_2a408efcc87b@example.com role=tutor first_name=Jennifer last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=TutorProfile user_id=114720 email=tutor_2a408efcc87b@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114721 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114722 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=StudentProfile user_id=114721 email= grade=11 goal=N/A tutor_id=114720 parent_id=114722
+[AUDIT] 2026-01-11 08:57:06 [Signal] No active enrollments found for student 114721 when assigning tutor 114720
+[AUDIT] 2026-01-11 08:57:06 action=create_profile type=ParentProfile user_id=114722 email=
+[AUDIT] 2026-01-11 08:57:06 action=create_user user_id=114723 email=tutor_8f03ce9ac1b2@example.com role=tutor first_name=Shannon last_name=Holloway is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=TutorProfile user_id=114723 email=tutor_8f03ce9ac1b2@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114724 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114725 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=StudentProfile user_id=114724 email= grade=10 goal=Подготовка к ЕГЭ по математике tutor_id=114723 parent_id=114725
+[AUDIT] 2026-01-11 08:57:07 [Signal] No active enrollments found for student 114724 when assigning tutor 114723
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=ParentProfile user_id=114725 email=
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114726 email=tutor_c31f5576384e@example.com role=tutor first_name=Robin last_name=Ramsey is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=TutorProfile user_id=114726 email=tutor_c31f5576384e@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114727 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114728 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=StudentProfile user_id=114727 email= grade=10 goal=N/A tutor_id=114726 parent_id=114728
+[AUDIT] 2026-01-11 08:57:07 [Signal] No active enrollments found for student 114727 when assigning tutor 114726
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=ParentProfile user_id=114728 email=
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114729 email=tutor_f3378f4c0adc@example.com role=tutor first_name=Rachel last_name=Wilson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=TutorProfile user_id=114729 email=tutor_f3378f4c0adc@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114730 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114731 email=parent_email@test.com role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=StudentProfile user_id=114730 email= grade=10 goal=N/A tutor_id=114729 parent_id=114731
+[AUDIT] 2026-01-11 08:57:07 [Signal] No active enrollments found for student 114730 when assigning tutor 114729
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=ParentProfile user_id=114731 email=parent_email@test.com
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114732 email=tutor_d030b8c24b6e@example.com role=tutor first_name=Matthew last_name=Melendez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=TutorProfile user_id=114732 email=tutor_d030b8c24b6e@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114733 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_user user_id=114734 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=StudentProfile user_id=114733 email= grade=10 goal=N/A tutor_id=114732 parent_id=114734
+[AUDIT] 2026-01-11 08:57:07 [Signal] No active enrollments found for student 114733 when assigning tutor 114732
+[AUDIT] 2026-01-11 08:57:07 action=create_profile type=ParentProfile user_id=114734 email=
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114735 email=tutor_ab4497e8c721@example.com role=tutor first_name=Jose last_name=Larson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=TutorProfile user_id=114735 email=tutor_ab4497e8c721@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114736 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114737 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=StudentProfile user_id=114736 email= grade=10 goal=N/A tutor_id=114735 parent_id=114737
+[AUDIT] 2026-01-11 08:57:08 [Signal] No active enrollments found for student 114736 when assigning tutor 114735
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=ParentProfile user_id=114737 email=
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114738 email=tutor_e6f418eee4c6@example.com role=tutor first_name=David last_name=Carter is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=TutorProfile user_id=114738 email=tutor_e6f418eee4c6@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114739 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114740 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=StudentProfile user_id=114739 email= grade=10 goal=N/A tutor_id=114738 parent_id=114740
+[AUDIT] 2026-01-11 08:57:08 [Signal] No active enrollments found for student 114739 when assigning tutor 114738
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=ParentProfile user_id=114740 email=
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114741 email=tutor_f8f764da9569@example.com role=tutor first_name=Amy last_name=Anderson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=TutorProfile user_id=114741 email=tutor_f8f764da9569@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114742 email= role=student first_name=АААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААААА last_name=ББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББББ is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114743 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=StudentProfile user_id=114742 email= grade=10 goal=N/A tutor_id=114741 parent_id=114743
+[AUDIT] 2026-01-11 08:57:08 [Signal] No active enrollments found for student 114742 when assigning tutor 114741
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=ParentProfile user_id=114743 email=
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114744 email=tutor_0e6a9af48c6e@example.com role=tutor first_name=Richard last_name=James is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:08 action=create_profile type=TutorProfile user_id=114744 email=tutor_0e6a9af48c6e@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:08 action=create_user user_id=114745 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114746 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=StudentProfile user_id=114745 email= grade=10 goal=N/A tutor_id=114744 parent_id=114746
+[AUDIT] 2026-01-11 08:57:09 [Signal] No active enrollments found for student 114745 when assigning tutor 114744
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=ParentProfile user_id=114746 email=
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114747 email=tutor_8b80633ab499@example.com role=tutor first_name=Colleen last_name=Rollins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=TutorProfile user_id=114747 email=tutor_8b80633ab499@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114748 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114749 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=StudentProfile user_id=114748 email= grade=10 goal=N/A tutor_id=114747 parent_id=114749
+[AUDIT] 2026-01-11 08:57:09 [Signal] No active enrollments found for student 114748 when assigning tutor 114747
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=ParentProfile user_id=114749 email=
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114750 email=tutor_8979d2e93ca3@example.com role=tutor first_name=Martin last_name=Navarro is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=TutorProfile user_id=114750 email=tutor_8979d2e93ca3@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114751 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114752 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=StudentProfile user_id=114751 email= grade=10 goal=N/A tutor_id=114750 parent_id=114752
+[AUDIT] 2026-01-11 08:57:09 [Signal] No active enrollments found for student 114751 when assigning tutor 114750
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=ParentProfile user_id=114752 email=
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114753 email=tutor_5d959593acf3@example.com role=tutor first_name=Lance last_name=Everett is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=TutorProfile user_id=114753 email=tutor_5d959593acf3@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114754 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114755 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=StudentProfile user_id=114754 email= grade=10 goal=N/A tutor_id=114753 parent_id=114755
+[AUDIT] 2026-01-11 08:57:09 [Signal] No active enrollments found for student 114754 when assigning tutor 114753
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=ParentProfile user_id=114755 email=
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114756 email=tutor_355ebf34ea2d@example.com role=tutor first_name=Jennifer last_name=Wright is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:09 action=create_profile type=TutorProfile user_id=114756 email=tutor_355ebf34ea2d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:09 action=create_user user_id=114757 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114758 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=StudentProfile user_id=114757 email= grade=10 goal=N/A tutor_id=114756 parent_id=114758
+[AUDIT] 2026-01-11 08:57:10 [Signal] No active enrollments found for student 114757 when assigning tutor 114756
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=ParentProfile user_id=114758 email=
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114759 email=tutor_1620539a8c92@example.com role=tutor first_name=Christopher last_name=Hill is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=TutorProfile user_id=114759 email=tutor_1620539a8c92@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114760 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114761 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=StudentProfile user_id=114760 email= grade=10 goal=N/A tutor_id=114759 parent_id=114761
+[AUDIT] 2026-01-11 08:57:10 [Signal] No active enrollments found for student 114760 when assigning tutor 114759
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=ParentProfile user_id=114761 email=
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114762 email=tutor_cb10adb2ea03@example.com role=tutor first_name=Linda last_name=Hardin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=TutorProfile user_id=114762 email=tutor_cb10adb2ea03@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114763 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114764 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=StudentProfile user_id=114763 email= grade=10 goal=N/A tutor_id=114762 parent_id=114764
+[AUDIT] 2026-01-11 08:57:10 [Signal] No active enrollments found for student 114763 when assigning tutor 114762
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=ParentProfile user_id=114764 email=
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114765 email=tutor_991de837607b@example.com role=tutor first_name=Ellen last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=TutorProfile user_id=114765 email=tutor_991de837607b@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114766 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114767 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=StudentProfile user_id=114766 email= grade=10 goal=N/A tutor_id=114765 parent_id=114767
+[AUDIT] 2026-01-11 08:57:10 [Signal] No active enrollments found for student 114766 when assigning tutor 114765
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=ParentProfile user_id=114767 email=
+[AUDIT] 2026-01-11 08:57:10 action=create_user user_id=114768 email=tutor_f60aa947b1af@example.com role=tutor first_name=Christopher last_name=Knight is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:10 action=create_profile type=TutorProfile user_id=114768 email=tutor_f60aa947b1af@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114769 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114770 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=StudentProfile user_id=114769 email= grade=10 goal=N/A tutor_id=114768 parent_id=114770
+[AUDIT] 2026-01-11 08:57:11 [Signal] No active enrollments found for student 114769 when assigning tutor 114768
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=ParentProfile user_id=114770 email=
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114771 email=tutor_a8abc10c59c0@example.com role=tutor first_name=Mark last_name=Roth is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=TutorProfile user_id=114771 email=tutor_a8abc10c59c0@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114772 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114773 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=StudentProfile user_id=114772 email= grade=10 goal=N/A tutor_id=114771 parent_id=114773
+[AUDIT] 2026-01-11 08:57:11 [Signal] No active enrollments found for student 114772 when assigning tutor 114771
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=ParentProfile user_id=114773 email=
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114774 email=tutor_276cff318e5d@example.com role=tutor first_name=Adam last_name=Bowman is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=TutorProfile user_id=114774 email=tutor_276cff318e5d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114775 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114776 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=StudentProfile user_id=114775 email= grade=10 goal=N/A tutor_id=114774 parent_id=114776
+[AUDIT] 2026-01-11 08:57:11 [Signal] No active enrollments found for student 114775 when assigning tutor 114774
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=ParentProfile user_id=114776 email=
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114777 email=tutor_edc50c8fbec3@example.com role=tutor first_name=Andrea last_name=Mathews is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=TutorProfile user_id=114777 email=tutor_edc50c8fbec3@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114778 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114779 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=StudentProfile user_id=114778 email= grade=10 goal=N/A tutor_id=114777 parent_id=114779
+[AUDIT] 2026-01-11 08:57:11 [Signal] No active enrollments found for student 114778 when assigning tutor 114777
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=ParentProfile user_id=114779 email=
+[AUDIT] 2026-01-11 08:57:11 action=create_user user_id=114780 email=tutor_e89900b6d996@example.com role=tutor first_name=Cynthia last_name=Ruiz is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:11 action=create_profile type=TutorProfile user_id=114780 email=tutor_e89900b6d996@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114781 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114782 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=StudentProfile user_id=114781 email= grade=10 goal=N/A tutor_id=114780 parent_id=114782
+[AUDIT] 2026-01-11 08:57:12 [Signal] No active enrollments found for student 114781 when assigning tutor 114780
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=ParentProfile user_id=114782 email=
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114783 email=tutor_4c662193d903@example.com role=tutor first_name=Craig last_name=Frazier is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=TutorProfile user_id=114783 email=tutor_4c662193d903@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114784 email= role=student first_name=Иван0 last_name=Петров0 is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114785 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=StudentProfile user_id=114784 email= grade=10 goal=N/A tutor_id=114783 parent_id=114785
+[AUDIT] 2026-01-11 08:57:12 [Signal] No active enrollments found for student 114784 when assigning tutor 114783
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=ParentProfile user_id=114785 email=
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114786 email= role=student first_name=Иван1 last_name=Петров1 is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114787 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=StudentProfile user_id=114786 email= grade=10 goal=N/A tutor_id=114783 parent_id=114787
+[AUDIT] 2026-01-11 08:57:12 [Signal] No active enrollments found for student 114786 when assigning tutor 114783
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=ParentProfile user_id=114787 email=
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114788 email= role=student first_name=Иван2 last_name=Петров2 is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114789 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=StudentProfile user_id=114788 email= grade=10 goal=N/A tutor_id=114783 parent_id=114789
+[AUDIT] 2026-01-11 08:57:12 [Signal] No active enrollments found for student 114788 when assigning tutor 114783
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=ParentProfile user_id=114789 email=
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114790 email=tutor_66a5e5867acb@example.com role=tutor first_name=Andrea last_name=Schroeder is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=TutorProfile user_id=114790 email=tutor_66a5e5867acb@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114791 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114792 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=StudentProfile user_id=114791 email= grade=10 goal=N/A tutor_id=114790 parent_id=114792
+[AUDIT] 2026-01-11 08:57:12 [Signal] No active enrollments found for student 114791 when assigning tutor 114790
+[AUDIT] 2026-01-11 08:57:12 action=create_profile type=ParentProfile user_id=114792 email=
+[AUDIT] 2026-01-11 08:57:12 action=create_user user_id=114793 email=tutor_432566c6b5c0@example.com role=tutor first_name=Eugene last_name=Mendoza is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=TutorProfile user_id=114793 email=tutor_432566c6b5c0@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114794 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114795 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=StudentProfile user_id=114794 email= grade=10 goal=N/A tutor_id=114793 parent_id=114795
+[AUDIT] 2026-01-11 08:57:13 [Signal] No active enrollments found for student 114794 when assigning tutor 114793
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=ParentProfile user_id=114795 email=
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114796 email=tutor_497d114842da@example.com role=tutor first_name=Rachel last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=TutorProfile user_id=114796 email=tutor_497d114842da@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114797 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114798 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=StudentProfile user_id=114797 email= grade=10 goal=N/A tutor_id=114796 parent_id=114798
+[AUDIT] 2026-01-11 08:57:13 [Signal] No active enrollments found for student 114797 when assigning tutor 114796
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=ParentProfile user_id=114798 email=
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114799 email=tutor_b1e83be7ffcc@example.com role=tutor first_name=Rebecca last_name=Berry is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=TutorProfile user_id=114799 email=tutor_b1e83be7ffcc@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114800 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114801 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=StudentProfile user_id=114800 email= grade=10 goal=N/A tutor_id=114799 parent_id=114801
+[AUDIT] 2026-01-11 08:57:13 [Signal] No active enrollments found for student 114800 when assigning tutor 114799
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=ParentProfile user_id=114801 email=
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114802 email=tutor_8c2af1364cc1@example.com role=tutor first_name=Brenda last_name=Weiss is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:13 action=create_profile type=TutorProfile user_id=114802 email=tutor_8c2af1364cc1@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:13 action=create_user user_id=114803 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114804 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=StudentProfile user_id=114803 email= grade=10 goal=N/A tutor_id=114802 parent_id=114804
+[AUDIT] 2026-01-11 08:57:14 [Signal] No active enrollments found for student 114803 when assigning tutor 114802
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=ParentProfile user_id=114804 email=
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114805 email=tutor_b949fbb1c9d1@example.com role=tutor first_name=Kristine last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=TutorProfile user_id=114805 email=tutor_b949fbb1c9d1@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114806 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114807 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=StudentProfile user_id=114806 email= grade=10 goal=N/A tutor_id=114805 parent_id=114807
+[AUDIT] 2026-01-11 08:57:14 [Signal] No active enrollments found for student 114806 when assigning tutor 114805
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=ParentProfile user_id=114807 email=
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114808 email=tutor_763b98ea83ef@example.com role=tutor first_name=Joshua last_name=Taylor is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=TutorProfile user_id=114808 email=tutor_763b98ea83ef@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114809 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114810 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=StudentProfile user_id=114809 email= grade=10 goal=N/A tutor_id=114808 parent_id=114810
+[AUDIT] 2026-01-11 08:57:14 [Signal] No active enrollments found for student 114809 when assigning tutor 114808
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=ParentProfile user_id=114810 email=
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114811 email=student_8c83ca36d8d3@example.com role=student first_name=Amanda last_name=Reyes is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=StudentProfile user_id=114811 email=student_8c83ca36d8d3@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114812 email=teacher_7bee46d54102@example.com role=teacher first_name=Karen last_name=Maldonado is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=TeacherProfile user_id=114812 email=teacher_7bee46d54102@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114813 email=parent_0d4a2d1e623d@example.com role=parent first_name=Jennifer last_name=Allen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=ParentProfile user_id=114813 email=parent_0d4a2d1e623d@example.com
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114814 email=tutor_1b2560a92a48@example.com role=tutor first_name=Victor last_name=Flores is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:14 action=create_profile type=TutorProfile user_id=114814 email=tutor_1b2560a92a48@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:14 action=create_user user_id=114815 email=admin_8474ee764685@example.com role=admin first_name=David last_name=Castillo is_active=True is_staff=True
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114816 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114817 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=StudentProfile user_id=114816 email= grade=10 goal=N/A tutor_id=114815 parent_id=114817
+[AUDIT] 2026-01-11 08:57:15 [Signal] No active enrollments found for student 114816 when assigning tutor 114815
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=ParentProfile user_id=114817 email=
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114818 email=tutor_bf167958a90d@example.com role=tutor first_name=Dawn last_name=Howard is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=TutorProfile user_id=114818 email=tutor_bf167958a90d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114819 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114820 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=StudentProfile user_id=114819 email= grade=10 goal=N/A tutor_id=114818 parent_id=114820
+[AUDIT] 2026-01-11 08:57:15 [Signal] No active enrollments found for student 114819 when assigning tutor 114818
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=ParentProfile user_id=114820 email=
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114821 email=tutor_56af051821ce@example.com role=tutor first_name=Steven last_name=Roberts is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=TutorProfile user_id=114821 email=tutor_56af051821ce@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114822 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114823 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=StudentProfile user_id=114822 email= grade=10 goal=N/A tutor_id=114821 parent_id=114823
+[AUDIT] 2026-01-11 08:57:15 [Signal] No active enrollments found for student 114822 when assigning tutor 114821
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=ParentProfile user_id=114823 email=
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114824 email=tutor_8b9a06e974d2@example.com role=tutor first_name=Anthony last_name=Cruz is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:15 action=create_profile type=TutorProfile user_id=114824 email=tutor_8b9a06e974d2@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:15 action=create_user user_id=114825 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114826 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=StudentProfile user_id=114825 email= grade=10 goal=N/A tutor_id=114824 parent_id=114826
+[AUDIT] 2026-01-11 08:57:16 [Signal] No active enrollments found for student 114825 when assigning tutor 114824
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=ParentProfile user_id=114826 email=
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114827 email=tutor_6ea66138131b@example.com role=tutor first_name=Justin last_name=Hall is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=TutorProfile user_id=114827 email=tutor_6ea66138131b@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114828 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114829 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=StudentProfile user_id=114828 email= grade=10 goal=N/A tutor_id=114827 parent_id=114829
+[AUDIT] 2026-01-11 08:57:16 [Signal] No active enrollments found for student 114828 when assigning tutor 114827
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=ParentProfile user_id=114829 email=
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114830 email=tutor_ecaedaf4e561@example.com role=tutor first_name=Charles last_name=Johnston is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=TutorProfile user_id=114830 email=tutor_ecaedaf4e561@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114831 email=tutor_c211c16b09ac@example.com role=tutor first_name=Jerry last_name=Good is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=TutorProfile user_id=114831 email=tutor_c211c16b09ac@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114832 email= role=student first_name=Иван last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114833 email= role=parent first_name=Петр last_name=Петров is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=StudentProfile user_id=114832 email= grade=10 goal=N/A tutor_id=114830 parent_id=114833
+[AUDIT] 2026-01-11 08:57:16 [Signal] No active enrollments found for student 114832 when assigning tutor 114830
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=ParentProfile user_id=114833 email=
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114834 email= role=student first_name=Мария last_name=Иванова is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114835 email= role=parent first_name=Елена last_name=Иванова is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=StudentProfile user_id=114834 email= grade=11 goal=N/A tutor_id=114831 parent_id=114835
+[AUDIT] 2026-01-11 08:57:16 [Signal] No active enrollments found for student 114834 when assigning tutor 114831
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=ParentProfile user_id=114835 email=
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114836 email=tutor_basic@test.com role=tutor first_name=Ian last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:16 action=create_profile type=TutorProfile user_id=114836 email=tutor_basic@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:16 action=create_user user_id=114837 email=student_basic@test.com role=student first_name=Gregory last_name=Proctor is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=StudentProfile user_id=114837 email=student_basic@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114838 email=parent_basic@test.com role=parent first_name=Kevin last_name=Ali is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=ParentProfile user_id=114838 email=parent_basic@test.com
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114839 email=tutor_no_parent@test.com role=tutor first_name=Amber last_name=Parks is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=TutorProfile user_id=114839 email=tutor_no_parent@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114840 email=student_no_parent@test.com role=student first_name=Tina last_name=Rosario is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=StudentProfile user_id=114840 email=student_no_parent@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114841 email=parent_default@test.com role=parent first_name=Brittany last_name=Burns is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=ParentProfile user_id=114841 email=parent_default@test.com
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114842 email=tutor_persist@test.com role=tutor first_name=Carl last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=TutorProfile user_id=114842 email=tutor_persist@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114843 email=student_persist@test.com role=student first_name=Chad last_name=Stark is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=StudentProfile user_id=114843 email=student_persist@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114844 email=parent_persist@test.com role=parent first_name=Robert last_name=Stephens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=ParentProfile user_id=114844 email=parent_persist@test.com
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114845 email=tutor_timestamp@test.com role=tutor first_name=James last_name=Martin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=TutorProfile user_id=114845 email=tutor_timestamp@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114846 email=student_timestamp@test.com role=student first_name=Ashley last_name=Berry is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:17 action=create_profile type=StudentProfile user_id=114846 email=student_timestamp@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:17 action=create_user user_id=114847 email=parent_timestamp@test.com role=parent first_name=Chelsea last_name=Alexander is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=ParentProfile user_id=114847 email=parent_timestamp@test.com
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114848 email=tutor_fk@test.com role=tutor first_name=Justin last_name=Baldwin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=TutorProfile user_id=114848 email=tutor_fk@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114849 email=student_fk@test.com role=student first_name=Ryan last_name=Arroyo is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=StudentProfile user_id=114849 email=student_fk@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114850 email=parent_fk@test.com role=parent first_name=Michelle last_name=Maxwell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=ParentProfile user_id=114850 email=parent_fk@test.com
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114851 email=tutor_student_fk@test.com role=tutor first_name=Lisa last_name=Ramsey is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=TutorProfile user_id=114851 email=tutor_student_fk@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114852 email=student_student_fk@test.com role=student first_name=Marisa last_name=Perry is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=StudentProfile user_id=114852 email=student_student_fk@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114853 email=parent_student_fk@test.com role=parent first_name=Angela last_name=Lambert is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=ParentProfile user_id=114853 email=parent_student_fk@test.com
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114854 email=tutor_parent_fk@test.com role=tutor first_name=Anthony last_name=Espinoza is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=TutorProfile user_id=114854 email=tutor_parent_fk@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114855 email=student_parent_fk@test.com role=student first_name=Mary last_name=Ward is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=StudentProfile user_id=114855 email=student_parent_fk@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114856 email=parent_parent_fk@test.com role=parent first_name=Christian last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=ParentProfile user_id=114856 email=parent_parent_fk@test.com
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114857 email=tutor_user1@test.com role=tutor first_name=Sandra last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=TutorProfile user_id=114857 email=tutor_user1@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114858 email=student_user1@test.com role=student first_name=Leslie last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:18 action=create_profile type=StudentProfile user_id=114858 email=student_user1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:18 action=create_user user_id=114859 email=parent_user1@test.com role=parent first_name=Monica last_name=Kane is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=ParentProfile user_id=114859 email=parent_user1@test.com
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114860 email=tutor_user2@test.com role=tutor first_name=Brittany last_name=Long is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=TutorProfile user_id=114860 email=tutor_user2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114861 email=student_user2@test.com role=student first_name=Tony last_name=Melton is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=StudentProfile user_id=114861 email=student_user2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114862 email=parent_user2@test.com role=parent first_name=Robert last_name=Bailey is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=ParentProfile user_id=114862 email=parent_user2@test.com
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114863 email=tutor_pwd@test.com role=tutor first_name=Ryan last_name=Glenn is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=TutorProfile user_id=114863 email=tutor_pwd@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114864 email=student_pwd@test.com role=student first_name=Gerald last_name=Watkins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=StudentProfile user_id=114864 email=student_pwd@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114865 email=parent_pwd@test.com role=parent first_name=Robert last_name=Fitzpatrick is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=ParentProfile user_id=114865 email=parent_pwd@test.com
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114866 email=tutor_empty@test.com role=tutor first_name=Erin last_name=Schneider is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=TutorProfile user_id=114866 email=tutor_empty@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114867 email=student_empty@test.com role=student first_name=Gregory last_name=Nichols is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=StudentProfile user_id=114867 email=student_empty@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114868 email=parent_empty@test.com role=parent first_name=Michael last_name=Jones is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=ParentProfile user_id=114868 email=parent_empty@test.com
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114869 email=tutor_empty2@test.com role=tutor first_name=David last_name=Alvarez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:19 action=create_profile type=TutorProfile user_id=114869 email=tutor_empty2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:19 action=create_user user_id=114870 email=student_empty2@test.com role=student first_name=Jesse last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=StudentProfile user_id=114870 email=student_empty2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114871 email=parent_empty2@test.com role=parent first_name=Mark last_name=Marshall is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=ParentProfile user_id=114871 email=parent_empty2@test.com
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114872 email=tutor_role@test.com role=tutor first_name=Stephanie last_name=Baker is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=TutorProfile user_id=114872 email=tutor_role@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114873 email=student_role@test.com role=student first_name=Martin last_name=Patton is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=StudentProfile user_id=114873 email=student_role@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114874 email=parent_role@test.com role=parent first_name=Catherine last_name=Cook is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=ParentProfile user_id=114874 email=parent_role@test.com
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114875 email=tutor_role2@test.com role=tutor first_name=Zachary last_name=Moss is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=TutorProfile user_id=114875 email=tutor_role2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114876 email=student_role2@test.com role=student first_name=Stanley last_name=Ramos is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=StudentProfile user_id=114876 email=student_role2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114877 email=parent_role2@test.com role=parent first_name=Mary last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=ParentProfile user_id=114877 email=parent_role2@test.com
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114878 email=tutor_role3@test.com role=tutor first_name=Kayla last_name=Contreras is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=TutorProfile user_id=114878 email=tutor_role3@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114879 email=student_role3@test.com role=student first_name=Lisa last_name=Meyer is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=StudentProfile user_id=114879 email=student_role3@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114880 email=parent_role3@test.com role=parent first_name=Lisa last_name=Baker is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=ParentProfile user_id=114880 email=parent_role3@test.com
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114881 email=tutor_rel@test.com role=tutor first_name=Robert last_name=Baker is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:20 action=create_profile type=TutorProfile user_id=114881 email=tutor_rel@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:20 action=create_user user_id=114882 email=student_rel1@test.com role=student first_name=Christopher last_name=Chen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114882 email=student_rel1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114883 email=student_rel2@test.com role=student first_name=Ebony last_name=Blake is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114883 email=student_rel2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114884 email=parent_rel@test.com role=parent first_name=Michael last_name=Stanley is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=ParentProfile user_id=114884 email=parent_rel@test.com
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114885 email=tutor_rec@test.com role=tutor first_name=Tara last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=TutorProfile user_id=114885 email=tutor_rec@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114886 email=student_rec@test.com role=student first_name=Patricia last_name=Watson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114886 email=student_rec@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114887 email=parent_rec@test.com role=parent first_name=Charles last_name=Ayers is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=ParentProfile user_id=114887 email=parent_rec@test.com
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114888 email=tutor_prec@test.com role=tutor first_name=Karen last_name=Wong is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=TutorProfile user_id=114888 email=tutor_prec@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114889 email=student_prec@test.com role=student first_name=Bryan last_name=Fischer is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114889 email=student_prec@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114890 email=parent_prec@test.com role=parent first_name=Rebecca last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=ParentProfile user_id=114890 email=parent_prec@test.com
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114891 email=non_tutor@test.com role=student first_name=Leslie last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114891 email=non_tutor@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114892 email=student_val@test.com role=student first_name=Alexander last_name=White is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=StudentProfile user_id=114892 email=student_val@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114893 email=parent_val@test.com role=parent first_name=Tara last_name=Gomez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:21 action=create_profile type=ParentProfile user_id=114893 email=parent_val@test.com
+[AUDIT] 2026-01-11 08:57:21 action=create_user user_id=114894 email=tutor_val@test.com role=tutor first_name=Lori last_name=Boyle is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=TutorProfile user_id=114894 email=tutor_val@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114895 email=non_student@test.com role=tutor first_name=Robert last_name=English is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=TutorProfile user_id=114895 email=non_student@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114896 email=parent_val2@test.com role=parent first_name=Melinda last_name=Brooks is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=ParentProfile user_id=114896 email=parent_val2@test.com
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114897 email=tutor_val2@test.com role=tutor first_name=Angela last_name=Hardin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=TutorProfile user_id=114897 email=tutor_val2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114898 email=student_val2@test.com role=student first_name=Shannon last_name=Jones is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=StudentProfile user_id=114898 email=student_val2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114899 email=non_parent@test.com role=student first_name=Katie last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=StudentProfile user_id=114899 email=non_parent@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114900 email=tutor_required@test.com role=tutor first_name=Abigail last_name=Bright is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=TutorProfile user_id=114900 email=tutor_required@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114901 email=student_required@test.com role=student first_name=Mathew last_name=Gilbert is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=StudentProfile user_id=114901 email=student_required@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114902 email=parent_required@test.com role=parent first_name=Julie last_name=Anderson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=ParentProfile user_id=114902 email=parent_required@test.com
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114903 email=tutor_required2@test.com role=tutor first_name=Gloria last_name=Todd is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=TutorProfile user_id=114903 email=tutor_required2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114904 email=parent_required2@test.com role=parent first_name=Alyssa last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:22 action=create_profile type=ParentProfile user_id=114904 email=parent_required2@test.com
+[AUDIT] 2026-01-11 08:57:22 action=create_user user_id=114905 email=tutor_required3@test.com role=tutor first_name=Erik last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=TutorProfile user_id=114905 email=tutor_required3@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114906 email=student_required3@test.com role=student first_name=Zachary last_name=Carson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=StudentProfile user_id=114906 email=student_required3@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114907 email=tutor_own@test.com role=tutor first_name=Diana last_name=Gonzales is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=TutorProfile user_id=114907 email=tutor_own@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114908 email=student_own@test.com role=student first_name=Monica last_name=Jensen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=StudentProfile user_id=114908 email=student_own@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114909 email=parent_own@test.com role=parent first_name=Jose last_name=Stewart is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=ParentProfile user_id=114909 email=parent_own@test.com
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114910 email=tutor_all1@test.com role=tutor first_name=Kevin last_name=Lutz is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=TutorProfile user_id=114910 email=tutor_all1@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114911 email=student_all1@test.com role=student first_name=Daniel last_name=Richardson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=StudentProfile user_id=114911 email=student_all1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114912 email=parent_all1@test.com role=parent first_name=Charlotte last_name=Vaughan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=ParentProfile user_id=114912 email=parent_all1@test.com
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114913 email=tutor_all2@test.com role=tutor first_name=Patricia last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:23 action=create_profile type=TutorProfile user_id=114913 email=tutor_all2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:23 action=create_user user_id=114914 email=student_all2@test.com role=student first_name=Andrew last_name=Kim is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=StudentProfile user_id=114914 email=student_all2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114915 email=parent_all2@test.com role=parent first_name=Heather last_name=Snyder is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=ParentProfile user_id=114915 email=parent_all2@test.com
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114916 email=tutor_std@test.com role=tutor first_name=Sean last_name=Chen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=TutorProfile user_id=114916 email=tutor_std@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114917 email=student_std1@test.com role=student first_name=Lisa last_name=Le is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=StudentProfile user_id=114917 email=student_std1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114918 email=student_std2@test.com role=student first_name=Sean last_name=Burnett is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=StudentProfile user_id=114918 email=student_std2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114919 email=parent_std@test.com role=parent first_name=Jason last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=ParentProfile user_id=114919 email=parent_std@test.com
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114920 email=tutor_cascade@test.com role=tutor first_name=Rebecca last_name=Carlson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=TutorProfile user_id=114920 email=tutor_cascade@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114921 email=student_cascade@test.com role=student first_name=Margaret last_name=Moore is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=StudentProfile user_id=114921 email=student_cascade@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114922 email=parent_cascade@test.com role=parent first_name=Christopher last_name=Erickson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=ParentProfile user_id=114922 email=parent_cascade@test.com
+[AUDIT] 2026-01-11 08:57:24 action=delete_user type=hard user_id=114921 email=student_cascade@test.com role=student
+[AUDIT] 2026-01-11 08:57:24 StudentProfile deleted for user 114921
+[AUDIT] 2026-01-11 08:57:24 [Signal] StudentProfile 29962 deleted for user 114921
+[AUDIT] 2026-01-11 08:57:24 action=delete_user type=hard user_id=114921 email=student_cascade@test.com role=student
+[AUDIT] 2026-01-11 08:57:24 [Signal] Cascade deleted user 114921 (student_cascade@test.com) after StudentProfile 29962 deletion
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114923 email=tutor_cascade2@test.com role=tutor first_name=Mario last_name=Hernandez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:24 action=create_profile type=TutorProfile user_id=114923 email=tutor_cascade2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:24 action=create_user user_id=114924 email=student_cascade2@test.com role=student first_name=Ronald last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=StudentProfile user_id=114924 email=student_cascade2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114925 email=parent_cascade2@test.com role=parent first_name=Dylan last_name=Mullins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=ParentProfile user_id=114925 email=parent_cascade2@test.com
+[AUDIT] 2026-01-11 08:57:25 action=delete_user type=hard user_id=114923 email=tutor_cascade2@test.com role=tutor
+[AUDIT] 2026-01-11 08:57:25 TutorProfile deleted for user 114923
+[AUDIT] 2026-01-11 08:57:25 [Signal] TutorProfile 6552 deleted for user 114923
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114926 email=tutor_cascade3@test.com role=tutor first_name=Wesley last_name=Elliott is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=TutorProfile user_id=114926 email=tutor_cascade3@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114927 email=student_cascade3@test.com role=student first_name=Karen last_name=Briggs is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=StudentProfile user_id=114927 email=student_cascade3@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114928 email=parent_cascade3@test.com role=parent first_name=Danielle last_name=Cline is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=ParentProfile user_id=114928 email=parent_cascade3@test.com
+[AUDIT] 2026-01-11 08:57:25 action=delete_user type=hard user_id=114928 email=parent_cascade3@test.com role=parent
+[AUDIT] 2026-01-11 08:57:25 ParentProfile deleted for user 114928
+[AUDIT] 2026-01-11 08:57:25 [Signal] ParentProfile 5830 deleted for user 114928
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114929 email=tutor_cascade_multi@test.com role=tutor first_name=Lawrence last_name=Winters is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=TutorProfile user_id=114929 email=tutor_cascade_multi@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114930 email=student_cascade_m1@test.com role=student first_name=Aaron last_name=Joyce is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=StudentProfile user_id=114930 email=student_cascade_m1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114931 email=student_cascade_m2@test.com role=student first_name=Sandra last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=StudentProfile user_id=114931 email=student_cascade_m2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114932 email=parent_cascade_multi@test.com role=parent first_name=Debra last_name=Hudson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=ParentProfile user_id=114932 email=parent_cascade_multi@test.com
+[AUDIT] 2026-01-11 08:57:25 action=delete_user type=hard user_id=114929 email=tutor_cascade_multi@test.com role=tutor
+[AUDIT] 2026-01-11 08:57:25 TutorProfile deleted for user 114929
+[AUDIT] 2026-01-11 08:57:25 [Signal] TutorProfile 6554 deleted for user 114929
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114933 email=tutor_filter1@test.com role=tutor first_name=John last_name=Mcneil is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:25 action=create_profile type=TutorProfile user_id=114933 email=tutor_filter1@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:25 action=create_user user_id=114934 email=tutor_filter2@test.com role=tutor first_name=Mary last_name=Allen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=TutorProfile user_id=114934 email=tutor_filter2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114935 email=student_filter1@test.com role=student first_name=Jennifer last_name=Edwards is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114935 email=student_filter1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114936 email=student_filter2@test.com role=student first_name=Kathryn last_name=Murphy is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114936 email=student_filter2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114937 email=parent_filter@test.com role=parent first_name=Gregory last_name=Harris is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=ParentProfile user_id=114937 email=parent_filter@test.com
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114938 email=tutor_fstudent@test.com role=tutor first_name=Melissa last_name=Lewis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=TutorProfile user_id=114938 email=tutor_fstudent@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114939 email=student_fstudent1@test.com role=student first_name=David last_name=Duncan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114939 email=student_fstudent1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114940 email=student_fstudent2@test.com role=student first_name=Paul last_name=Lopez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114940 email=student_fstudent2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114941 email=parent_fstudent@test.com role=parent first_name=Erica last_name=Cantrell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=ParentProfile user_id=114941 email=parent_fstudent@test.com
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114942 email=tutor_fparent@test.com role=tutor first_name=Matthew last_name=Rivas is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=TutorProfile user_id=114942 email=tutor_fparent@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114943 email=student_fparent1@test.com role=student first_name=Angela last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114943 email=student_fparent1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114944 email=student_fparent2@test.com role=student first_name=Ralph last_name=Mitchell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:26 action=create_profile type=StudentProfile user_id=114944 email=student_fparent2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:26 action=create_user user_id=114945 email=parent_fparent1@test.com role=parent first_name=Linda last_name=Jackson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=ParentProfile user_id=114945 email=parent_fparent1@test.com
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114946 email=parent_fparent2@test.com role=parent first_name=Michelle last_name=Chambers is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=ParentProfile user_id=114946 email=parent_fparent2@test.com
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114947 email=tutor_order@test.com role=tutor first_name=Angela last_name=Hoover is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=TutorProfile user_id=114947 email=tutor_order@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114948 email=student_order1@test.com role=student first_name=John last_name=Stephens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=StudentProfile user_id=114948 email=student_order1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114949 email=student_order2@test.com role=student first_name=Andrea last_name=Lewis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=StudentProfile user_id=114949 email=student_order2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114950 email=parent_order@test.com role=parent first_name=Brooke last_name=Bennett is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=ParentProfile user_id=114950 email=parent_order@test.com
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114951 email=tutor_default_order@test.com role=tutor first_name=Vincent last_name=Martin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=TutorProfile user_id=114951 email=tutor_default_order@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114952 email=student_default_order1@test.com role=student first_name=Robert last_name=Hale is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=StudentProfile user_id=114952 email=student_default_order1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114953 email=student_default_order2@test.com role=student first_name=Natalie last_name=Huffman is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=StudentProfile user_id=114953 email=student_default_order2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114954 email=parent_default_order@test.com role=parent first_name=Beth last_name=Tate is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=ParentProfile user_id=114954 email=parent_default_order@test.com
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114955 email=tutor_select@test.com role=tutor first_name=Valerie last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:27 action=create_profile type=TutorProfile user_id=114955 email=tutor_select@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:27 action=create_user user_id=114956 email=student_select@test.com role=student first_name=Lisa last_name=Potter is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=StudentProfile user_id=114956 email=student_select@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114957 email=parent_select@test.com role=parent first_name=Sonia last_name=Rodriguez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=ParentProfile user_id=114957 email=parent_select@test.com
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114958 email=tutor_combine1@test.com role=tutor first_name=Holly last_name=Bell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=TutorProfile user_id=114958 email=tutor_combine1@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114959 email=tutor_combine2@test.com role=tutor first_name=Bill last_name=Lynch is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=TutorProfile user_id=114959 email=tutor_combine2@test.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114960 email=student_combine1@test.com role=student first_name=Jody last_name=Ramirez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=StudentProfile user_id=114960 email=student_combine1@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114961 email=student_combine2@test.com role=student first_name=David last_name=Owens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=StudentProfile user_id=114961 email=student_combine2@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114962 email=student_combine3@test.com role=student first_name=Angela last_name=Cook is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=StudentProfile user_id=114962 email=student_combine3@test.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114963 email=parent_combine1@test.com role=parent first_name=Lauren last_name=Foster is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=ParentProfile user_id=114963 email=parent_combine1@test.com
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114964 email=parent_combine2@test.com role=parent first_name=Crystal last_name=Lopez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=ParentProfile user_id=114964 email=parent_combine2@test.com
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114965 email=user_9f53c72c9ebd@example.com role=admin first_name=Mary last_name=Keith is_active=True is_staff=True
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114966 email=student_b894eb0f7899@example.com role=student first_name=Courtney last_name=Sanchez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:28 action=create_profile type=StudentProfile user_id=114966 email=student_b894eb0f7899@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:28 action=create_user user_id=114967 email=parent_5372a86c5cf2@example.com role=parent first_name=Kara last_name=Clark is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=ParentProfile user_id=114967 email=parent_5372a86c5cf2@example.com
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114968 email=tutor_10db1349cd06@example.com role=tutor first_name=Michael last_name=Flores is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=TutorProfile user_id=114968 email=tutor_10db1349cd06@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114969 email=student_9c304aa00f93@example.com role=student first_name=Justin last_name=Harper is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114969 email=student_9c304aa00f93@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114970 email=parent_0e10c8aa990c@example.com role=parent first_name=Mark last_name=Stevens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=ParentProfile user_id=114970 email=parent_0e10c8aa990c@example.com
+[AUDIT] 2026-01-11 08:57:29 [Signal] No active enrollments found for student 114969 when assigning tutor 114968
+[AUDIT] 2026-01-11 08:57:29 [Signal] No active enrollments found for student 114969 when assigning tutor 114968
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114971 email=student_33934f4f253e@example.com role=student first_name=Gabriella last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114971 email=student_33934f4f253e@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114972 email=parent_0af1e4862ae4@example.com role=parent first_name=Ryan last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=ParentProfile user_id=114972 email=parent_0af1e4862ae4@example.com
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114973 email=student_193f65b65aff@example.com role=student first_name=Michael last_name=Wells is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114973 email=student_193f65b65aff@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114974 email=student_f7ce2c487f0d@example.com role=student first_name=Anna last_name=Allen is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114974 email=student_f7ce2c487f0d@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114975 email=student_692f324315e9@example.com role=student first_name=Duane last_name=Wallace is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114975 email=student_692f324315e9@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114976 email=parent_e68cdf34947c@example.com role=parent first_name=Kevin last_name=Jones is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=ParentProfile user_id=114976 email=parent_e68cdf34947c@example.com
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114977 email=student_099c7881770c@example.com role=student first_name=Brian last_name=Wade is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:29 action=create_profile type=StudentProfile user_id=114977 email=student_099c7881770c@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:29 action=create_user user_id=114978 email=parent_5a25e53fc253@example.com role=parent first_name=William last_name=Young is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=ParentProfile user_id=114978 email=parent_5a25e53fc253@example.com
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114979 email=student_73b36c0da8ad@example.com role=student first_name=Jaime last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=StudentProfile user_id=114979 email=student_73b36c0da8ad@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114980 email=parent_17506552c5dc@example.com role=parent first_name=Howard last_name=Russell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=ParentProfile user_id=114980 email=parent_17506552c5dc@example.com
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114981 email=parent_e1da89660b7e@example.com role=parent first_name=Jake last_name=King is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=ParentProfile user_id=114981 email=parent_e1da89660b7e@example.com
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114982 email=student_02813243806a@example.com role=student first_name=Megan last_name=Ramirez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=StudentProfile user_id=114982 email=student_02813243806a@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114983 email=parent_778fb81c4d38@example.com role=parent first_name=William last_name=Joseph is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=ParentProfile user_id=114983 email=parent_778fb81c4d38@example.com
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114984 email=user_7991a5d05f72@example.com role=admin first_name=Mary last_name=Ramirez is_active=True is_staff=True
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114985 email=student_8489fcfaef3d@example.com role=student first_name=Michael last_name=Stevens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=StudentProfile user_id=114985 email=student_8489fcfaef3d@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114986 email=tutor_4d132dcc8b09@example.com role=tutor first_name=Michelle last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=TutorProfile user_id=114986 email=tutor_4d132dcc8b09@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:30 [Signal] No active enrollments found for student 114985 when assigning tutor 114986
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114987 email=student_696000f62dcd@example.com role=student first_name=Blake last_name=Rhodes is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=StudentProfile user_id=114987 email=student_696000f62dcd@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114988 email=tutor_ef34b528384b@example.com role=tutor first_name=Lawrence last_name=Ellis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:30 action=create_profile type=TutorProfile user_id=114988 email=tutor_ef34b528384b@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:30 [Signal] No active enrollments found for student 114987 when assigning tutor 114988
+[AUDIT] 2026-01-11 08:57:30 action=create_user user_id=114989 email=student_a0d38cdd86ef@example.com role=student first_name=Christina last_name=Elliott is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114989 email=student_a0d38cdd86ef@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114990 email=student_8bcd0d8e0948@example.com role=student first_name=Kimberly last_name=Kelly is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114990 email=student_8bcd0d8e0948@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114991 email=student_01fa3bfbb89c@example.com role=student first_name=Linda last_name=Perkins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114991 email=student_01fa3bfbb89c@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114992 email=tutor_46e7caada870@example.com role=tutor first_name=Jennifer last_name=Jackson is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=TutorProfile user_id=114992 email=tutor_46e7caada870@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114993 email=student_ae4421c10911@example.com role=student first_name=Isaac last_name=Simmons is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114993 email=student_ae4421c10911@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114994 email=tutor_37b51ff64263@example.com role=tutor first_name=Melissa last_name=Brown is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=TutorProfile user_id=114994 email=tutor_37b51ff64263@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:31 [Signal] No active enrollments found for student 114993 when assigning tutor 114994
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114995 email=student_823e80f84250@example.com role=student first_name=Stacy last_name=Hall is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114995 email=student_823e80f84250@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114996 email=tutor_d56bfa7d18e7@example.com role=tutor first_name=Angela last_name=Brooks is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=TutorProfile user_id=114996 email=tutor_d56bfa7d18e7@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114997 email=tutor_bd6f4b548b4a@example.com role=tutor first_name=Donald last_name=Winters is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=TutorProfile user_id=114997 email=tutor_bd6f4b548b4a@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:31 [Signal] No active enrollments found for student 114995 when assigning tutor 114996
+[AUDIT] 2026-01-11 08:57:31 [Signal] No active enrollments found for student 114995 when assigning tutor 114997
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114998 email=student_e53ea6ac51d4@example.com role=student first_name=Gary last_name=Thomas is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=StudentProfile user_id=114998 email=student_e53ea6ac51d4@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:31 action=create_user user_id=114999 email=tutor_904da30535c2@example.com role=tutor first_name=Susan last_name=Ho is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:31 action=create_profile type=TutorProfile user_id=114999 email=tutor_904da30535c2@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:31 [Signal] No active enrollments found for student 114998 when assigning tutor 114999
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115000 email=user_ddd6c0774918@example.com role=admin first_name=Christian last_name=Davis is_active=True is_staff=True
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115001 email=teacher_d7df0696dd6b@example.com role=teacher first_name=Loretta last_name=Carrillo is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115001 email=teacher_d7df0696dd6b@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115002 email=student_51a281babec8@example.com role=student first_name=Daniel last_name=Morrison is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=StudentProfile user_id=115002 email=student_51a281babec8@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115003 email=teacher_099a74f4c092@example.com role=teacher first_name=Brian last_name=Williams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115003 email=teacher_099a74f4c092@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115004 email=student_595ea5b78f1d@example.com role=student first_name=Susan last_name=Woodward is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=StudentProfile user_id=115004 email=student_595ea5b78f1d@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115005 email=teacher_9817e72c396c@example.com role=teacher first_name=Javier last_name=Wheeler is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115005 email=teacher_9817e72c396c@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115006 email=teacher_ba3e6c9100bf@example.com role=teacher first_name=Daniel last_name=Morgan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115006 email=teacher_ba3e6c9100bf@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115007 email=student_307102efeab7@example.com role=student first_name=Benjamin last_name=Carr is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=StudentProfile user_id=115007 email=student_307102efeab7@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115008 email=student_1466789c23ac@example.com role=student first_name=Breanna last_name=Ford is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=StudentProfile user_id=115008 email=student_1466789c23ac@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115009 email=teacher_8afdeff4b694@example.com role=teacher first_name=Thomas last_name=Flores is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115009 email=teacher_8afdeff4b694@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115010 email=teacher_d3083682e512@example.com role=teacher first_name=Deanna last_name=Chase is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:32 action=create_profile type=TeacherProfile user_id=115010 email=teacher_d3083682e512@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:32 action=create_user user_id=115011 email=student_6d567ff4be93@example.com role=student first_name=Kyle last_name=Sutton is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115011 email=student_6d567ff4be93@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115012 email=student_2636dfaa6c1b@example.com role=student first_name=Michael last_name=Jimenez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115012 email=student_2636dfaa6c1b@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115013 email=student_4fa6c9b1165e@example.com role=student first_name=Michael last_name=Farmer is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115013 email=student_4fa6c9b1165e@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115014 email=student_6ec6d696dd08@example.com role=student first_name=John last_name=Moran is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115014 email=student_6ec6d696dd08@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115015 email=student_b731f72397bc@example.com role=student first_name=Chase last_name=Thompson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115015 email=student_b731f72397bc@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115016 email=student_2a3516f58e41@example.com role=student first_name=Stephanie last_name=Davis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115016 email=student_2a3516f58e41@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115017 email=student_a30b0e42783b@example.com role=student first_name=Melissa last_name=Mason is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115017 email=student_a30b0e42783b@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115018 email=student_787d340417fc@example.com role=student first_name=Karl last_name=Logan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115018 email=student_787d340417fc@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115019 email=parent_db28dcc48bff@example.com role=parent first_name=Gary last_name=Adams is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=ParentProfile user_id=115019 email=parent_db28dcc48bff@example.com
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115020 email=tutor_d55f711a20af@example.com role=tutor first_name=Tiffany last_name=Steele is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=TutorProfile user_id=115020 email=tutor_d55f711a20af@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115021 email=student_c09bdb90b2ee@example.com role=student first_name=Justin last_name=Downs is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:33 action=create_profile type=StudentProfile user_id=115021 email=student_c09bdb90b2ee@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:33 action=create_user user_id=115022 email=parent_25356a82c67d@example.com role=parent first_name=Patricia last_name=Ortiz is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=ParentProfile user_id=115022 email=parent_25356a82c67d@example.com
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115023 email=student_c38e8ab7c75c@example.com role=student first_name=David last_name=Barnett is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=StudentProfile user_id=115023 email=student_c38e8ab7c75c@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115024 email=tutor_d5db4271c3bd@example.com role=tutor first_name=Leslie last_name=Cox is_active=False is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=TutorProfile user_id=115024 email=tutor_d5db4271c3bd@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115025 email=student_06ae204d9497@example.com role=student first_name=Thomas last_name=Zuniga is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=StudentProfile user_id=115025 email=student_06ae204d9497@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115026 email=parent_3c34a429a927@example.com role=parent first_name=Matthew last_name=Scott is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=ParentProfile user_id=115026 email=parent_3c34a429a927@example.com
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115027 email=student_ad243d6dc5bc@example.com role=student first_name=Anthony last_name=Campbell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=StudentProfile user_id=115027 email=student_ad243d6dc5bc@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115028 email=tutor_f5130b82ee1d@example.com role=tutor first_name=Lance last_name=Brennan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=TutorProfile user_id=115028 email=tutor_f5130b82ee1d@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:34 [Signal] No active enrollments found for student 115027 when assigning tutor 115028
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115029 email=student_99a6a6f4871e@example.com role=student first_name=Andrew last_name=Welch is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=StudentProfile user_id=115029 email=student_99a6a6f4871e@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115030 email=teacher_89b0f7e7a88d@example.com role=teacher first_name=Brandi last_name=Medina is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=TeacherProfile user_id=115030 email=teacher_89b0f7e7a88d@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115031 email=parent_78fd81913656@example.com role=parent first_name=Amy last_name=Rodriguez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=ParentProfile user_id=115031 email=parent_78fd81913656@example.com
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115032 email=student_1b3f9add21e8@example.com role=student first_name=Gregory last_name=Bradford is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:34 action=create_profile type=StudentProfile user_id=115032 email=student_1b3f9add21e8@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:34 action=create_user user_id=115033 email=student_6e98b7bc9a8f@example.com role=student first_name=Thomas last_name=Phillips is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=StudentProfile user_id=115033 email=student_6e98b7bc9a8f@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115034 email=tutor_f2e939308852@example.com role=tutor first_name=Maureen last_name=Raymond is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=TutorProfile user_id=115034 email=tutor_f2e939308852@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115035 email=student_6cd2df2e307d@example.com role=student first_name=Kevin last_name=Green is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=StudentProfile user_id=115035 email=student_6cd2df2e307d@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115036 email=student_6dab51fe18c0@example.com role=student first_name=Joshua last_name=Schneider is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=StudentProfile user_id=115036 email=student_6dab51fe18c0@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:35 [Signal] No active enrollments found for student 115035 when assigning tutor 115034
+[AUDIT] 2026-01-11 08:57:35 [Signal] No active enrollments found for student 115036 when assigning tutor 115034
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115037 email=student_654b03bda9e1@example.com role=student first_name=Danny last_name=Stevens is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=StudentProfile user_id=115037 email=student_654b03bda9e1@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115038 email=parent_48df17ee0632@example.com role=parent first_name=Paula last_name=Thompson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=ParentProfile user_id=115038 email=parent_48df17ee0632@example.com
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115039 email=tutor_2f49800367fd@example.com role=tutor first_name=Erika last_name=Donovan is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=TutorProfile user_id=115039 email=tutor_2f49800367fd@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:35 [Signal] No active enrollments found for student 115037 when assigning tutor 115039
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115040 email=parent_0189027d5a89@example.com role=parent first_name=Rebecca last_name=Young is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=ParentProfile user_id=115040 email=parent_0189027d5a89@example.com
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115041 email=tutor_940785c14d1f@example.com role=tutor first_name=Gregory last_name=Nelson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=TutorProfile user_id=115041 email=tutor_940785c14d1f@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:35 [Signal] No active enrollments found for student 115037 when assigning tutor 115041
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115042 email=parent_95ca72fb0fb4@example.com role=parent first_name=Christopher last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=ParentProfile user_id=115042 email=parent_95ca72fb0fb4@example.com
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115043 email=student_1fdf77d68375@example.com role=student first_name=Cheryl last_name=Patterson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:35 action=create_profile type=StudentProfile user_id=115043 email=student_1fdf77d68375@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:35 action=create_user user_id=115044 email=student_b889436afa1f@example.com role=student first_name=Matthew last_name=Hopkins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115044 email=student_b889436afa1f@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115045 email=parent_5606c2130b8f@example.com role=parent first_name=Tyler last_name=Wilkins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=ParentProfile user_id=115045 email=parent_5606c2130b8f@example.com
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115046 email=parent_2c1228ad8018@example.com role=parent first_name=Linda last_name=Perez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=ParentProfile user_id=115046 email=parent_2c1228ad8018@example.com
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115047 email=student_55b9f0ad55bb@example.com role=student first_name=Rachel last_name=Krueger is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115047 email=student_55b9f0ad55bb@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115048 email=student_95ae2ae7ce11@example.com role=student first_name=Brandon last_name=King is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115048 email=student_95ae2ae7ce11@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115049 email=parent_2fa1320390c9@example.com role=parent first_name=Stephanie last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=ParentProfile user_id=115049 email=parent_2fa1320390c9@example.com
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115050 email=student_41ffef08ff15@example.com role=student first_name=Stephen last_name=Oconnor is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115050 email=student_41ffef08ff15@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115051 email=tutor_0c7776bd278f@example.com role=tutor first_name=Melissa last_name=Douglas is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=TutorProfile user_id=115051 email=tutor_0c7776bd278f@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115052 email=student_2fbc381c804f@example.com role=student first_name=Amanda last_name=Walker is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115052 email=student_2fbc381c804f@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 [Signal] No active enrollments found for student 115052 when assigning tutor 115051
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115053 email=tutor_97ddae61793a@example.com role=tutor first_name=Elizabeth last_name=Rollins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=TutorProfile user_id=115053 email=tutor_97ddae61793a@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115054 email=student_58c998e2e463@example.com role=student first_name=Christian last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:36 action=create_profile type=StudentProfile user_id=115054 email=student_58c998e2e463@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:36 action=create_user user_id=115055 email=student_ffc744e44828@example.com role=student first_name=Melanie last_name=Hale is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=StudentProfile user_id=115055 email=student_ffc744e44828@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:37 [Signal] No active enrollments found for student 115054 when assigning tutor 115053
+[AUDIT] 2026-01-11 08:57:37 [Signal] No active enrollments found for student 115055 when assigning tutor 115053
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115056 email=teacher_9672e151a988@example.com role=teacher first_name=Timothy last_name=Hunt is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=TeacherProfile user_id=115056 email=teacher_9672e151a988@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115057 email=student_e7548c2e1085@example.com role=student first_name=Julie last_name=Johnson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=StudentProfile user_id=115057 email=student_e7548c2e1085@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115058 email=student_1a231cd24dad@example.com role=student first_name=Mary last_name=Solis is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=StudentProfile user_id=115058 email=student_1a231cd24dad@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115059 email=parent_b3e2e4569282@example.com role=parent first_name=Derek last_name=Miller is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=ParentProfile user_id=115059 email=parent_b3e2e4569282@example.com
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115060 email=parent_c329ab0c18ac@example.com role=parent first_name=Jacob last_name=Bell is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=ParentProfile user_id=115060 email=parent_c329ab0c18ac@example.com
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115061 email=student_4b67d2e21d4e@example.com role=student first_name=Charles last_name=Clark is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=StudentProfile user_id=115061 email=student_4b67d2e21d4e@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115062 email=parent_15dbc5ed1cbc@example.com role=parent first_name=Henry last_name=Jones is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=ParentProfile user_id=115062 email=parent_15dbc5ed1cbc@example.com
+[AUDIT] 2026-01-11 08:57:37 action=delete_user type=hard user_id=115062 email=parent_15dbc5ed1cbc@example.com role=parent
+[AUDIT] 2026-01-11 08:57:37 ParentProfile deleted for user 115062
+[AUDIT] 2026-01-11 08:57:37 [Signal] ParentProfile 5861 deleted for user 115062
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115063 email=student_856579ab1eaf@example.com role=student first_name=Peggy last_name=Nelson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=StudentProfile user_id=115063 email=student_856579ab1eaf@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:37 action=create_user user_id=115064 email=tutor_0ac83aaa897c@example.com role=tutor first_name=Joseph last_name=York is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:37 action=create_profile type=TutorProfile user_id=115064 email=tutor_0ac83aaa897c@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:37 [Signal] No active enrollments found for student 115063 when assigning tutor 115064
+[AUDIT] 2026-01-11 08:57:37 action=delete_user type=hard user_id=115064 email=tutor_0ac83aaa897c@example.com role=tutor
+[AUDIT] 2026-01-11 08:57:37 TutorProfile deleted for user 115064
+[AUDIT] 2026-01-11 08:57:37 [Signal] TutorProfile 6580 deleted for user 115064
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115065 email=teacher_c558518995a6@example.com role=teacher first_name=Michael last_name=Garcia is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=TeacherProfile user_id=115065 email=teacher_c558518995a6@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115066 email=student_bb8533c546ce@example.com role=student first_name=Natasha last_name=Henderson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115066 email=student_bb8533c546ce@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115067 email=student_dee80dc31749@example.com role=student first_name=Melissa last_name=Smith is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115067 email=student_dee80dc31749@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115068 email=teacher_c9b495641536@example.com role=teacher first_name=Beverly last_name=Harris is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=TeacherProfile user_id=115068 email=teacher_c9b495641536@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115069 email=student_6e1a06860c99@example.com role=student first_name=Rachel last_name=David is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115069 email=student_6e1a06860c99@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115070 email=student_8b469808d5e2@example.com role=student first_name=Stephen last_name=Hester is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115070 email=student_8b469808d5e2@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115071 email=student_75e43021cb3a@example.com role=student first_name=Miranda last_name=Sanders is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115071 email=student_75e43021cb3a@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115072 email=parent_0a6aa996e95b@example.com role=parent first_name=Wanda last_name=Mendoza is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=ParentProfile user_id=115072 email=parent_0a6aa996e95b@example.com
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115073 email=tutor_9ae9df7ab550@example.com role=tutor first_name=Joan last_name=Hernandez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=TutorProfile user_id=115073 email=tutor_9ae9df7ab550@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:38 [Signal] No active enrollments found for student 115071 when assigning tutor 115073
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115074 email=student_362df74e4229@example.com role=student first_name=Brandon last_name=Munoz is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:38 action=create_profile type=StudentProfile user_id=115074 email=student_362df74e4229@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:38 action=create_user user_id=115075 email=parent_9634d0fab6f0@example.com role=parent first_name=Phillip last_name=Brock is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=ParentProfile user_id=115075 email=parent_9634d0fab6f0@example.com
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115076 email=student_a3f0c3e56494@example.com role=student first_name=Scott last_name=Griffin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=StudentProfile user_id=115076 email=student_a3f0c3e56494@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115077 email=parent_596acde86515@example.com role=parent first_name=Elizabeth last_name=Underwood is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=ParentProfile user_id=115077 email=parent_596acde86515@example.com
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115078 email=tutor_8c81cd812e72@example.com role=tutor first_name=Tonya last_name=Hill is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=TutorProfile user_id=115078 email=tutor_8c81cd812e72@example.com specialization=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:39 [Signal] No active enrollments found for student 115076 when assigning tutor 115078
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115079 email=student_c8be1682b938@example.com role=student first_name=Anthony last_name=Martinez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=StudentProfile user_id=115079 email=student_c8be1682b938@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115080 email=parent_e8c6272e0421@example.com role=parent first_name=Jesus last_name=Hampton is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=ParentProfile user_id=115080 email=parent_e8c6272e0421@example.com
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115081 email=student_233d4148e0f7@example.com role=student first_name=Travis last_name=Martin is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=StudentProfile user_id=115081 email=student_233d4148e0f7@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115082 email=teacher_318d74051fb4@example.com role=teacher first_name=Spencer last_name=Gregory is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=TeacherProfile user_id=115082 email=teacher_318d74051fb4@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115083 email=student_ecdc886f9b5e@example.com role=student first_name=Shawn last_name=Valdez is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=StudentProfile user_id=115083 email=student_ecdc886f9b5e@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115084 email=teacher_ebc1dbccb29c@example.com role=teacher first_name=Darius last_name=Abbott is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=TeacherProfile user_id=115084 email=teacher_ebc1dbccb29c@example.com subject=N/A experience_years=0 bio=N/A
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115085 email=student_2ac55f9d4ccd@example.com role=student first_name=Carrie last_name=Collins is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:39 action=create_profile type=StudentProfile user_id=115085 email=student_2ac55f9d4ccd@example.com grade=N/A goal=N/A tutor_id=None parent_id=None
+[AUDIT] 2026-01-11 08:57:39 action=create_user user_id=115086 email=teacher_789028004597@example.com role=teacher first_name=Adam last_name=Ferguson is_active=True is_staff=False
+[AUDIT] 2026-01-11 08:57:40 action=create_profile type=TeacherProfile user_id=115086 email=teacher_789028004597@example.com subject=N/A experience_years=0 bio=N/A

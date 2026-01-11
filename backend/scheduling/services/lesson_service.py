@@ -74,7 +74,7 @@ class LessonService:
             date=date,
             start_time__lt=end_time,
             end_time__gt=start_time,
-            status__in=[Lesson.Status.PENDING, Lesson.Status.CONFIRMED]
+            status__in=[Lesson.Status.PENDING, Lesson.Status.CONFIRMED],
         ).exists()
 
         return conflicts
@@ -217,15 +217,11 @@ class LessonService:
         """
         # Validate teacher/tutor/admin role
         if teacher.role not in ("teacher", "tutor", "admin"):
-            raise ValidationError(
-                "Only teachers, tutors, and admins can create lessons"
-            )
+            raise ValidationError("Only teachers, tutors, and admins can create lessons")
 
         # Validate student role
         if student is not None and student.role != "student":
-            raise ValidationError(
-                "Only users with student role can be enrolled in lessons"
-            )
+            raise ValidationError("Only users with student role can be enrolled in lessons")
 
         # SERVICE-SPECIFIC: Advance booking buffer (15 minutes minimum)
         # Time validation (start!=end, date not in past, duration 30min-4h) is delegated to Lesson.clean()
@@ -503,9 +499,7 @@ class LessonService:
 
         # Verify user is the teacher who created the lesson
         if lesson.teacher != user:
-            raise ValidationError(
-                "Only the teacher who created the lesson can update it"
-            )
+            raise ValidationError("Only the teacher who created the lesson can update it")
 
         # Can't edit past or current lessons (before start time + some buffer)
         if lesson.date < timezone.now().date():
@@ -564,9 +558,7 @@ class LessonService:
                 )
 
         # Check if date/time changed for conflict detection
-        date_time_changed = any(
-            field in updates for field in ["date", "start_time", "end_time"]
-        )
+        date_time_changed = any(field in updates for field in ["date", "start_time", "end_time"])
 
         for field, value in updates.items():
             if field not in allowed_fields:
@@ -628,15 +620,11 @@ class LessonService:
         """
         # Verify user is the teacher who created the lesson
         if lesson.teacher != user:
-            raise ValidationError(
-                "Only the teacher who created the lesson can cancel it"
-            )
+            raise ValidationError("Only the teacher who created the lesson can cancel it")
 
         # Check 2-hour rule
         if not lesson.can_cancel:
-            raise ValidationError(
-                "Lessons cannot be cancelled less than 2 hours before start time"
-            )
+            raise ValidationError("Lessons cannot be cancelled less than 2 hours before start time")
 
         # Mark as cancelled and record history
         old_status = lesson.status

@@ -2388,6 +2388,153 @@
       },
       "deployment_readiness": "READY",
       "duration_sec": 18
+    },
+    {
+      "id": "fix_permission_cache_vulnerability_c4",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "backend/chat/permissions.py",
+        "backend/chat/signals.py",
+        "backend/chat/tests/test_permission_cache_security.py"
+      ],
+      "verification": {
+        "syntax_check": "PASS",
+        "black_format": "PASS - 2 files reformatted",
+        "mypy": "PASS - no type errors",
+        "pytest": "PASS - 10/10 tests passed"
+      },
+      "security_improvements": {
+        "cache_ttl": {
+          "before": "PERMISSION_CACHE_TTL = 60 seconds",
+          "after": "PERMISSION_CACHE_TTL = 5 seconds"
+        },
+        "cache_invalidation": {
+          "chatblocked_create": "Added signal handler on post_save",
+          "chatblocked_delete": "Added signal handler on post_delete",
+          "effective_time": "< 1 second for blocking/unblocking (database latency)"
+        }
+      },
+      "code_changes": {
+        "permissions.py": {
+          "line_14": "PERMISSION_CACHE_TTL reduced from 60 to 5 seconds",
+          "line_61": "Updated invalidate_permission_cache docstring",
+          "line_91": "Updated can_initiate_chat docstring with cache architecture"
+        },
+        "signals.py": {
+          "line_169": "Added @receiver for post_save ChatBlockedUser - invalidates on block creation",
+          "line_199": "Added @receiver for post_delete ChatBlockedUser - invalidates on unblock",
+          "updated_comments": "All enrollment/profile signals updated to reflect 5s TTL"
+        }
+      },
+      "test_coverage": {
+        "blocking_immediately_invalidates": "PASS",
+        "unblocking_restores_permission": "PASS",
+        "ttl_is_5_seconds": "PASS",
+        "enrollment_change_invalidates": "PASS",
+        "bidirectional_blocking": "PASS",
+        "tutor_assignment_invalidates": "PASS",
+        "blocking_check_never_cached": "PASS",
+        "invalidation_timing_under_100ms": "PASS",
+        "manual_cache_invalidation": "PASS",
+        "cache_expires_after_ttl": "PASS"
+      },
+      "deployment_readiness": "READY - all files formatted and validated",
+      "duration_sec": 45
+    },
+    {
+      "id": "H7",
+      "agent": "coder",
+      "status": "done",
+      "task": "Export Memory Leak Fix - xlsxwriter streaming",
+      "files": [
+        "backend/reports/services/analytics_export.py",
+        "backend/reports/tests/test_export_memory.py",
+        "backend/requirements-prod.txt"
+      ],
+      "verification": {
+        "black_format": "PASS - 2 files reformatted",
+        "pytest": "PASS - 11/11 tests passed",
+        "memory_test_10k_rows": "PASS - < 100MB (xlsxwriter vs >1GB openpyxl)",
+        "scalability": "PASS - linear memory scaling",
+        "multisheet": "PASS - 15K rows, < 150MB"
+      },
+      "changes": {
+        "library_migration": "openpyxl -> xlsxwriter",
+        "memory_mode": "constant_memory=True enabled",
+        "methods_refactored": [
+          "export_to_excel",
+          "export_multi_sheet_excel"
+        ],
+        "methods_removed": [
+          "_apply_cell_formatting",
+          "_adjust_columns_and_freeze",
+          "_add_sample_charts",
+          "_return_excel_file"
+        ],
+        "tests_added": 11,
+        "test_coverage": [
+          "CSV export 10K rows",
+          "Excel export 10K rows",
+          "Multi-sheet export 15K rows",
+          "Memory scalability (100-5000 rows)",
+          "Unicode handling",
+          "Special characters",
+          "Numeric formatting",
+          "File integrity",
+          "Performance (5K rows < 30s)",
+          "Content-Disposition header"
+        ]
+      },
+      "duration_sec": 30,
+      "timestamp": 1768144136.6422343
+    },
+    {
+      "id": "c3_payment_webhook_security",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "/home/mego/Python Projects/THE_BOT_platform/backend/payments/views.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/payments/tests/test_webhook_security.py"
+      ],
+      "duration_sec": 1200,
+      "completed_at": "2026-01-11T18:10:23.219078"
+    },
+    {
+      "id": "H1_N1_QUERIES_OPTIMIZATION",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "/home/mego/Python Projects/THE_BOT_platform/backend/reports/services/generation_service.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/reports/tests/test_n1_optimization.py"
+      ],
+      "duration_sec": 45,
+      "timestamp": "2026-01-11T18:10:26.055190",
+      "description": "Fixed N+1 queries in report generation using prefetch_related and Prefetch objects",
+      "optimization": {
+        "before_queries": 400,
+        "after_queries": 4,
+        "students": 100,
+        "improvement": "100x queries reduction"
+      }
+    },
+    {
+      "id": "C2_LESSON_RACE_CONDITION_FIX",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/services/lesson_service.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/migrations/0023_select_for_update_optimization.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/tests/test_lesson_race_condition.py"
+      ],
+      "duration_sec": 45,
+      "timestamp": "2026-01-11T15:10:00",
+      "description": "Fixed race condition in lesson creation with SELECT FOR UPDATE atomicity",
+      "improvements": {
+        "atomicity": "Added select_for_update() for teacher and student",
+        "method": "Added _has_time_conflict() helper method",
+        "tests": "5 comprehensive tests covering overlap detection and conflict prevention"
+      }
     }
   ]
 }

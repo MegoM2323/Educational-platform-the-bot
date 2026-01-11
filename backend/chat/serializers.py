@@ -101,39 +101,49 @@ class MessageSerializer(serializers.ModelSerializer):
            - Frontend frameworks auto-escape in rendering
            - Message content safe to display in any context
 
+        **VALIDATION ORDER (CRITICAL):**
+        1. Whitespace check FIRST (before HTML cleaning)
+           - trim_whitespace=True in CharField trims leading/trailing
+           - This method checks for content-only whitespace (tabs, nbsp, etc)
+        2. HTML cleaning (removes tags, preserves text)
+        3. Final validation after cleaning
+
         **VALIDATION CHECKS:**
-        - Non-empty and non-whitespace only
+        - Non-empty and non-whitespace only (including unicode whitespace)
         - No HTML/script content after cleaning
         - Length 1-MESSAGE_MAX_LENGTH characters
         - Returns stripped, cleaned plain text
         """
-        if not value or not value.strip():
+        if not value:
+            raise serializers.ValidationError("Message content is required.")
+
+        trimmed_value = value.strip()
+        if not trimmed_value:
             raise serializers.ValidationError(
                 "Message content cannot be blank or contain only whitespace."
             )
 
         clean_value = clean(
-            value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True
+            trimmed_value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True
         )
 
-        if not clean_value.strip():
+        final_trimmed = clean_value.strip()
+        if not final_trimmed:
             raise serializers.ValidationError(
-                "Message content cannot contain only HTML tags"
+                "Message content cannot contain only HTML tags or whitespace."
             )
 
-        clean_value = clean_value.strip()
-
-        if len(clean_value) < 1:
+        if len(final_trimmed) < 1:
             raise serializers.ValidationError(
                 "Message content must be at least 1 character."
             )
 
-        if len(clean_value) > MESSAGE_MAX_LENGTH:
+        if len(final_trimmed) > MESSAGE_MAX_LENGTH:
             raise serializers.ValidationError(
                 f"Message content cannot exceed {MESSAGE_MAX_LENGTH} characters."
             )
 
-        return clean_value
+        return final_trimmed
 
     def create(self, validated_data):
         """Создать сообщение с автоматическим заполнением sender"""

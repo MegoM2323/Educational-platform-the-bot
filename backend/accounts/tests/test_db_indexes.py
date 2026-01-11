@@ -77,7 +77,9 @@ class DatabaseIndexTests(TransactionTestCase):
 
         # Query by role should use index
         with connection.cursor() as cursor:
-            cursor.execute("EXPLAIN SELECT * FROM accounts_user WHERE role = %s", ["student"])
+            cursor.execute(
+                "EXPLAIN SELECT * FROM accounts_user WHERE role = %s", ["student"]
+            )
             plan = cursor.fetchall()
             plan_text = "\n".join([str(row) for row in plan])
             assert "Index" in plan_text or "Seq Scan" in plan_text
@@ -91,7 +93,9 @@ class DatabaseIndexTests(TransactionTestCase):
         """Test that StudentProfile.grade queries are efficient with index."""
         # Create test student with grade
         user = User.objects.create_user(
-            username="student_grade", email="student_grade@test.com", role=User.Role.STUDENT
+            username="student_grade",
+            email="student_grade@test.com",
+            role=User.Role.STUDENT,
         )
         StudentProfile.objects.create(user=user, grade=9)
 
@@ -171,7 +175,12 @@ class IndexPerformanceTests(TransactionTestCase):
     def test_role_filter_performance_with_many_users(self):
         """Test role filtering efficiency with many users."""
         # Create 100 users with different roles
-        roles = [User.Role.STUDENT, User.Role.TEACHER, User.Role.TUTOR, User.Role.PARENT]
+        roles = [
+            User.Role.STUDENT,
+            User.Role.TEACHER,
+            User.Role.TUTOR,
+            User.Role.PARENT,
+        ]
         for i in range(100):
             role = roles[i % len(roles)]
             User.objects.create_user(
@@ -190,7 +199,9 @@ class IndexPerformanceTests(TransactionTestCase):
         # Create 50 students with different grades
         for i in range(50):
             user = User.objects.create_user(
-                username=f"student_{i}", email=f"student_{i}@test.com", role=User.Role.STUDENT
+                username=f"student_{i}",
+                email=f"student_{i}@test.com",
+                role=User.Role.STUDENT,
             )
             grade = (i % 12) + 1
             StudentProfile.objects.create(user=user, grade=grade)
@@ -202,7 +213,9 @@ class IndexPerformanceTests(TransactionTestCase):
     def test_composite_index_performance_with_many_enrollments(self):
         """Test composite index efficiency with many enrollments."""
         teacher = User.objects.create_user(
-            username="teacher_perf", email="teacher_perf@test.com", role=User.Role.TEACHER
+            username="teacher_perf",
+            email="teacher_perf@test.com",
+            role=User.Role.TEACHER,
         )
         subject = Subject.objects.create(name="Performance Subject")
 

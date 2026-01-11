@@ -37,12 +37,19 @@ def _is_user_blocked(user1: "User", user2: "User") -> bool:
     Check if either user has blocked the other (bidirectional).
 
     Returns True if user1 blocked user2 OR user2 blocked user1.
+
+    Error handling: On database errors, returns True (fail-safe: blocks access
+    rather than allowing communication when block status is uncertain).
     """
     from chat.models import ChatBlockedUser
 
-    return ChatBlockedUser.objects.filter(
-        Q(blocker=user1, blocked_user=user2) | Q(blocker=user2, blocked_user=user1)
-    ).exists()
+    try:
+        return ChatBlockedUser.objects.filter(
+            Q(blocker=user1, blocked_user=user2) | Q(blocker=user2, blocked_user=user1)
+        ).exists()
+    except Exception as e:
+        logger.error(f"Error checking user block: {e}", exc_info=True)
+        return True
 
 
 def invalidate_permission_cache(user1_id: int, user2_id: int) -> None:

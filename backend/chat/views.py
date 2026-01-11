@@ -38,6 +38,42 @@ class ChatCreateThrottle(UserRateThrottle):
     rate = "10/hour"
 
 
+class MessageDeleteThrottle(UserRateThrottle):
+    """Rate limit message deletion: 50/hour to prevent DoS attacks.
+
+    Limits each user to 50 message deletions per hour.
+    Excess requests receive HTTP 429 Too Many Requests.
+
+    This threshold protects against:
+    - Bulk message deletion spam
+    - State corruption attacks
+    - Excessive database writes
+
+    Error response: {"detail": "Request was throttled. Expected available in X seconds."}
+    """
+
+    scope = "message_delete"
+    rate = "50/hour"
+
+
+class MessageEditThrottle(UserRateThrottle):
+    """Rate limit message editing: 100/hour to prevent DoS attacks.
+
+    Limits each user to 100 message edits per hour.
+    Excess requests receive HTTP 429 Too Many Requests.
+
+    This threshold protects against:
+    - Bulk message edit spam
+    - Excessive broadcast notifications
+    - Database write exhaustion
+
+    Error response: {"detail": "Request was throttled. Expected available in X seconds."}
+    """
+
+    scope = "message_edit"
+    rate = "100/hour"
+
+
 class ChatListCreateView(APIView):
     """
     GET: Получить список всех чатов текущего пользователя
@@ -116,6 +152,7 @@ class ChatDetailDeleteView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ChatCreateThrottle]
 
     def get_chat_or_404(self, pk, user):
         """Helper для получения чата с проверкой доступа.
@@ -212,7 +249,9 @@ class MessageListCreateView(APIView):
                 except (ValueError, TypeError):
                     raise ValidationError({"before_id": "Must be an integer"})
 
-            messages = ChatService.get_chat_messages(chat, limit=limit, before_id=before_id)
+            messages = ChatService.get_chat_messages(
+                chat, limit=limit, before_id=before_id
+            )
 
             serializer = MessageSerializer(messages, many=True)
             return Response(
@@ -254,7 +293,9 @@ class MessageListCreateView(APIView):
         validated_content = serializer.validated_data.get("content", "").strip()
 
         # Создать сообщение с уже валидированным content
-        message = ChatService.create_message(user, chat, validated_content, message_type="text")
+        message = ChatService.create_message(
+            user, chat, validated_content, message_type="text"
+        )
 
         logger = logging.getLogger("chat")
         logger.info(f"Message {message.id} created by user {user.id} in chat {chat.id}")
@@ -270,6 +311,7 @@ class MessageDetailView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [MessageDeleteThrottle, MessageEditThrottle]
 
     def get_message_or_404(self, room_id, message_id, user):
         """Helper для получения сообщения с проверками"""
@@ -401,7 +443,9 @@ class ContactsListView(APIView):
 
             if not contacts_dict:
                 logger = logging.getLogger("chat")
-                logger.info(f"User {user.id} requested contacts list - found 0 available")
+                logger.info(
+                    f"User {user.id} requested contacts list - found 0 available"
+                )
                 return Response({"count": 0, "results": []})
 
             accessible_ids = contacts_dict.keys()
@@ -412,7 +456,8 @@ class ContactsListView(APIView):
             contacts = []
             for user_id, user_obj in users_by_id.items():
                 full_name = (
-                    f"{user_obj.first_name} {user_obj.last_name}".strip() or user_obj.username
+                    f"{user_obj.first_name} {user_obj.last_name}".strip()
+                    or user_obj.username
                 )
                 chat_info = contacts_dict[user_id]
 
@@ -428,7 +473,9 @@ class ContactsListView(APIView):
             contacts.sort(key=lambda x: x["full_name"])
 
             logger = logging.getLogger("chat")
-            logger.info(f"User {user.id} requested contacts list - found {len(contacts)} available")
+            logger.info(
+                f"User {user.id} requested contacts list - found {len(contacts)} available"
+            )
 
             return Response({"count": len(contacts), "results": contacts})
         finally:

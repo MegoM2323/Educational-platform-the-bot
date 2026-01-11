@@ -109,14 +109,16 @@ urlpatterns = [
         update_teacher_subjects,
         name="update_teacher_subjects",
     ),
-    # Admin-only student management (ДОЛЖНЫ быть ПЕРЕД router чтобы admin endpoints имели приоритет)
+    # Router URLs (ViewSet endpoints) - ПЕРЕД admin endpoints чтобы тьюторы и родители имели приоритет
+    path("", include(router.urls)),
+    # Admin-only student management (ПОСЛЕ router чтобы ViewSet имел приоритет)
     path(
-        "students/", list_students, name="admin_list_students"
-    ),  # GET - список студентов
+        "students-admin/", list_students, name="admin_list_students"
+    ),  # GET - список студентов (legacy)
     path(
-        "students/create/", create_student, name="admin_create_student"
+        "students-admin/create/", create_student, name="admin_create_student"
     ),  # POST - создание студента (legacy)
-    path("students/<int:student_id>/", get_student_detail, name="admin_student_detail"),
+    path("students-admin/<int:student_id>/", get_student_detail, name="admin_student_detail"),
     # Admin-only parent management
     path("parents/", list_parents, name="admin_list_parents"),  # GET - список родителей
     path(
@@ -130,8 +132,6 @@ urlpatterns = [
         assign_students_to_teacher,
         name="admin_assign_students_to_teacher",
     ),  # POST - назначение студентов учителю
-    # Router URLs (ViewSet endpoints) - после admin endpoints
-    path("", include(router.urls)),
     # Admin-only user management (CRUD)
     path("users/<int:user_id>/", UserDetailView.as_view(), name="admin_user_detail"),
     path(

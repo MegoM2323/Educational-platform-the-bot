@@ -78,9 +78,9 @@ def can_view_private_fields(viewer_user, profile_owner_user, profile_type):
     if viewer_user.id == profile_owner_user.id:
         return False
 
-    # Для студентов: teacher и tutor могут видеть приватные поля
+    # Для студентов: teacher, tutor и parent могут видеть приватные поля
     if profile_type == User.Role.STUDENT:
-        if viewer_user.role in [User.Role.TEACHER, User.Role.TUTOR]:
+        if viewer_user.role in [User.Role.TEACHER, User.Role.TUTOR, User.Role.PARENT]:
             return True
 
     # Для teacher/tutor: только admin видит приватные поля

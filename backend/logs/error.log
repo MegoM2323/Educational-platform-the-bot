@@ -8251,3 +8251,139 @@ TypeError: Cannot filter a query once a slice has been taken.
 [ERROR] 2026-01-11 07:33:23 django.request log_response:241 - Internal Server Error: /api/accounts/login/
 [ERROR] 2026-01-11 07:33:23 django.request log_response:241 - Internal Server Error: /api/accounts/login/
 [ERROR] 2026-01-11 07:33:24 django.request log_response:241 - Internal Server Error: /api/accounts/login/
+[ERROR] 2026-01-11 08:51:29 django.request log_response:241 - Internal Server Error: /api/accounts/students/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/viewsets.py", line 125, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tutor_views.py", line 126, in list
+    serializer = StudentProfileSerializer(
+        paginated_queryset, many=True, context={"request": request}
+    )
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 127, in __new__
+    return cls.many_init(*args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 156, in many_init
+    list_kwargs['child'] = cls(*args, **kwargs)
+                           ~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/serializers.py", line 200, in __init__
+    profile_owner_user = self.instance.user
+                         ^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'user'
+[ERROR] 2026-01-11 08:52:02 django.request log_response:241 - Internal Server Error: /api/accounts/students/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/viewsets.py", line 125, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tutor_views.py", line 126, in list
+    serializer = StudentProfileSerializer(
+        paginated_queryset, many=True, context={"request": request}
+    )
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 127, in __new__
+    return cls.many_init(*args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 156, in many_init
+    list_kwargs['child'] = cls(*args, **kwargs)
+                           ~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/serializers.py", line 200, in __init__
+    profile_owner_user = self.instance.user
+                         ^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'user'
+[ERROR] 2026-01-11 08:52:30 django.request log_response:241 - Internal Server Error: /api/accounts/students/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/viewsets.py", line 125, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tutor_views.py", line 126, in list
+    serializer = StudentProfileSerializer(
+        paginated_queryset, many=True, context={"request": request}
+    )
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 127, in __new__
+    return cls.many_init(*args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 156, in many_init
+    list_kwargs['child'] = cls(*args, **kwargs)
+                           ~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/serializers.py", line 227, in __init__
+    profile_owner_user = self.instance.user
+                         ^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'user'
+[ERROR] 2026-01-11 08:52:37 django.request log_response:241 - Internal Server Error: /api/accounts/students/
+Traceback (most recent call last):
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/django/views/decorators/csrf.py", line 56, in wrapper_view
+    return view_func(*args, **kwargs)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/viewsets.py", line 125, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/tutor_views.py", line 126, in list
+    serializer = StudentProfileSerializer(
+        paginated_queryset, many=True, context={"request": request}
+    )
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 127, in __new__
+    return cls.many_init(*args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/.local/lib/python3.13/site-packages/rest_framework/serializers.py", line 156, in many_init
+    list_kwargs['child'] = cls(*args, **kwargs)
+                           ~~~^^^^^^^^^^^^^^^^^
+  File "/home/mego/Python Projects/THE_BOT_platform/backend/accounts/serializers.py", line 227, in __init__
+    profile_owner_user = self.instance.user
+                         ^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'user'

@@ -120,9 +120,16 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
         logger.info(f"Found {paginator.page.paginator.count} students total")
 
-        serializer = TutorStudentSerializer(
-            paginated_queryset, many=True, context={"request": request}
-        )
+        # Используем правильный serializer в зависимости от роли пользователя
+        if request.user.role == User.Role.PARENT:
+            from .serializers import StudentProfileSerializer
+            serializer = StudentProfileSerializer(
+                paginated_queryset, many=True, context={"request": request}
+            )
+        else:
+            serializer = TutorStudentSerializer(
+                paginated_queryset, many=True, context={"request": request}
+            )
 
         return paginator.get_paginated_response(serializer.data)
 

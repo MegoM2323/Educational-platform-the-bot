@@ -173,6 +173,9 @@ class StudentProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     tutor_name = serializers.CharField(source="tutor.get_full_name", read_only=True)
     parent_name = serializers.CharField(source="parent.get_full_name", read_only=True)
+    # Для родителей: возвращаем полный объект тьютора и родителя, не только ID
+    tutor = serializers.SerializerMethodField()
+    parent = serializers.SerializerMethodField()
 
     class Meta:
         model = StudentProfile
@@ -191,11 +194,37 @@ class StudentProfileSerializer(serializers.ModelSerializer):
             "accuracy_percentage",
         )
 
+    def get_tutor(self, obj):
+        """Возвращает полный объект тьютора если пользователь имеет право видеть приватные поля"""
+        request = self.context.get("request")
+        if not obj.tutor:
+            return None
+
+        if request and can_view_private_fields(request.user, obj.user, User.Role.STUDENT):
+            return UserSerializer(obj.tutor).data
+
+        # Если нет права видеть приватные поля, возвращаем только ID
+        return obj.tutor_id
+
+    def get_parent(self, obj):
+        """Возвращает полный объект родителя если пользователь имеет право видеть приватные поля"""
+        request = self.context.get("request")
+        if not obj.parent:
+            return None
+
+        if request and can_view_private_fields(request.user, obj.user, User.Role.STUDENT):
+            return UserSerializer(obj.parent).data
+
+        # Если нет права видеть приватные поля, возвращаем только ID
+        return obj.parent_id
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
 
-        if self.instance and request:
+        # Проверяем что self.instance это не список (когда many=True)
+        # В этом случае проверка пересчитывается в методах get_tutor и get_parent
+        if self.instance and not isinstance(self.instance, list) and request:
             viewer_user = request.user
             profile_owner_user = self.instance.user
 

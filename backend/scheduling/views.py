@@ -457,7 +457,7 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         # Validate input
         serializer = LessonUpdateSerializer(
-            data=request.data, context={"lesson": lesson}
+            data=request.data, context={"lesson": lesson, "request": request}
         )
         serializer.is_valid(raise_exception=True)
 
@@ -499,7 +499,9 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         # Validate input (partial=True allows optional fields)
         serializer = LessonUpdateSerializer(
-            data=request.data, partial=True, context={"lesson": lesson}
+            data=request.data,
+            partial=True,
+            context={"lesson": lesson, "request": request},
         )
         serializer.is_valid(raise_exception=True)
 

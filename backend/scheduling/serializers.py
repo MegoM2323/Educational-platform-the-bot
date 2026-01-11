@@ -12,7 +12,7 @@ from django.utils.html import escape
 from django.core.exceptions import ValidationError
 from datetime import timedelta, time, datetime, date
 
-from scheduling.models import Lesson, LessonHistory
+from scheduling.models import Lesson, LessonHistory, STATUS_TRANSITIONS
 
 User = get_user_model()
 
@@ -502,6 +502,19 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
             get_subject_model().objects.get(id=value)
         except get_subject_model().DoesNotExist:
             raise serializers.ValidationError("Subject not found")
+        return value
+
+    def validate_status(self, value):
+        """Validate status transition if lesson context provided."""
+        lesson = self.context.get("lesson")
+        if lesson and value != lesson.status:
+            current_status = lesson.status
+            allowed_transitions = STATUS_TRANSITIONS.get(current_status, set())
+            if value not in allowed_transitions:
+                raise serializers.ValidationError(
+                    f"Invalid status transition: {current_status} -> {value}. "
+                    f"Allowed transitions: {', '.join(sorted(allowed_transitions)) if allowed_transitions else 'none (final state)'}"
+                )
         return value
 
     def to_internal_value(self, data):

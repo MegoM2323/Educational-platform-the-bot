@@ -138,9 +138,9 @@
         "endpoint": "/api/auth/refresh-token/ (POST, credentials: include)"
       },
       "flow": {
-        "login": "Client sends credentials \u2192 Backend returns access token (JSON) + refresh token (Set-Cookie)",
+        "login": "Client sends credentials → Backend returns access token (JSON) + refresh token (Set-Cookie)",
         "request": "Client sends request + access token in Authorization header + cookies (auto)",
-        "refresh": "Before 401, call /api/auth/refresh-token/ \u2192 Backend reads refresh token from cookie \u2192 Returns new access token",
+        "refresh": "Before 401, call /api/auth/refresh-token/ → Backend reads refresh token from cookie → Returns new access token",
         "logout": "Backend clears refresh token cookie, client clears memory"
       }
     },
@@ -161,8 +161,8 @@
       "2. Backend: Update login endpoint to set refresh token as httpOnly, Secure, SameSite=Strict cookie",
       "3. Backend: Ensure logout endpoint clears refresh token cookie",
       "4. Frontend: Deploy these token storage changes",
-      "5. Testing: Verify token refresh flow works (401 \u2192 refresh \u2192 retry)",
-      "6. Testing: Verify page reload with valid refresh token \u2192 auto-login",
+      "5. Testing: Verify token refresh flow works (401 → refresh → retry)",
+      "6. Testing: Verify page reload with valid refresh token → auto-login",
       "7. Testing: Verify XSS attack cannot access tokens"
     ],
     "deployment_readiness": {
@@ -1510,12 +1510,12 @@
     "id": "FRONTEND_NETWORK_ERROR_DEBUG_LOGGING_20260112",
     "agent": "coder",
     "status": "done",
-    "task": "Add comprehensive debug logging to frontend JSON parsing and API request handling to diagnose '\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0442\u0438' despite 200 OK response",
+    "task": "Add comprehensive debug logging to frontend JSON parsing and API request handling to diagnose 'Ошибка сети' despite 200 OK response",
     "date": "2026-01-12",
     "timestamp": "2026-01-12T17:45:00Z",
     "duration_sec": 15,
     "problem_statement": {
-      "issue": "Frontend shows '\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0442\u0438' (Network error) on login despite backend returning HTTP 200 with valid JSON response",
+      "issue": "Frontend shows 'Ошибка сети' (Network error) on login despite backend returning HTTP 200 with valid JSON response",
       "symptoms": [
         "Browser fetch API fails to process response despite HTTP 200",
         "curl/direct HTTP requests work perfectly",
@@ -1818,7 +1818,7 @@
     "status": "DONE",
     "date": "2026-01-12",
     "timestamp": "2026-01-12T12:30:00Z",
-    "description": "Comprehensive E2E and refactoring validation testing for \u0412\u041e\u041b\u041d\u042b 3-4. Validated ChatConsumer refactoring (629\u2192251 lines), WebSocket heartbeat functionality, email/password/role validators, performance optimization, and timezone integration.",
+    "description": "Comprehensive E2E and refactoring validation testing for ВОЛНЫ 3-4. Validated ChatConsumer refactoring (629→251 lines), WebSocket heartbeat functionality, email/password/role validators, performance optimization, and timezone integration.",
     "test_results": {
       "total_test_suites": 6,
       "total_tests": 94,
@@ -2045,58 +2045,58 @@
       "message_method": {
         "location": "Lines 11-32",
         "replacements": [
-          "event['message_id'] \u2192 event.get('message_id')",
-          "event['sender_id'] \u2192 event.get('sender_id')",
-          "event['sender_name'] \u2192 event.get('sender_name')",
-          "event['content'] \u2192 event.get('content')",
-          "event['created_at'] \u2192 event.get('created_at')",
-          "event['is_edited'] \u2192 event.get('is_edited')"
+          "event['message_id'] → event.get('message_id')",
+          "event['sender_id'] → event.get('sender_id')",
+          "event['sender_name'] → event.get('sender_name')",
+          "event['content'] → event.get('content')",
+          "event['created_at'] → event.get('created_at')",
+          "event['is_edited'] → event.get('is_edited')"
         ],
         "fields_protected": 6
       },
       "message_deleted_method": {
         "location": "Lines 35-46",
         "replacements": [
-          "event['message_id'] \u2192 event.get('message_id')"
+          "event['message_id'] → event.get('message_id')"
         ],
         "fields_protected": 1
       },
       "message_edited_method": {
         "location": "Lines 49-66",
         "replacements": [
-          "event['message_id'] \u2192 event.get('message_id')",
-          "event['content'] \u2192 event.get('content')"
+          "event['message_id'] → event.get('message_id')",
+          "event['content'] → event.get('content')"
         ],
         "fields_protected": 2
       },
       "user_typing_method": {
         "location": "Lines 69-87",
         "replacements": [
-          "event['user_id'] \u2192 event.get('user_id')",
-          "event['username'] \u2192 event.get('username')",
-          "event['is_typing'] \u2192 event.get('is_typing')"
+          "event['user_id'] → event.get('user_id')",
+          "event['username'] → event.get('username')",
+          "event['is_typing'] → event.get('is_typing')"
         ],
         "fields_protected": 3
       },
       "user_joined_method": {
         "location": "Lines 90-107",
         "replacements": [
-          "event['user_id'] \u2192 event.get('user_id')",
-          "event['username'] \u2192 event.get('username')"
+          "event['user_id'] → event.get('user_id')",
+          "event['username'] → event.get('username')"
         ],
         "fields_protected": 2
       },
       "user_left_method": {
         "location": "Lines 110-121",
         "replacements": [
-          "event['user_id'] \u2192 event.get('user_id')"
+          "event['user_id'] → event.get('user_id')"
         ],
         "fields_protected": 1
       },
       "messages_read_method": {
         "location": "Lines 124-135",
         "replacements": [
-          "event['user_id'] \u2192 event.get('user_id')"
+          "event['user_id'] → event.get('user_id')"
         ],
         "fields_protected": 1
       }
@@ -2321,9 +2321,9 @@
           "STATE_DISCONNECTED = 'disconnected' (after cleanup)"
         ],
         "transitions": [
-          "CONNECTING \u2192 CONNECTED (successful connection)",
-          "CONNECTING \u2192 DISCONNECTED (auth failed or disconnect during connect)",
-          "CONNECTED \u2192 DISCONNECTED (normal disconnect)"
+          "CONNECTING → CONNECTED (successful connection)",
+          "CONNECTING → DISCONNECTED (auth failed or disconnect during connect)",
+          "CONNECTED → DISCONNECTED (normal disconnect)"
         ],
         "guard_checks": [
           "Before accept(): verify state == CONNECTING",
@@ -2595,6 +2595,60 @@
         "atomicity": "Added select_for_update() for teacher and student",
         "method": "Added _has_time_conflict() helper method",
         "tests": "5 comprehensive tests covering overlap detection and conflict prevention"
+      }
+    },
+    {
+      "id": "M1_add_db_indexes",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "backend/accounts/migrations/0029_add_indexes.py",
+        "backend/accounts/tests/test_db_indexes.py",
+        "backend/materials/migrations/0024_add_subjectenrollment_indexes.py"
+      ],
+      "duration_sec": 1200,
+      "timestamp": "2026-01-11T18:17:06.759873",
+      "notes": "Added indexes: User.role, User.email, StudentProfile.grade, (teacher, status) composite"
+    },
+    {
+      "id": "M6_STATUS_TRANSITION_VALIDATION",
+      "agent": "coder",
+      "status": "done",
+      "files": [
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/models.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/serializers.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/views.py",
+        "/home/mego/Python Projects/THE_BOT_platform/backend/scheduling/tests/test_status_transitions.py"
+      ],
+      "duration_sec": 600,
+      "timestamp": "2026-01-11T18:20:00Z",
+      "description": "Implemented status transition validation - prevents invalid state transitions (e.g., confirmed -> pending)",
+      "implementation": {
+        "model_level": "STATUS_TRANSITIONS dictionary already defined in models.py with validation in Lesson.save()",
+        "serializer_level": "Added validate_status() method in LessonUpdateSerializer to check transitions before save",
+        "api_level": "Updated views to pass lesson context to serializer for transition validation",
+        "error_messages": "Clear messages showing invalid transition and allowed next states"
+      },
+      "state_machine": {
+        "pending": ["confirmed", "cancelled"],
+        "confirmed": ["completed", "cancelled"],
+        "completed": "final state (no transitions)",
+        "cancelled": "final state (no transitions)"
+      },
+      "test_coverage": {
+        "total_tests": 26,
+        "passed": 26,
+        "test_categories": [
+          "StatusTransitionDefinitionTest: 5 tests - validates STATUS_TRANSITIONS structure",
+          "ModelStatusTransitionValidationTest: 10 tests - model-level validation",
+          "SerializerStatusTransitionValidationTest: 7 tests - serializer-level validation",
+          "StateTransitionChainTest: 4 tests - complete transition chains"
+        ]
+      },
+      "validation_enforcement": {
+        "level_1_model": "Lesson.save() checks transitions before database write",
+        "level_2_serializer": "LessonUpdateSerializer.validate_status() checks with lesson context",
+        "data_consistency": "Prevents database inconsistencies and invalid state sequences"
       }
     }
   ]

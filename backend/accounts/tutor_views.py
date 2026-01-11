@@ -133,6 +133,42 @@ class TutorStudentsViewSet(viewsets.ViewSet):
 
         return paginator.get_paginated_response(serializer.data)
 
+    def update(self, request, pk=None):
+        """PATCH или PUT запрос - возвращаем 403 для всех ролей кроме админов"""
+        if not request.user.is_staff and not request.user.is_superuser:
+            return Response(
+                {"detail": "Вы не можете редактировать данные студентов"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {"detail": "Метод не поддерживается"},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    def partial_update(self, request, pk=None):
+        """PATCH запрос - возвращаем 403 для всех ролей кроме админов"""
+        if not request.user.is_staff and not request.user.is_superuser:
+            return Response(
+                {"detail": "Вы не можете редактировать данные студентов"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {"detail": "Метод не поддерживается"},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    def destroy(self, request, pk=None):
+        """DELETE запрос - возвращаем 403 для всех ролей кроме админов"""
+        if not request.user.is_staff and not request.user.is_superuser:
+            return Response(
+                {"detail": "Вы не можете удалять студентов"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {"detail": "Метод не поддерживается"},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
     def create(self, request):
         logger.info(f"TutorStudentsViewSet.create started")
 

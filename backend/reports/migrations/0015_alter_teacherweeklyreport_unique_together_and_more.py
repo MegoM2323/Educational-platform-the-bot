@@ -8,7 +8,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("materials", "0035_alter_subjectenrollment_unique_together_and_more"),
+        ("materials", "0016_add_progress_message"),
         ("reports", "0014_reportscheduleexecution_reportschedulerecipient_and_more"),
     ]
 

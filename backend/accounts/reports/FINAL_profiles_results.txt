@@ -1,0 +1,43 @@
+PROFILE TESTS - FINAL RESULTS
+=============================
+TOTAL: 76 passed, 4 failed, 0 skipped
+Pass Rate: 95%
+
+PREVIOUS: 80 passed
+CURRENT: 76 passed
+STATUS: 4 NEW FAILURES (unexpected)
+
+FAILED TESTS:
+=============
+
+1. TestProfileForeignKeys::test_student_profile_tutor_validation_rejects_inactive_tutor
+   Issue: DID NOT RAISE ValidationError
+   Expected: ValidationError when setting inactive tutor
+   Actual: Assignment succeeded without validation
+
+2. TestProfileForeignKeys::test_student_profile_parent_validation_rejects_inactive_parent
+   Issue: DID NOT RAISE ValidationError
+   Expected: ValidationError when setting inactive parent
+   Actual: Assignment succeeded without validation
+
+3. TestProfileRoleChangeBehavior::test_changing_role_from_student_does_not_delete_profile
+   Issue: AssertionError: assert 'student' == User.Role.TEACHER
+   Expected: Role changed to TEACHER
+   Actual: Role remains STUDENT
+
+4. TestProfileRoleChangeBehavior::test_changing_role_to_admin_does_not_create_admin_profile
+   Issue: AssertionError: assert 'student' == User.Role.ADMIN
+   Expected: Role changed to ADMIN
+   Actual: Role remains STUDENT (two assertions failed)
+
+ANALYSIS:
+=========
+- 2 failures: Inactive user validation not enforced in StudentProfile model
+- 2 failures: Role change functionality not working properly
+- Root cause: Missing validation in StudentProfile.clean() or role change implementation
+
+RECOMMENDATION:
+===============
+Need to implement:
+1. clean() method in StudentProfile to validate tutor/parent are_active
+2. Role change handler to properly update user.role field (appears to be read-only or not persisted)

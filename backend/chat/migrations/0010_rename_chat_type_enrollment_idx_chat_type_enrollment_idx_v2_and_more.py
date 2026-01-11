@@ -6,7 +6,7 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("materials", "0037_subjectenrollment_status"),
+        ("materials", "0016_add_progress_message"),
         ("chat", "0009_add_message_indexes"),
     ]
 

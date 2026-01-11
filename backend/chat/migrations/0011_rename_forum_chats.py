@@ -122,7 +122,7 @@ def reverse_rename_forum_chats(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("materials", "0037_subjectenrollment_status"),
+        ("materials", "0016_add_progress_message"),
         (
             "chat",
             "0010_rename_chat_type_enrollment_idx_chat_type_enrollment_idx_v2_and_more",

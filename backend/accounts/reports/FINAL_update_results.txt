@@ -1,0 +1,100 @@
+UPDATE TESTS - FINAL RESULTS
+=============================
+TOTAL: 219 passed, 59 failed, 1 warning
+Pass Rate: 78.8%
+
+PREVIOUS: 221 passed, 57 failed
+CURRENT: 219 passed, 59 failed
+REGRESSION: -2 tests (from 221 to 219), +2 new failures
+
+FAILED TESTS BREAKDOWN
+======================
+
+Parents (test_roles_update_parents.py):
+- test_parent_can_update_own_profile
+- test_parent_update_first_name
+- test_parent_update_last_name
+- test_parent_update_phone
+- test_parent_update_multiple_fields_together
+- test_parent_update_with_empty_string_field
+- test_valid_phone_formats_accepted
+- test_update_response_contains_user_data
+- test_update_response_contains_profile_data
+- test_unicode_names_accepted
+- test_parent_cannot_update_child_profile
+- test_profile_returned_in_update_response
+- test_update_returns_correct_user_id_in_profile
+- test_parent_update_after_role_change
+- test_parent_has_allowed_editable_fields
+Total: 15 failures
+
+Students (test_roles_update_students.py):
+- test_student_cannot_change_role
+- test_student_cannot_change_email
+- test_student_cannot_change_is_active
+- test_student_cannot_change_username
+- test_student_update_duplicate_email_rejected
+Total: 5 failures
+
+Teachers (test_roles_update_teachers.py):
+- test_teacher_can_update_telegram
+- test_teacher_can_update_telegram_id
+- test_teacher_update_all_editable_fields
+Total: 3 failures
+
+Tutors (test_roles_update_tutors.py):
+- test_tutor_can_update_phone
+- test_tutor_can_update_specialization
+- test_tutor_can_update_experience_years
+- test_tutor_can_update_bio
+- test_tutor_can_update_telegram
+- test_tutor_can_update_telegram_id
+- test_tutor_can_update_multiple_fields_at_once
+- test_tutor_cannot_change_role
+- test_tutor_cannot_change_is_active
+- test_tutor_cannot_change_is_staff
+- test_tutor_cannot_change_is_superuser
+- test_invalid_phone_format_rejected
+- test_negative_experience_years_rejected
+- test_inactive_tutor_cannot_update_profile
+- test_empty_bio_accepted
+- test_zero_experience_years_accepted
+- test_profile_refresh_shows_persisted_profile_changes
+- test_multiple_sequential_updates_persist
+- test_specialization_field_accepts_long_text
+- test_bio_field_accepts_long_text
+- test_telegram_field_accepts_telegram_format
+- test_large_experience_years_accepted
+- test_valid_phone_formats_accepted
+- test_invalid_request_returns_400
+- test_protected_field_update_returns_403
+Total: 25 failures
+
+Flags (test_roles_sync_flags.py):
+- test_update_student_to_admin_sets_flags
+- test_update_admin_to_student_clears_flags
+- test_update_admin_to_teacher_clears_flags
+- test_update_teacher_to_admin_sets_flags
+- test_update_tutor_to_parent_keeps_flags_false
+- test_multiple_role_changes
+- test_flags_consistent_after_save
+- test_sync_works_when_only_role_changed
+- test_no_race_condition_on_concurrent_saves
+- test_consistency_after_multiple_updates
+- test_rapid_role_changes_maintain_consistency
+Total: 11 failures
+
+EXECUTION TIME: 55.13 seconds
+
+RECOMMENDATIONS:
+1. Parent update failures suggest issues with response serialization
+2. Protected field tests failing - likely permission validation problem
+3. Tutor profile updates have widespread failures across all field types
+4. Flag synchronization regression - investigate role change handling
+5. Email uniqueness validation broken for student updates
+
+NEXT STEPS:
+- Investigate serializer response format for parent/teacher profiles
+- Check permission middleware for protected field handling
+- Review tutor profile update endpoint implementation
+- Fix role change flag synchronization logic

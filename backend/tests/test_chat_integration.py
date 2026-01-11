@@ -52,7 +52,7 @@ class TestChatCompleteLifecycle:
             email=f"teacher_t058_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.TEACHER,
-            is_active=True
+            is_active=True,
         )
 
         self.student = User.objects.create_user(
@@ -60,7 +60,7 @@ class TestChatCompleteLifecycle:
             email=f"student_t058_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.STUDENT,
-            is_active=True
+            is_active=True,
         )
 
     def test_t058_create_room(self):
@@ -71,7 +71,7 @@ class TestChatCompleteLifecycle:
             name="T058 Test Room",
             description="Test lifecycle",
             type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            created_by=self.teacher,
         )
         room.participants.add(self.teacher, self.student)
 
@@ -83,9 +83,7 @@ class TestChatCompleteLifecycle:
     def test_t058_send_message(self):
         """T058_002: Send message to room"""
         room = ChatRoom.objects.create(
-            name="T058 Test Room",
-            type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            name="T058 Test Room", type=ChatRoom.Type.DIRECT, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -96,9 +94,9 @@ class TestChatCompleteLifecycle:
             {
                 "room": room.id,
                 "content": "Hello from teacher",
-                "message_type": Message.Type.TEXT
+                "message_type": Message.Type.TEXT,
             },
-            format="json"
+            format="json",
         )
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -112,9 +110,7 @@ class TestChatCompleteLifecycle:
     def test_t058_edit_message(self):
         """T058_003: Edit message"""
         room = ChatRoom.objects.create(
-            name="T058 Test Room",
-            type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            name="T058 Test Room", type=ChatRoom.Type.DIRECT, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -122,7 +118,7 @@ class TestChatCompleteLifecycle:
             room=room,
             sender=self.teacher,
             content="Original message",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
 
         self.client.force_authenticate(user=self.teacher)
@@ -130,7 +126,7 @@ class TestChatCompleteLifecycle:
         response = self.client.patch(
             f"/api/chat/messages/{msg.id}/",
             {"content": "Edited message"},
-            format="json"
+            format="json",
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -142,9 +138,7 @@ class TestChatCompleteLifecycle:
     def test_t058_soft_delete_message(self):
         """T058_004: Soft delete message"""
         room = ChatRoom.objects.create(
-            name="T058 Test Room",
-            type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            name="T058 Test Room", type=ChatRoom.Type.DIRECT, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -152,7 +146,7 @@ class TestChatCompleteLifecycle:
             room=room,
             sender=self.teacher,
             content="Message to delete",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
 
         self.client.force_authenticate(user=self.teacher)
@@ -169,9 +163,7 @@ class TestChatCompleteLifecycle:
     def test_t058_history_excludes_deleted(self):
         """T058_005: History retrieval excludes soft-deleted messages"""
         room = ChatRoom.objects.create(
-            name="T058 Test Room",
-            type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            name="T058 Test Room", type=ChatRoom.Type.DIRECT, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -180,19 +172,19 @@ class TestChatCompleteLifecycle:
             room=room,
             sender=self.teacher,
             content="Message 1",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
         msg2 = Message.objects.create(
             room=room,
             sender=self.student,
             content="Message 2",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
         msg3 = Message.objects.create(
             room=room,
             sender=self.teacher,
             content="Message 3",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
 
         # Soft delete msg2
@@ -216,7 +208,7 @@ class TestChatCompleteLifecycle:
         room = ChatRoom.objects.create(
             name="T058 Complete Lifecycle",
             type=ChatRoom.Type.DIRECT,
-            created_by=self.teacher
+            created_by=self.teacher,
         )
         room.participants.add(self.teacher, self.student)
 
@@ -228,9 +220,9 @@ class TestChatCompleteLifecycle:
             {
                 "room": room.id,
                 "content": "Original message",
-                "message_type": Message.Type.TEXT
+                "message_type": Message.Type.TEXT,
             },
-            format="json"
+            format="json",
         )
         assert response.status_code == status.HTTP_201_CREATED
         msg = Message.objects.get(room=room, content="Original message")
@@ -240,7 +232,7 @@ class TestChatCompleteLifecycle:
         response = self.client.patch(
             f"/api/chat/messages/{msg_id}/",
             {"content": "Edited message"},
-            format="json"
+            format="json",
         )
         assert response.status_code == status.HTTP_200_OK
 
@@ -271,7 +263,7 @@ class TestChatRoleInteraction:
             email=f"teacher_t059_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.TEACHER,
-            is_active=True
+            is_active=True,
         )
 
         # Create student
@@ -280,7 +272,7 @@ class TestChatRoleInteraction:
             email=f"student_t059_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.STUDENT,
-            is_active=True
+            is_active=True,
         )
 
         # Create parent
@@ -289,7 +281,7 @@ class TestChatRoleInteraction:
             email=f"parent_t059_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.PARENT,
-            is_active=True
+            is_active=True,
         )
 
         # Create tutor
@@ -298,7 +290,7 @@ class TestChatRoleInteraction:
             email=f"tutor_t059_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.TUTOR,
-            is_active=True
+            is_active=True,
         )
 
         # Create subject (no code field)
@@ -308,17 +300,13 @@ class TestChatRoleInteraction:
 
         # Create subject enrollment (creates forum automatically via signal)
         self.enrollment = SubjectEnrollment.objects.create(
-            student=self.student,
-            subject=self.subject,
-            teacher=self.teacher
+            student=self.student, subject=self.subject, teacher=self.teacher
         )
 
     def test_t059_teacher_sends_message(self):
         """T059_001: Teacher can send message in class room"""
         room = ChatRoom.objects.create(
-            name="T059 Class",
-            type=ChatRoom.Type.CLASS,
-            created_by=self.teacher
+            name="T059 Class", type=ChatRoom.Type.CLASS, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -329,9 +317,9 @@ class TestChatRoleInteraction:
             {
                 "room": room.id,
                 "content": "Class announcement",
-                "message_type": Message.Type.TEXT
+                "message_type": Message.Type.TEXT,
             },
-            format="json"
+            format="json",
         )
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -342,9 +330,7 @@ class TestChatRoleInteraction:
     def test_t059_student_receives_notification(self):
         """T059_002: Student receives teacher's message"""
         room = ChatRoom.objects.create(
-            name="T059 Class",
-            type=ChatRoom.Type.CLASS,
-            created_by=self.teacher
+            name="T059 Class", type=ChatRoom.Type.CLASS, created_by=self.teacher
         )
         room.participants.add(self.teacher, self.student)
 
@@ -353,7 +339,7 @@ class TestChatRoleInteraction:
             room=room,
             sender=self.teacher,
             content="Homework notification",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
 
         # Student retrieves room
@@ -368,8 +354,7 @@ class TestChatRoleInteraction:
         """T059_003: Parent can see forum for their child"""
         # Forum created automatically by signal on enrollment
         forum = ChatRoom.objects.filter(
-            type=ChatRoom.Type.FORUM_SUBJECT,
-            enrollment=self.enrollment
+            type=ChatRoom.Type.FORUM_SUBJECT, enrollment=self.enrollment
         ).first()
 
         assert forum is not None
@@ -385,13 +370,12 @@ class TestChatRoleInteraction:
     def test_t059_tutor_sees_assigned_students(self):
         """T059_004: Tutor can see forums for assigned students"""
         # Create tutor assignment
-        self.enrollment.tutor = self.tutor
+        self.enrollment.assigned_by = self.tutor
         self.enrollment.save()
 
         # Forum already created by signal
         forum = ChatRoom.objects.filter(
-            type=ChatRoom.Type.FORUM_SUBJECT,
-            enrollment=self.enrollment
+            type=ChatRoom.Type.FORUM_SUBJECT, enrollment=self.enrollment
         ).first()
 
         assert forum is not None
@@ -419,7 +403,7 @@ class TestChatConcurrentUsers:
             email=f"creator_t060_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.TEACHER,
-            is_active=True
+            is_active=True,
         )
 
         # Create 5 participants with unique names
@@ -430,7 +414,7 @@ class TestChatConcurrentUsers:
                 email=f"user_t060_{i}_{uuid.uuid4().hex[:8]}@test.com",
                 password="testpass123",
                 role=User.Role.STUDENT,
-                is_active=True
+                is_active=True,
             )
             self.users.append(user)
 
@@ -438,7 +422,7 @@ class TestChatConcurrentUsers:
         self.room = ChatRoom.objects.create(
             name="T060 Concurrent Room",
             type=ChatRoom.Type.GROUP,
-            created_by=self.creator
+            created_by=self.creator,
         )
         self.room.participants.add(self.creator, *self.users)
 
@@ -446,10 +430,7 @@ class TestChatConcurrentUsers:
         """T060_001: Five users connect to room simultaneously"""
         # Create ChatParticipant records for each
         for user in [self.creator] + self.users:
-            ChatParticipant.objects.create(
-                room=self.room,
-                user=user
-            )
+            ChatParticipant.objects.create(room=self.room, user=user)
 
         # Verify all participants
         assert self.room.room_participants.count() == 6
@@ -459,10 +440,7 @@ class TestChatConcurrentUsers:
         """T060_002: Multiple users send messages concurrently"""
         # Create participants
         for user in [self.creator] + self.users:
-            ChatParticipant.objects.create(
-                room=self.room,
-                user=user
-            )
+            ChatParticipant.objects.create(room=self.room, user=user)
 
         # Simulate concurrent sends (sequentially for test reliability)
         message_ids = []
@@ -471,7 +449,7 @@ class TestChatConcurrentUsers:
                 room=self.room,
                 sender=user,
                 content=f"Message from user {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
             message_ids.append(msg.id)
 
@@ -486,16 +464,13 @@ class TestChatConcurrentUsers:
         room = ChatRoom.objects.create(
             name=f"T060 Test {uuid.uuid4().hex[:8]}",
             type=ChatRoom.Type.GROUP,
-            created_by=self.creator
+            created_by=self.creator,
         )
         room.participants.add(self.creator, *self.users)
 
         # Create participants
         for user in [self.creator] + self.users:
-            ChatParticipant.objects.create(
-                room=room,
-                user=user
-            )
+            ChatParticipant.objects.create(room=room, user=user)
 
         # Verify joined_at timestamps
         participants = ChatParticipant.objects.filter(room=room)
@@ -508,15 +483,12 @@ class TestChatConcurrentUsers:
         room = ChatRoom.objects.create(
             name=f"T060 Test {uuid.uuid4().hex[:8]}",
             type=ChatRoom.Type.GROUP,
-            created_by=self.creator
+            created_by=self.creator,
         )
         room.participants.add(self.creator, *self.users)
 
         for user in [self.creator] + self.users:
-            ChatParticipant.objects.create(
-                room=room,
-                user=user
-            )
+            ChatParticipant.objects.create(room=room, user=user)
 
         # Send 5 messages in quick succession
         message_ids = []
@@ -525,14 +497,12 @@ class TestChatConcurrentUsers:
                 room=room,
                 sender=self.users[i],
                 content=f"Message {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
             message_ids.append(msg.id)
 
         # Verify order by created_at
-        ordered = Message.objects.filter(
-            id__in=message_ids
-        ).order_by("created_at")
+        ordered = Message.objects.filter(id__in=message_ids).order_by("created_at")
 
         assert list(ordered.values_list("id", flat=True)) == message_ids
 
@@ -540,25 +510,19 @@ class TestChatConcurrentUsers:
         """T060_005: Unread count correctly tracks with multiple users"""
         # Create participants
         for user in [self.creator] + self.users:
-            ChatParticipant.objects.create(
-                room=self.room,
-                user=user
-            )
+            ChatParticipant.objects.create(room=self.room, user=user)
 
         # Creator sends message
         msg = Message.objects.create(
             room=self.room,
             sender=self.creator,
             content="Broadcast message",
-            message_type=Message.Type.TEXT
+            message_type=Message.Type.TEXT,
         )
 
         # Each user should see 1 unread (not their own message)
         for user in self.users:
-            participant = ChatParticipant.objects.get(
-                room=self.room,
-                user=user
-            )
+            participant = ChatParticipant.objects.get(room=self.room, user=user)
             assert participant.unread_count == 1
 
 
@@ -573,7 +537,7 @@ class TestChatLoadTesting:
             email=f"creator_t061_{uuid.uuid4().hex[:8]}@test.com",
             password="testpass123",
             role=User.Role.TEACHER,
-            is_active=True
+            is_active=True,
         )
 
         # Create 10 senders with unique names
@@ -584,14 +548,14 @@ class TestChatLoadTesting:
                 email=f"sender_t061_{i}_{uuid.uuid4().hex[:8]}@test.com",
                 password="testpass123",
                 role=User.Role.STUDENT,
-                is_active=True
+                is_active=True,
             )
             senders.append(user)
 
         room = ChatRoom.objects.create(
             name=f"T061 Load Test {uuid.uuid4().hex[:8]}",
             type=ChatRoom.Type.GROUP,
-            created_by=creator
+            created_by=creator,
         )
         room.participants.add(creator, *senders)
 
@@ -610,17 +574,16 @@ class TestChatLoadTesting:
                 room=room,
                 sender=senders[i % 10],
                 content=f"Load test message {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
             message_ids.append(msg.id)
 
         elapsed = time.time() - start_time
 
         # Verify all created
-        assert Message.objects.filter(
-            id__in=message_ids,
-            is_deleted=False
-        ).count() == 100
+        assert (
+            Message.objects.filter(id__in=message_ids, is_deleted=False).count() == 100
+        )
 
         # Performance: should complete < 5 seconds
         assert elapsed < 5.0
@@ -636,14 +599,12 @@ class TestChatLoadTesting:
                 room=room,
                 sender=senders[i % 10],
                 content=f"Message {i:03d}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
             message_ids.append(msg.id)
 
         # Retrieve in order
-        ordered = Message.objects.filter(
-            id__in=message_ids
-        ).order_by("created_at")
+        ordered = Message.objects.filter(id__in=message_ids).order_by("created_at")
 
         # Verify chronological order
         assert list(ordered.values_list("id", flat=True)) == message_ids
@@ -660,17 +621,16 @@ class TestChatLoadTesting:
                     room=room,
                     sender=senders[batch_idx],
                     content=f"Batch {batch_idx} Message {msg_idx}",
-                    message_type=Message.Type.TEXT
+                    message_type=Message.Type.TEXT,
                 )
                 message_ids.append(msg.id)
 
         # Verify all created without duplicates
         assert len(message_ids) == 100
         assert len(set(message_ids)) == 100  # All unique
-        assert Message.objects.filter(
-            id__in=message_ids,
-            is_deleted=False
-        ).count() == 100
+        assert (
+            Message.objects.filter(id__in=message_ids, is_deleted=False).count() == 100
+        )
 
     def test_t061_database_integrity_under_load(self):
         """T061_004: Database integrity maintained under load"""
@@ -682,7 +642,7 @@ class TestChatLoadTesting:
                 room=room,
                 sender=senders[i % 10],
                 content=f"Message {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
 
         # Check foreign key constraints
@@ -708,7 +668,7 @@ class TestChatLoadTesting:
                 room=room,
                 sender=senders[i % 10],
                 content=f"GC test message {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
 
         # Force garbage collection
@@ -726,28 +686,34 @@ class TestChatLoadTesting:
         events = []
 
         # 1. User joined
-        events.append({
-            "type": "user_joined",
-            "user_id": senders[0].id,
-            "timestamp": timezone.now().isoformat()
-        })
+        events.append(
+            {
+                "type": "user_joined",
+                "user_id": senders[0].id,
+                "timestamp": timezone.now().isoformat(),
+            }
+        )
 
         # 2. Send 50 messages
         for i in range(50):
-            events.append({
-                "type": "chat_message",
-                "message_id": i,
-                "sender_id": senders[i % 10].id,
-                "content": f"Message {i}",
-                "timestamp": timezone.now().isoformat()
-            })
+            events.append(
+                {
+                    "type": "chat_message",
+                    "message_id": i,
+                    "sender_id": senders[i % 10].id,
+                    "content": f"Message {i}",
+                    "timestamp": timezone.now().isoformat(),
+                }
+            )
 
         # 3. User left
-        events.append({
-            "type": "user_left",
-            "user_id": senders[0].id,
-            "timestamp": timezone.now().isoformat()
-        })
+        events.append(
+            {
+                "type": "user_left",
+                "user_id": senders[0].id,
+                "timestamp": timezone.now().isoformat(),
+            }
+        )
 
         # Verify all events JSON serializable
         for event in events:
@@ -770,7 +736,7 @@ class TestChatLoadTesting:
                 room=room,
                 sender=senders[i % 10],
                 content=f"Latency test {i}",
-                message_type=Message.Type.TEXT
+                message_type=Message.Type.TEXT,
             )
 
             latency = (time.time() - start) * 1000  # Convert to ms

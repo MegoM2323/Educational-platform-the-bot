@@ -6,8 +6,8 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('assignments', '0017_late_submission_handling'),
-        ('assignments', '0017_question_ordering'),
+        ('assignments', '0017a_late_submission_handling'),
+        ('assignments', '0017b_question_ordering'),
     ]
 
     operations = [

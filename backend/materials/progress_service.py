@@ -168,7 +168,7 @@ class MaterialProgressService:
             raise ValueError(error_msg)
 
         with transaction.atomic():
-            progress, created = MaterialProgress.objects.select_for_update().get_or_create(
+            progress, created = MaterialProgress.objects.select_for_update(skip_locked=True).get_or_create(
                 student=student,
                 material=material
             )

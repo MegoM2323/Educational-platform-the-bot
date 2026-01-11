@@ -172,11 +172,15 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "joined_at",
-                    models.DateTimeField(auto_now_add=True, verbose_name="Присоединился"),
+                    models.DateTimeField(
+                        auto_now_add=True, verbose_name="Присоединился"
+                    ),
                 ),
                 (
                     "last_read_at",
-                    models.DateTimeField(blank=True, null=True, verbose_name="Последнее прочтение"),
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="Последнее прочтение"
+                    ),
                 ),
                 (
                     "is_muted",

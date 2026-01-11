@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("notifications", "0018_alter_devicetoken_token_and_more"),
+        ("notifications", "0019_alter_devicetoken_token_and_more"),
     ]
 
     operations = [

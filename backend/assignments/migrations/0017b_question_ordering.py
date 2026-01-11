@@ -7,7 +7,7 @@ import django.core.validators
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('assignments', '0016_add_assignment_attempt_model'),
+        ('assignments', '0017a_late_submission_handling'),
     ]
 
     operations = [

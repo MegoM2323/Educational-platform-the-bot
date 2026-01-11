@@ -103,7 +103,9 @@ def can_initiate_chat(user1: "User", user2: "User") -> bool:
     return result
 
 
-def _check_student_can_chat_with(student: "User", other: "User", other_role: str) -> bool:
+def _check_student_can_chat_with(
+    student: "User", other: "User", other_role: str
+) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "student":
         return False
@@ -132,7 +134,9 @@ def _check_student_can_chat_with(student: "User", other: "User", other_role: str
     return False
 
 
-def _check_teacher_can_chat_with(teacher: "User", other: "User", other_role: str) -> bool:
+def _check_teacher_can_chat_with(
+    teacher: "User", other: "User", other_role: str
+) -> bool:
     # Both users already validated as active at can_initiate_chat level
     if other_role == "teacher":
         return False

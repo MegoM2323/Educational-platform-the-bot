@@ -41,19 +41,27 @@ class T003ContactsListOptimizationTest(TestCase):
         from accounts.models import StudentProfile, TeacherProfile
         from materials.models import Subject, SubjectEnrollment
 
-        self.student1 = User.objects.create_user(username="student1", role="student", email="s1@test.com")
+        self.student1 = User.objects.create_user(
+            username="student1", role="student", email="s1@test.com"
+        )
         StudentProfile.objects.create(user=self.student1)
         self.students = [self.student1]
         for i in range(2, 6):
-            user = User.objects.create_user(username=f"student{i}", role="student", email=f"s{i}@test.com")
+            user = User.objects.create_user(
+                username=f"student{i}", role="student", email=f"s{i}@test.com"
+            )
             StudentProfile.objects.create(user=user)
             self.students.append(user)
 
-        self.teacher1 = User.objects.create_user(username="teacher1", role="teacher", email="t1@test.com")
+        self.teacher1 = User.objects.create_user(
+            username="teacher1", role="teacher", email="t1@test.com"
+        )
         TeacherProfile.objects.create(user=self.teacher1)
         self.teachers = [self.teacher1]
         for i in range(2, 5):
-            user = User.objects.create_user(username=f"teacher{i}", role="teacher", email=f"t{i}@test.com")
+            user = User.objects.create_user(
+                username=f"teacher{i}", role="teacher", email=f"t{i}@test.com"
+            )
             TeacherProfile.objects.create(user=user)
             self.teachers.append(user)
 
@@ -61,7 +69,10 @@ class T003ContactsListOptimizationTest(TestCase):
         for i, teacher in enumerate(self.teachers):
             subject = Subject.objects.create(name=f"Subject{i}")
             SubjectEnrollment.objects.create(
-                student=self.student1, teacher=teacher, subject=subject, status=SubjectEnrollment.Status.ACTIVE
+                student=self.student1,
+                teacher=teacher,
+                subject=subject,
+                status=SubjectEnrollment.Status.ACTIVE,
             )
 
     def test_batch_get_accessible_contacts_exists(self):
@@ -100,9 +111,15 @@ class T004PermissionCheckOrderTest(TestCase):
     """T004: Test deactivated user check happens FIRST in can_initiate_chat."""
 
     def setUp(self):
-        self.student1 = User.objects.create_user(username="student1", role="student", is_active=True)
-        self.student2 = User.objects.create_user(username="student2", role="student", is_active=True)
-        self.admin = User.objects.create_user(username="admin", role="admin", is_active=True, is_staff=True)
+        self.student1 = User.objects.create_user(
+            username="student1", role="student", is_active=True
+        )
+        self.student2 = User.objects.create_user(
+            username="student2", role="student", is_active=True
+        )
+        self.admin = User.objects.create_user(
+            username="admin", role="admin", is_active=True, is_staff=True
+        )
 
     def test_deactivated_user_cannot_chat(self):
         """Test that deactivated user cannot initiate chat regardless of role."""
@@ -132,7 +149,9 @@ class T005RaceConditionDirectChatTest(TestCase):
     """T005: Test race condition handling in get_or_create_direct_chat."""
 
     def setUp(self):
-        self.admin1 = User.objects.create_user(username="admin1", role="admin", is_staff=True)
+        self.admin1 = User.objects.create_user(
+            username="admin1", role="admin", is_staff=True
+        )
         self.student1 = User.objects.create_user(username="student1", role="student")
 
     def test_concurrent_direct_chat_creation(self):
@@ -151,7 +170,11 @@ class T005RaceConditionDirectChatTest(TestCase):
 
         self.assertEqual(chat1.id, chat2.id)
         # Count direct chats between these two users
-        count = ChatRoom.objects.filter(participants__user__in=[self.admin1, self.student1]).distinct().count()
+        count = (
+            ChatRoom.objects.filter(participants__user__in=[self.admin1, self.student1])
+            .distinct()
+            .count()
+        )
         # Should be exactly 1 direct chat
         self.assertEqual(count, 1)
 
@@ -170,7 +193,9 @@ class T006CoalesceUnreadCountTest(TestCase):
         """Test that NULL last_read_at counts all messages as unread."""
         # Create messages
         for i in range(3):
-            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
+            Message.objects.create(
+                room=self.chat, sender=self.user2, content=f"Message {i}"
+            )
 
         chats = ChatService.get_user_chats(self.user1)
         chat_data = [c for c in chats if c.id == self.chat.id]
@@ -183,7 +208,9 @@ class T006CoalesceUnreadCountTest(TestCase):
         """Test unread count after marking messages as read."""
         # Create messages
         for i in range(3):
-            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
+            Message.objects.create(
+                room=self.chat, sender=self.user2, content=f"Message {i}"
+            )
 
         # Mark as read
         ChatService.mark_messages_as_read(self.user1, self.chat)
@@ -309,7 +336,9 @@ class T016RateLimitingTest(APITestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
-    @override_settings(REST_FRAMEWORK={"DEFAULT_THROTTLE_RATES": {"chat_create": "10/hour"}})
+    @override_settings(
+        REST_FRAMEWORK={"DEFAULT_THROTTLE_RATES": {"chat_create": "10/hour"}}
+    )
     def test_rate_limit_header_present(self):
         """Test that rate limit headers are present."""
         response = self.client.get("/api/chat/")
@@ -337,7 +366,9 @@ class T018XSSProtectionTest(TestCase):
         from backend.chat.serializers import MessageSerializer
 
         # Test that XSS-like content is handled
-        serializer = MessageSerializer(data={"content": "Normal message", "room": self.chat.id})
+        serializer = MessageSerializer(
+            data={"content": "Normal message", "room": self.chat.id}
+        )
         # Normal content should be handled
         self.assertIsNotNone(serializer)
 
@@ -354,7 +385,9 @@ class T018XSSProtectionTest(TestCase):
 
     def test_plain_text_preserved(self):
         """Test that plain text can be sent."""
-        serializer = MessageSerializer(data={"content": "This is plain text message", "room": self.chat.id})
+        serializer = MessageSerializer(
+            data={"content": "This is plain text message", "room": self.chat.id}
+        )
         # Plain text should work
         self.assertIsNotNone(serializer)
 
@@ -395,14 +428,18 @@ class T020IsMutedUnreadCountTest(TestCase):
         self.user1 = User.objects.create_user(username="user1", role="student")
         self.user2 = User.objects.create_user(username="user2", role="teacher")
         self.chat = ChatRoom.objects.create()
-        self.participant = ChatParticipant.objects.create(user=self.user1, room=self.chat, is_muted=False)
+        self.participant = ChatParticipant.objects.create(
+            user=self.user1, room=self.chat, is_muted=False
+        )
         ChatParticipant.objects.create(user=self.user2, room=self.chat)
 
     def test_muted_chat_unread_zero(self):
         """Test that muted chats show unread_count=0."""
         # Create messages
         for i in range(3):
-            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
+            Message.objects.create(
+                room=self.chat, sender=self.user2, content=f"Message {i}"
+            )
 
         # Mute the chat
         self.participant.is_muted = True
@@ -419,7 +456,9 @@ class T020IsMutedUnreadCountTest(TestCase):
         """Test that unmuted chats count unread correctly."""
         # Create messages
         for i in range(3):
-            Message.objects.create(room=self.chat, sender=self.user2, content=f"Message {i}")
+            Message.objects.create(
+                room=self.chat, sender=self.user2, content=f"Message {i}"
+            )
 
         # Ensure chat is not muted
         self.participant.is_muted = False
@@ -440,21 +479,37 @@ class ComprehensiveFixValidationTest(TestCase):
         """Verify all 14 fixes are properly implemented."""
         # Verify ChatService has key methods
         self.assertTrue(
-            hasattr(ChatService, "batch_get_accessible_contacts"), "T003: batch_get_accessible_contacts not found"
+            hasattr(ChatService, "batch_get_accessible_contacts"),
+            "T003: batch_get_accessible_contacts not found",
         )
-        self.assertTrue(hasattr(ChatService, "get_or_create_direct_chat"), "T005: get_or_create_direct_chat not found")
-        self.assertTrue(hasattr(ChatService, "get_user_chats"), "T006: get_user_chats not found")
-        self.assertTrue(hasattr(ChatService, "track_metric"), "T017: track_metric not found")
+        self.assertTrue(
+            hasattr(ChatService, "get_or_create_direct_chat"),
+            "T005: get_or_create_direct_chat not found",
+        )
+        self.assertTrue(
+            hasattr(ChatService, "get_user_chats"), "T006: get_user_chats not found"
+        )
+        self.assertTrue(
+            hasattr(ChatService, "track_metric"), "T017: track_metric not found"
+        )
 
         # Verify can_initiate_chat from permissions module
         from backend.chat import permissions
 
-        self.assertTrue(hasattr(permissions, "can_initiate_chat"), "T004: can_initiate_chat not found")
+        self.assertTrue(
+            hasattr(permissions, "can_initiate_chat"),
+            "T004: can_initiate_chat not found",
+        )
 
         # Verify rate limiting
         from backend.chat.views import ChatListCreateView
 
-        self.assertTrue(hasattr(ChatListCreateView, "throttle_classes"), "T016: throttle_classes not found")
+        self.assertTrue(
+            hasattr(ChatListCreateView, "throttle_classes"),
+            "T016: throttle_classes not found",
+        )
 
         # Verify models have is_direct_chat method
-        self.assertTrue(hasattr(ChatRoom, "is_direct_chat"), "T014: is_direct_chat not found")
+        self.assertTrue(
+            hasattr(ChatRoom, "is_direct_chat"), "T014: is_direct_chat not found"
+        )

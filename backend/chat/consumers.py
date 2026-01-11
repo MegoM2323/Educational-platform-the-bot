@@ -1,11 +1,9 @@
 import json
 import logging
-from asgiref.sync import async_to_sync, sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.contrib.auth import get_user_model
-from django.utils import timezone
-from chat.models import ChatRoom, Message, ChatParticipant
+from chat.models import ChatRoom, Message
 from chat.services.chat_service import ChatService
 
 User = get_user_model()
@@ -130,7 +128,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
         ]
 
         if event_type not in valid_types:
-            logger.warning(f"Invalid event type '{event_type}' from user {self.user.id}. Valid types: {valid_types}")
+            logger.warning(
+                f"Invalid event type '{event_type}' from user {self.user.id}. "
+                f"Valid types: {valid_types}"
+            )
             await self.send_error(f"Invalid event type. Valid types are: {', '.join(valid_types)}")
             return
 
@@ -277,7 +278,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def message_deleted(self, event):
         """Broadcast удаления сообщения"""
-        await self.send(text_data=json.dumps({"type": "message_deleted", "data": {"message_id": event["message_id"]}}))
+        await self.send(
+            text_data=json.dumps(
+                {"type": "message_deleted", "data": {"message_id": event["message_id"]}}
+            )
+        )
 
     async def message_edited(self, event):
         """Broadcast редактирования сообщения"""
@@ -324,11 +329,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def user_left(self, event):
         """Broadcast отключения пользователя"""
-        await self.send(text_data=json.dumps({"type": "user_left", "data": {"user_id": event["user_id"]}}))
+        await self.send(
+            text_data=json.dumps({"type": "user_left", "data": {"user_id": event["user_id"]}})
+        )
 
     async def messages_read(self, event):
         """Broadcast прочитанных сообщений"""
-        await self.send(text_data=json.dumps({"type": "messages_read", "data": {"user_id": event["user_id"]}}))
+        await self.send(
+            text_data=json.dumps({"type": "messages_read", "data": {"user_id": event["user_id"]}})
+        )
 
     @database_sync_to_async
     def _check_access(self):

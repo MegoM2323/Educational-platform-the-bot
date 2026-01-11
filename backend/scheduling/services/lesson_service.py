@@ -79,8 +79,8 @@ class LessonService:
         dt_end = timezone.make_aware(datetime.combine(date, end_time), timezone=current_tz)
 
         # Base queryset - уроки в тот же день, не отменённые
-        # select_for_update() блокирует строки для предотвращения race condition
-        base_qs = Lesson.objects.select_for_update().filter(
+        # select_for_update(skip_locked=True) блокирует строки для предотвращения race condition
+        base_qs = Lesson.objects.select_for_update(skip_locked=True).filter(
             date=date, status__in=[Lesson.Status.PENDING, Lesson.Status.CONFIRMED]
         )
         if exclude_lesson_id:
@@ -141,6 +141,7 @@ class LessonService:
         start_time=None,
         end_time=None,
         description: str = "",
+        notes: str = "",
         telemost_link: str = "",
     ) -> Lesson:
         """
@@ -154,6 +155,7 @@ class LessonService:
             start_time: Lesson start time (TimeField)
             end_time: Lesson end time (TimeField)
             description: Optional lesson description
+            notes: Optional lesson notes
             telemost_link: Optional Yandex Telemost link
 
         Returns:
@@ -231,6 +233,7 @@ class LessonService:
             start_time=start_time,
             end_time=end_time,
             description=description,
+            notes=notes,
             telemost_link=telemost_link,
             status=Lesson.Status.PENDING,
         )
@@ -420,7 +423,7 @@ class LessonService:
             ValidationError: If update is not allowed
         """
         # Lock row for concurrent update protection
-        lesson = Lesson.objects.select_for_update().get(pk=lesson.pk)
+        lesson = Lesson.objects.select_for_update(skip_locked=True).get(pk=lesson.pk)
 
         # Verify user is the teacher who created the lesson
         if lesson.teacher != user:
@@ -445,6 +448,7 @@ class LessonService:
             "start_time",
             "end_time",
             "description",
+            "notes",
             "telemost_link",
             "status",
             "student",

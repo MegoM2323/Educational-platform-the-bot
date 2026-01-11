@@ -184,7 +184,7 @@ class BulkGradingService:
             with transaction.atomic():
                 for grade in grades_data:
                     try:
-                        submission = AssignmentSubmission.objects.select_for_update().get(
+                        submission = AssignmentSubmission.objects.select_for_update(skip_locked=True).get(
                             id=grade['submission_id'],
                             assignment=assignment
                         )
@@ -256,7 +256,7 @@ class BulkGradingService:
         for grade in grades_data:
             try:
                 with transaction.atomic():
-                    submission = AssignmentSubmission.objects.select_for_update().get(
+                    submission = AssignmentSubmission.objects.select_for_update(skip_locked=True).get(
                         id=grade['submission_id'],
                         assignment=assignment
                     )

@@ -15,6 +15,13 @@ from reports.models import TeacherWeeklyReport, TutorWeeklyReport
 from .permissions import (
     can_view_private_fields,
 )
+from .profile_serializers import (
+    StudentProfileDetailSerializer,
+    TeacherProfileDetailSerializer,
+    TutorProfileDetailSerializer,
+    ParentProfileDetailSerializer,
+    UserProfileUpdateSerializer,
+)
 
 
 def _validate_role_for_assignment(user_obj, expected_role, role_name):
@@ -79,6 +86,10 @@ __all__ = [
     "TelegramConfirmSerializer",
     "optimize_teacher_profile_queryset",
     "optimize_tutor_profile_queryset",
+    "StudentProfileDetailSerializer",
+    "TeacherProfileDetailSerializer",
+    "ParentProfileDetailSerializer",
+    "UserProfileUpdateSerializer",
 ]
 
 
@@ -1077,74 +1088,6 @@ class TutorProfileUpdateSerializer(serializers.ModelSerializer):
             value = escape(value)
         return value
 
-
-class TutorProfileDetailSerializer(serializers.ModelSerializer):
-    """
-    Детальный сериализатор для профиля тьютора с поддержкой avatar загрузки.
-    Используется для обновления профиля через PUT/PATCH с файлом avatar.
-    """
-
-    user = UserSerializer(read_only=True)
-    avatar = serializers.ImageField(required=False, allow_null=True, write_only=True)
-    reportsCount = serializers.SerializerMethodField()
-
-    class Meta:
-        model = TutorProfile
-        fields = (
-            "id",
-            "user",
-            "specialization",
-            "experience_years",
-            "bio",
-            "telegram",
-            "avatar",
-            "reportsCount",
-        )
-        read_only_fields = ("id", "user", "reportsCount")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        request = self.context.get("request")
-
-        if self.instance and request:
-            viewer_user = request.user
-            profile_owner_user = self.instance.user
-
-            if not can_view_private_fields(
-                viewer_user, profile_owner_user, User.Role.TUTOR
-            ):
-                self.fields.pop("bio", None)
-                self.fields.pop("experience_years", None)
-
-    def validate(self, attrs):
-        """Валидация профиля при обновлении"""
-        if "experience_years" in attrs and attrs["experience_years"] is not None:
-            if attrs["experience_years"] < 0:
-                raise serializers.ValidationError(
-                    {"experience_years": "Опыт работы не может быть отрицательным"}
-                )
-
-        return attrs
-
-    def get_reportsCount(self, obj):
-        """Получить количество отправленных отчётов тьютора из annotated поля"""
-        return getattr(obj, "reports_count", 0)
-
-    def update(self, instance, validated_data):
-        """Обновить профиль тьютора, включая обработку avatar"""
-        from .profile_service import ProfileService
-
-        avatar = validated_data.pop("avatar", None)
-
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-
-        instance.save()
-
-        if avatar:
-            ProfileService.handle_avatar_upload(instance.user, avatar)
-
-        return instance
 
 
 class ParentProfileUpdateSerializer(serializers.ModelSerializer):

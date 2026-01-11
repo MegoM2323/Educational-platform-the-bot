@@ -9,7 +9,7 @@ import django.core.validators
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('assignments', '0011_add_peer_review'),
+        ('assignments', '0012a_assignment_history_versioning'),
     ]
 
     operations = [

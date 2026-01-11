@@ -15,11 +15,19 @@ class ChatAPITestCase(TestCase):
     def setUp(self):
         """Создать тестовые данные"""
         self.client = APIClient()
-        self.student = User.objects.create_user(username="student", password="pass", role="student", is_active=True)
-        self.admin = User.objects.create_user(
-            username="admin", password="pass", role="admin", is_active=True, is_staff=True
+        self.student = User.objects.create_user(
+            username="student", password="pass", role="student", is_active=True
         )
-        self.other_user = User.objects.create_user(username="other", password="pass", role="student", is_active=True)
+        self.admin = User.objects.create_user(
+            username="admin",
+            password="pass",
+            role="admin",
+            is_active=True,
+            is_staff=True,
+        )
+        self.other_user = User.objects.create_user(
+            username="other", password="pass", role="student", is_active=True
+        )
 
     def test_chat_list_requires_authentication(self):
         """GET /api/chat/ требует аутентификации"""
@@ -146,7 +154,9 @@ class ChatAPITestCase(TestCase):
         chat = ChatRoom.objects.create()
         ChatParticipant.objects.create(room=chat, user=self.student)
 
-        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": "Hello"})
+        response = self.client.post(
+            f"/api/chat/{chat.id}/send_message/", {"content": "Hello"}
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_send_message_empty_content(self):
@@ -156,7 +166,9 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": ""})
+        response = self.client.post(
+            f"/api/chat/{chat.id}/send_message/", {"content": ""}
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("content", response.data)
 
@@ -169,7 +181,9 @@ class ChatAPITestCase(TestCase):
 
         long_content = "a" * 10001
 
-        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": long_content})
+        response = self.client.post(
+            f"/api/chat/{chat.id}/send_message/", {"content": long_content}
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_send_message_success(self):
@@ -179,7 +193,9 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": "Test message"})
+        response = self.client.post(
+            f"/api/chat/{chat.id}/send_message/", {"content": "Test message"}
+        )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["content"], "Test message")
         self.assertEqual(response.data["sender"]["id"], self.student.id)
@@ -191,7 +207,9 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.post(f"/api/chat/{chat.id}/send_message/", {"content": "Hack"})
+        response = self.client.post(
+            f"/api/chat/{chat.id}/send_message/", {"content": "Hack"}
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_get_messages(self):
@@ -242,7 +260,9 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.student)
 
-        response = self.client.patch(f"/api/chat/{chat.id}/messages/{message.id}/", {"content": "Updated"})
+        response = self.client.patch(
+            f"/api/chat/{chat.id}/messages/{message.id}/", {"content": "Updated"}
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["content"], "Updated")
         self.assertTrue(response.data["is_edited"])
@@ -257,7 +277,9 @@ class ChatAPITestCase(TestCase):
 
         self.client.force_authenticate(user=self.admin)
 
-        response = self.client.patch(f"/api/chat/{chat.id}/messages/{message.id}/", {"content": "Hacked"})
+        response = self.client.patch(
+            f"/api/chat/{chat.id}/messages/{message.id}/", {"content": "Hacked"}
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_delete_message(self):

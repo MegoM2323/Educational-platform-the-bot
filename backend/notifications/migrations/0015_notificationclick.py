@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('notifications', '0013_add_push_delivery_log'),
+        ('notifications', '0014_add_push_delivery_log'),
     ]
 
     operations = [

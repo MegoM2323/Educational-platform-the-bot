@@ -434,18 +434,18 @@ class TeacherDashboardService:
             except Exception as e:
                 logger.warning(f"Не удалось найти родителя для студента {student.id}: {e}")
 
-            # Автоматически находим тьютора студента
+            # Автоматически находим пользователя, назначившего предмет (тьютора)
             tutor = None
             try:
                 from .models import SubjectEnrollment
-                # Ищем активное зачисление с тьютором
+                # Ищем активное зачисление, назначенное кем-то
                 enrollment = SubjectEnrollment.objects.filter(
                     student=student,
                     is_active=True,
-                    tutor__isnull=False
-                ).select_related('tutor').first()
+                    assigned_by__isnull=False
+                ).select_related('assigned_by').first()
                 if enrollment:
-                    tutor = enrollment.tutor
+                    tutor = enrollment.assigned_by
             except Exception as e:
                 logger.warning(f"Не удалось найти тьютора для студента {student.id}: {e}")
 

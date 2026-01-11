@@ -24,7 +24,7 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("chat", "0003_chatroom_auto_delete_days"),
+        ("chat", "0003b_sync_models_group2"),
     ]
 
     operations = [
@@ -58,10 +58,14 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="chatroom",
-            index=models.Index(fields=["type", "enrollment_id"], name="chat_type_enrollment_idx"),
+            index=models.Index(
+                fields=["type", "enrollment_id"], name="chat_type_enrollment_idx"
+            ),
         ),
         migrations.AddIndex(
             model_name="chatroom",
-            index=models.Index(fields=["type", "is_active"], name="chat_type_active_idx"),
+            index=models.Index(
+                fields=["type", "is_active"], name="chat_type_active_idx"
+            ),
         ),
     ]

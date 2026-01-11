@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("notifications", "0016_remove_notification_notif_user_read_time_idx_and_more"),
+        ("notifications", "0017_remove_notification_notif_user_read_time_idx_and_more"),
     ]
 
     operations = [

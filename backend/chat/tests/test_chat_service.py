@@ -15,11 +15,21 @@ class ChatServiceTestCase(TestCase):
 
     def setUp(self):
         """Создать тестовые данные"""
-        self.student1 = User.objects.create_user(username="student1", password="pass", role="student", is_active=True)
-        self.student2 = User.objects.create_user(username="student2", password="pass", role="student", is_active=True)
-        self.teacher = User.objects.create_user(username="teacher", password="pass", role="teacher", is_active=True)
+        self.student1 = User.objects.create_user(
+            username="student1", password="pass", role="student", is_active=True
+        )
+        self.student2 = User.objects.create_user(
+            username="student2", password="pass", role="student", is_active=True
+        )
+        self.teacher = User.objects.create_user(
+            username="teacher", password="pass", role="teacher", is_active=True
+        )
         self.admin = User.objects.create_user(
-            username="admin", password="pass", role="admin", is_active=True, is_staff=True
+            username="admin",
+            password="pass",
+            role="admin",
+            is_active=True,
+            is_staff=True,
         )
 
     def test_can_access_chat_as_participant(self):
@@ -41,7 +51,9 @@ class ChatServiceTestCase(TestCase):
         chat = ChatRoom.objects.create()
         ChatParticipant.objects.create(room=chat, user=self.student1)
 
-        message = ChatService.create_message(self.student1, chat, "Hello, test message", "text")
+        message = ChatService.create_message(
+            self.student1, chat, "Hello, test message", "text"
+        )
 
         self.assertIsNotNone(message.id)
         self.assertEqual(message.content, "Hello, test message")
@@ -186,7 +198,9 @@ class ChatServiceTestCase(TestCase):
         ChatParticipant.objects.create(room=chat, user=self.student1)
         ChatParticipant.objects.create(room=chat, user=self.admin)
 
-        message = ChatService.create_message(self.student1, chat, "Admin delete", "text")
+        message = ChatService.create_message(
+            self.student1, chat, "Admin delete", "text"
+        )
 
         deleted = ChatService.delete_message(self.admin, message)
 
@@ -262,10 +276,18 @@ class ChatServiceDirectChatTestCase(TestCase):
 
     def setUp(self):
         """Создать тестовые данные"""
-        self.student = User.objects.create_user(username="student", password="pass", role="student", is_active=True)
-        self.teacher = User.objects.create_user(username="teacher", password="pass", role="teacher", is_active=True)
+        self.student = User.objects.create_user(
+            username="student", password="pass", role="student", is_active=True
+        )
+        self.teacher = User.objects.create_user(
+            username="teacher", password="pass", role="teacher", is_active=True
+        )
         self.admin = User.objects.create_user(
-            username="admin", password="pass", role="admin", is_active=True, is_staff=True
+            username="admin",
+            password="pass",
+            role="admin",
+            is_active=True,
+            is_staff=True,
         )
 
     def test_get_or_create_direct_chat_admin_can_create(self):
@@ -285,7 +307,9 @@ class ChatServiceDirectChatTestCase(TestCase):
 
     def test_get_or_create_direct_chat_fails_without_permission(self):
         """Без прав не может создать чат"""
-        student2 = User.objects.create_user(username="student2", password="pass", role="student", is_active=True)
+        student2 = User.objects.create_user(
+            username="student2", password="pass", role="student", is_active=True
+        )
 
         with self.assertRaises(PermissionDenied):
             ChatService.get_or_create_direct_chat(self.student, student2)
@@ -296,8 +320,12 @@ class ChatPermissionCacheTestCase(TestCase):
 
     def setUp(self):
         """Создать тестовые данные"""
-        self.student1 = User.objects.create_user(username="student1", password="pass", role="student", is_active=True)
-        self.student2 = User.objects.create_user(username="student2", password="pass", role="student", is_active=True)
+        self.student1 = User.objects.create_user(
+            username="student1", password="pass", role="student", is_active=True
+        )
+        self.student2 = User.objects.create_user(
+            username="student2", password="pass", role="student", is_active=True
+        )
 
     def test_permission_cache_invalidation(self):
         """Инвалидация кэша прав"""

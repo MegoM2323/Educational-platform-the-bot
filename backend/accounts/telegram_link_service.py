@@ -77,7 +77,7 @@ class TelegramLinkService:
                 return {"success": False, "error": "Token expired"}
 
             # Check if telegram_id already linked, with lock to prevent race
-            existing_user = User.objects.select_for_update().filter(telegram_id=telegram_id).first()
+            existing_user = User.objects.select_for_update(skip_locked=True).filter(telegram_id=telegram_id).first()
             if existing_user:
                 return {
                     "success": False,

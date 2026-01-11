@@ -330,7 +330,7 @@ class BroadcastBatchProcessor:
         max_retries = max_retries or cls.MAX_RETRIES
 
         try:
-            broadcast = Broadcast.objects.select_for_update().get(id=broadcast_id)
+            broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=broadcast_id)
         except Broadcast.DoesNotExist:
             logger.error(f"[retry_batch] Broadcast {broadcast_id} not found")
             return {'success': False, 'error': f'Broadcast {broadcast_id} not found'}

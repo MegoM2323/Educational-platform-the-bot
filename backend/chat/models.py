@@ -3,6 +3,16 @@ from django.conf import settings
 
 
 class ChatRoom(models.Model):
+    name = models.CharField(
+        max_length=200, default="Direct Message", verbose_name="Название"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_rooms",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True, verbose_name="Активен")
@@ -33,7 +43,9 @@ class ChatRoom(models.Model):
 
 
 class ChatParticipant(models.Model):
-    room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name="participants")
+    room = models.ForeignKey(
+        ChatRoom, on_delete=models.CASCADE, related_name="participants"
+    )
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     joined_at = models.DateTimeField(auto_now_add=True)
     last_read_at = models.DateTimeField(null=True, blank=True)
@@ -44,8 +56,11 @@ class ChatParticipant(models.Model):
         verbose_name_plural = "Участники чата"
         unique_together = [("room", "user")]
         indexes = [
-            models.Index(fields=["user", "room"], name="idx_chat_participant_user_room"),
+            models.Index(
+                fields=["user", "room"], name="idx_chat_participant_user_room"
+            ),
             models.Index(fields=["room"], name="idx_chat_participant_room"),
+            models.Index(fields=["last_read_at"], name="idx_chatparticipant_last_read"),
         ]
 
     def __str__(self):
@@ -60,10 +75,14 @@ class Message(models.Model):
         ("system", "Системное"),
     ]
 
-    room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name="messages")
+    room = models.ForeignKey(
+        ChatRoom, on_delete=models.CASCADE, related_name="messages"
+    )
     sender = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="messages",
     )
     content = models.TextField(db_index=True)
     message_type = models.CharField(
@@ -83,8 +102,12 @@ class Message(models.Model):
         verbose_name_plural = "Сообщения"
         ordering = ["created_at"]
         indexes = [
-            models.Index(fields=["room", "created_at"], name="idx_message_room_created"),
-            models.Index(fields=["room", "is_deleted"], name="idx_message_room_deleted"),
+            models.Index(
+                fields=["room", "created_at"], name="idx_message_room_created"
+            ),
+            models.Index(
+                fields=["room", "is_deleted"], name="idx_message_room_deleted"
+            ),
         ]
 
     def __str__(self):

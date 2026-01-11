@@ -163,6 +163,7 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
     start_time = serializers.TimeField()
     end_time = serializers.TimeField()
     description = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
     telemost_link = serializers.URLField(required=False, allow_blank=True)
 
     def validate_student(self, value):
@@ -187,6 +188,12 @@ class LessonCreateSerializer(TimeFormatValidationMixin, serializers.Serializer):
 
     def validate_description(self, value):
         """Sanitize description to prevent XSS."""
+        if value:
+            return escape(value)
+        return value
+
+    def validate_notes(self, value):
+        """Sanitize notes to prevent XSS."""
         if value:
             return escape(value)
         return value
@@ -287,6 +294,7 @@ class LessonUpdateSerializer(TimeFormatValidationMixin, serializers.Serializer):
     start_time = serializers.TimeField(required=False)
     end_time = serializers.TimeField(required=False)
     description = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
     telemost_link = serializers.URLField(required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=Lesson.Status.choices, required=False)
     teacher_id = serializers.IntegerField(required=False, allow_null=True)
@@ -471,6 +479,7 @@ class AdminLessonSerializer(serializers.ModelSerializer):
             "subject",
             "subject_name",
             "description",
+            "notes",
             "telemost_link",
             "status",
             "created_at",

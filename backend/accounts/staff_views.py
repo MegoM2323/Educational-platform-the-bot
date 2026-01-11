@@ -360,15 +360,6 @@ def create_staff(request):
 
     try:
         with transaction.atomic():
-            # Используем SELECT FOR UPDATE для предотвращения race condition
-            # при проверке уникальности email
-            email_exists = User.objects.select_for_update().filter(email=email).exists()
-            if email_exists:
-                return Response(
-                    {"detail": "Email уже зарегистрирован"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
             django_user = None
             # Создаем локально в Django
             username = email
@@ -379,14 +370,27 @@ def create_staff(request):
                 while User.objects.filter(username=username).exists():
                     i += 1
                     username = f"{base}{i}@local"
-            django_user = User.objects.create(
-                username=username,
-                email=email,
-                first_name=first_name,
-                last_name=last_name,
-                role=role,
-                is_active=True,
-            )
+            try:
+                django_user = User.objects.create(
+                    username=username,
+                    email=email,
+                    first_name=first_name,
+                    last_name=last_name,
+                    role=role,
+                    is_active=True,
+                )
+            except IntegrityError as e:
+                if 'email' in str(e).lower():
+                    return Response(
+                        {"detail": "Email уже зарегистрирован"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                elif 'username' in str(e).lower():
+                    return Response(
+                        {"detail": "Пользователь с таким username уже существует"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                raise
             django_user.set_password(generated_password)
             django_user.save()
 

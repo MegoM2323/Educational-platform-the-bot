@@ -201,6 +201,7 @@ class LessonViewSet(viewsets.ModelViewSet):
             "start_time": "10:00:00",
             "end_time": "11:00:00",
             "description": "Optional description",
+            "notes": "Optional notes",
             "telemost_link": "https://telemost.yandex.ru/..."
         }
 
@@ -275,6 +276,7 @@ class LessonViewSet(viewsets.ModelViewSet):
                 start_time=serializer.validated_data["start_time"],
                 end_time=serializer.validated_data["end_time"],
                 description=serializer.validated_data.get("description", ""),
+                notes=serializer.validated_data.get("notes", ""),
                 telemost_link=serializer.validated_data.get("telemost_link", ""),
             )
 
@@ -295,6 +297,7 @@ class LessonViewSet(viewsets.ModelViewSet):
             "start_time": "11:00:00",
             "end_time": "12:00:00",
             "description": "Updated description",
+            "notes": "Updated notes",
             "telemost_link": "https://telemost.yandex.ru/..."
         }
         """
@@ -334,6 +337,7 @@ class LessonViewSet(viewsets.ModelViewSet):
             "start_time": "11:00:00",  # Optional
             "end_time": "12:00:00",  # Optional
             "description": "Updated description",  # Optional
+            "notes": "Updated notes",  # Optional
             "telemost_link": "https://telemost.yandex.ru/..."  # Optional
         }
         """
@@ -564,7 +568,7 @@ class LessonViewSet(viewsets.ModelViewSet):
 
                 with transaction.atomic():
                     profile = (
-                        StudentProfile.objects.select_for_update()
+                        StudentProfile.objects.select_for_update(skip_locked=True)
                         .filter(user_id=student_id_int, parent=request.user)
                         .first()
                     )
@@ -804,7 +808,7 @@ class LessonViewSet(viewsets.ModelViewSet):
 
         # Get all lessons for teacher on that date (not cancelled/completed)
         lessons_on_date = (
-            Lesson.objects.select_for_update()
+            Lesson.objects.select_for_update(skip_locked=True)
             .filter(
                 teacher=teacher,
                 date=date,
@@ -839,7 +843,7 @@ class LessonViewSet(viewsets.ModelViewSet):
                 student = User.objects.get(id=student_id, role="student")
 
                 student_conflicts = (
-                    Lesson.objects.select_for_update()
+                    Lesson.objects.select_for_update(skip_locked=True)
                     .filter(
                         student=student,
                         date=date,

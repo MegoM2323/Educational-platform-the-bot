@@ -297,7 +297,7 @@ class AddElementToLessonView(APIView):
             with transaction.atomic():
                 # Проверка что элемент уже не добавлен (с блокировкой для предотвращения race condition)
                 if (
-                    LessonElement.objects.select_for_update()
+                    LessonElement.objects.select_for_update(skip_locked=True)
                     .filter(lesson=lesson, element=element)
                     .exists()
                 ):

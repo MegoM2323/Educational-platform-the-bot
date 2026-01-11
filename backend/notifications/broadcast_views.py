@@ -380,7 +380,7 @@ class BroadcastViewSet(viewsets.ModelViewSet):
         }
         """
         try:
-            broadcast = Broadcast.objects.select_for_update().get(id=pk)
+            broadcast = Broadcast.objects.select_for_update(skip_locked=True).get(id=pk)
         except Broadcast.DoesNotExist:
             logger.warning(f"[send_broadcast] Broadcast {pk} not found")
             return Response(

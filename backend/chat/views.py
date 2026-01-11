@@ -1,16 +1,14 @@
 import logging
 import time
-from django.utils import timezone
 from rest_framework import status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.throttling import UserRateThrottle
-from django.db.models import Count
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from chat.models import ChatRoom, Message, ChatParticipant
+from chat.models import ChatRoom, Message
 from chat.serializers import (
     ChatRoomListSerializer,
     ChatRoomDetailSerializer,
@@ -374,7 +372,9 @@ class ContactsListView(APIView):
 
             contacts = []
             for contact in accessible_users:
-                full_name = f"{contact['first_name']} {contact['last_name']}".strip() or contact["username"]
+                full_name = (
+                    f"{contact['first_name']} {contact['last_name']}".strip() or contact["username"]
+                )
                 chat_info = contacts_dict[contact["id"]]
 
                 contact_data = {

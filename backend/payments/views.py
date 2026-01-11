@@ -527,10 +527,11 @@ def yookassa_webhook(request):
         from django.db import transaction as db_transaction
 
         with db_transaction.atomic():
-            # Используем select_for_update() для блокировки платежа при обработке webhook
+            # Используем select_for_update(skip_locked=True) для блокировки платежа при обработке webhook
             # Это обеспечивает атомичность и предотвращает race condition с дублирующимися webhook'ами
+            # skip_locked=True предотвращает deadlock на конкурирующих webhook'ах
             try:
-                payment = Payment.objects.select_for_update().get(
+                payment = Payment.objects.select_for_update(skip_locked=True).get(
                     yookassa_payment_id=yookassa_payment_id
                 )
                 logger.info(f"Found payment: {payment.id}")

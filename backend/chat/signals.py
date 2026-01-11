@@ -1,6 +1,5 @@
 import logging
 import asyncio
-from datetime import datetime
 from weakref import WeakSet
 from typing import Any
 
@@ -85,7 +84,8 @@ def on_subject_enrollment_delete(sender, instance, **kwargs):
 
         invalidate_permission_cache(student_user_id, teacher_id)
         logger.debug(
-            f"[T007_cache_invalidation] SubjectEnrollment deleted: " f"student={student_user_id}, teacher={teacher_id}"
+            f"[T007_cache_invalidation] SubjectEnrollment deleted: "
+            f"student={student_user_id}, teacher={teacher_id}"
         )
     except Exception as e:
         logger.error(f"[T007_cache_invalidation] Error in on_subject_enrollment_delete: {e}")

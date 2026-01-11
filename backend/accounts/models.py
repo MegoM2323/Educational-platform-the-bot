@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.core.validators import RegexValidator, MaxValueValidator, MaxLengthValidator
+from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator, MaxLengthValidator
 from django.core.exceptions import ValidationError
 import logging
 
@@ -301,7 +301,9 @@ class TeacherProfile(models.Model):
     )
 
     experience_years = models.PositiveIntegerField(
-        default=0, verbose_name="Опыт работы (лет)"
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name="Опыт работы (лет)"
     )
 
     bio = models.TextField(blank=True, verbose_name="Биография")
@@ -335,7 +337,9 @@ class TutorProfile(models.Model):
     )
 
     experience_years = models.PositiveIntegerField(
-        default=0, verbose_name="Опыт работы (лет)"
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name="Опыт работы (лет)"
     )
 
     bio = models.TextField(blank=True, verbose_name="Биография")

@@ -167,7 +167,7 @@ class NotificationScheduler:
             True if sent successfully, False otherwise
         """
         try:
-            notification = Notification.objects.select_for_update().get(
+            notification = Notification.objects.select_for_update(skip_locked=True).get(
                 id=notification_id
             )
 

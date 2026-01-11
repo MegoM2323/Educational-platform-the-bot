@@ -47,7 +47,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="message",
             name="deleted_at",
-            field=models.DateTimeField(blank=True, null=True, verbose_name="Время удаления"),
+            field=models.DateTimeField(
+                blank=True, null=True, verbose_name="Время удаления"
+            ),
         ),
         migrations.AddField(
             model_name="message",

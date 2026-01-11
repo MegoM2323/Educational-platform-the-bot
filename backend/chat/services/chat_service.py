@@ -3,7 +3,18 @@ import time
 from typing import Optional, TYPE_CHECKING
 
 from django.db import transaction, IntegrityError
-from django.db.models import Q, Prefetch, Count, F, Max, QuerySet, Value, Case, When, IntegerField
+from django.db.models import (
+    Q,
+    Prefetch,
+    Count,
+    F,
+    Max,
+    QuerySet,
+    Value,
+    Case,
+    When,
+    IntegerField,
+)
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.core.cache import cache
@@ -61,12 +72,18 @@ class ChatService:
                 .annotate(
                     participant_count=Count("participants", distinct=True),
                     unread_count=Case(
-                        When(participants__user=user, participants__is_muted=True, then=Value(0)),
+                        When(
+                            participants__user=user,
+                            participants__is_muted=True,
+                            then=Value(0),
+                        ),
                         default=Count(
                             "messages",
                             filter=Q(
                                 messages__is_deleted=False,
-                                messages__created_at__gt=Coalesce(F("participants__last_read_at"), Value(datetime.min)),
+                                messages__created_at__gt=Coalesce(
+                                    F("participants__last_read_at"), Value(datetime.min)
+                                ),
                             )
                             & ~Q(messages__sender=user),
                         ),
@@ -76,11 +93,15 @@ class ChatService:
                 .prefetch_related(
                     Prefetch(
                         "participants",
-                        queryset=ChatParticipant.objects.select_related("user").exclude(user=user),
+                        queryset=ChatParticipant.objects.select_related("user").exclude(
+                            user=user
+                        ),
                     ),
                     Prefetch(
                         "messages",
-                        queryset=Message.objects.filter(is_deleted=False).order_by("-created_at")[:1],
+                        queryset=Message.objects.filter(is_deleted=False).order_by(
+                            "-created_at"
+                        )[:1],
                     ),
                 )
                 .order_by("-updated_at")
@@ -124,10 +145,14 @@ class ChatService:
         start = time.time()
         try:
             if not can_initiate_chat(user1, user2):
-                raise PermissionDenied(f"User {user1.id} cannot initiate chat with {user2.id}")
+                raise PermissionDenied(
+                    f"User {user1.id} cannot initiate chat with {user2.id}"
+                )
 
             existing_chat = (
-                ChatRoom.objects.filter(participants__user__in=[user1, user2], is_active=True)
+                ChatRoom.objects.filter(
+                    participants__user__in=[user1, user2], is_active=True
+                )
                 .annotate(participant_count=Count("participants"))
                 .filter(participant_count=2)
                 .distinct()
@@ -142,7 +167,9 @@ class ChatService:
                     chat_room = ChatRoom.objects.create()
                     ChatParticipant.objects.create(room=chat_room, user=user1)
                     ChatParticipant.objects.create(room=chat_room, user=user2)
-                    logger.info(f"Created new direct chat {chat_room.id} between {user1.id} and {user2.id}")
+                    logger.info(
+                        f"Created new direct chat {chat_room.id} between {user1.id} and {user2.id}"
+                    )
                     return chat_room
                 except IntegrityError:
                     existing = (
@@ -174,11 +201,15 @@ class ChatService:
         Updates ChatParticipant.last_read_at = now()
         """
         with transaction.atomic():
-            participant, created = ChatParticipant.objects.get_or_create(room=chat_room, user=user)
+            participant, created = ChatParticipant.objects.get_or_create(
+                room=chat_room, user=user
+            )
             participant.last_read_at = timezone.now()
             participant.save(update_fields=["last_read_at"])
 
-        logger.info(f"Marked messages as read for user {user.id} in chat {chat_room.id}")
+        logger.info(
+            f"Marked messages as read for user {user.id} in chat {chat_room.id}"
+        )
 
     @staticmethod
     def get_unread_count(user, chat_room) -> int:
@@ -198,7 +229,11 @@ class ChatService:
             return 0
 
         if not participant.last_read_at:
-            return Message.objects.filter(room=chat_room, is_deleted=False).exclude(sender=user).count()
+            return (
+                Message.objects.filter(room=chat_room, is_deleted=False)
+                .exclude(sender=user)
+                .count()
+            )
 
         return (
             Message.objects.filter(
@@ -211,7 +246,9 @@ class ChatService:
         )
 
     @staticmethod
-    def get_chat_messages(chat_room, limit: int = 50, before_id: Optional[int] = None) -> QuerySet:
+    def get_chat_messages(
+        chat_room, limit: int = 50, before_id: Optional[int] = None
+    ) -> QuerySet:
         """
         Получить сообщения чата с cursor-based pagination.
 
@@ -224,7 +261,9 @@ class ChatService:
             QuerySet сообщений, отсортированных по created_at DESC
         """
         queryset = (
-            Message.objects.filter(room=chat_room, is_deleted=False).select_related("sender").order_by("-created_at")
+            Message.objects.filter(room=chat_room, is_deleted=False)
+            .select_related("sender")
+            .order_by("-created_at")
         )
 
         if before_id:
@@ -237,7 +276,9 @@ class ChatService:
         return queryset[:limit]
 
     @staticmethod
-    def create_message(user, chat_room, content: str, message_type: str = "text") -> Message:
+    def create_message(
+        user, chat_room, content: str, message_type: str = "text"
+    ) -> Message:
         """
         Создать новое сообщение.
 
@@ -254,13 +295,18 @@ class ChatService:
         try:
             with transaction.atomic():
                 message = Message.objects.create(
-                    room=chat_room, sender=user, content=content, message_type=message_type
+                    room=chat_room,
+                    sender=user,
+                    content=content,
+                    message_type=message_type,
                 )
 
                 chat_room.updated_at = timezone.now()
                 chat_room.save(update_fields=["updated_at"])
 
-            logger.info(f"Created message {message.id} in chat {chat_room.id} by user {user.id}")
+            logger.info(
+                f"Created message {message.id} in chat {chat_room.id} by user {user.id}"
+            )
             return message
         finally:
             duration = (time.time() - start) * 1000
@@ -328,7 +374,11 @@ class ChatService:
         Returns:
             Message instance или None если нет сообщений
         """
-        return Message.objects.filter(room=chat_room, is_deleted=False).order_by("-created_at").first()
+        return (
+            Message.objects.filter(room=chat_room, is_deleted=False)
+            .order_by("-created_at")
+            .first()
+        )
 
     @staticmethod
     def batch_get_accessible_contacts(user) -> dict:
@@ -392,7 +442,9 @@ def _batch_check_student(student: "User", all_users: QuerySet) -> set:
 
     accessible = set()
 
-    teacher_ids = {u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]}
+    teacher_ids = {
+        u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]
+    }
     if teacher_ids:
         teacher_contacts = SubjectEnrollment.objects.filter(
             student=student,
@@ -420,7 +472,9 @@ def _batch_check_teacher(teacher: "User", all_users: QuerySet) -> set:
 
     accessible = set()
 
-    student_ids = {u["id"] for u in all_users if u["role"] == "student" and u["is_active"]}
+    student_ids = {
+        u["id"] for u in all_users if u["role"] == "student" and u["is_active"]
+    }
     if student_ids:
         student_contacts = SubjectEnrollment.objects.filter(
             student_id__in=student_ids,
@@ -429,7 +483,9 @@ def _batch_check_teacher(teacher: "User", all_users: QuerySet) -> set:
         ).values_list("student_id", flat=True)
         accessible.update(student_contacts)
 
-    parent_ids = {u["id"] for u in all_users if u["role"] == "parent" and u["is_active"]}
+    parent_ids = {
+        u["id"] for u in all_users if u["role"] == "parent" and u["is_active"]
+    }
     if parent_ids:
         parent_children = StudentProfile.objects.filter(
             parent_id__in=parent_ids,
@@ -465,7 +521,9 @@ def _batch_check_tutor(tutor: "User", all_users: QuerySet) -> set:
 
     accessible = set()
 
-    student_ids = {u["id"] for u in all_users if u["role"] == "student" and u["is_active"]}
+    student_ids = {
+        u["id"] for u in all_users if u["role"] == "student" and u["is_active"]
+    }
     if student_ids:
         student_contacts = StudentProfile.objects.filter(
             user_id__in=student_ids,
@@ -474,7 +532,9 @@ def _batch_check_tutor(tutor: "User", all_users: QuerySet) -> set:
         ).values_list("user_id", flat=True)
         accessible.update(student_contacts)
 
-    teacher_ids = {u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]}
+    teacher_ids = {
+        u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]
+    }
     if teacher_ids:
         tutor_students = StudentProfile.objects.filter(
             tutor=tutor,
@@ -487,7 +547,9 @@ def _batch_check_tutor(tutor: "User", all_users: QuerySet) -> set:
         ).values_list("teacher_id", flat=True)
         accessible.update(teacher_contacts)
 
-    parent_ids = {u["id"] for u in all_users if u["role"] == "parent" and u["is_active"]}
+    parent_ids = {
+        u["id"] for u in all_users if u["role"] == "parent" and u["is_active"]
+    }
     if parent_ids:
         parent_contacts = StudentProfile.objects.filter(
             parent_id__in=parent_ids,
@@ -507,7 +569,9 @@ def _batch_check_parent(parent: "User", all_users: QuerySet) -> set:
 
     accessible = set()
 
-    teacher_ids = {u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]}
+    teacher_ids = {
+        u["id"] for u in all_users if u["role"] == "teacher" and u["is_active"]
+    }
     if teacher_ids:
         parent_children = StudentProfile.objects.filter(
             parent=parent,

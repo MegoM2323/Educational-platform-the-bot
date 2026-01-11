@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("notifications", "0017_add_notification_scope"),
+        ("notifications", "0018_add_notification_scope"),
     ]
 
     operations = [

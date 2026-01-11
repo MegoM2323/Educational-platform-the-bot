@@ -43,7 +43,7 @@ class ProgressSyncService:
         try:
             with transaction.atomic():
                 # Получить прогресс урока
-                lesson_progress = LessonProgress.objects.select_for_update().get(
+                lesson_progress = LessonProgress.objects.select_for_update(skip_locked=True).get(
                     student=student,
                     graph_lesson=graph_lesson
                 )
@@ -212,7 +212,7 @@ class ProgressSyncService:
         try:
             with transaction.atomic():
                 # Получить прогресс урока
-                lesson_progress = LessonProgress.objects.select_for_update().get(
+                lesson_progress = LessonProgress.objects.select_for_update(skip_locked=True).get(
                     student=student,
                     graph_lesson=graph_lesson
                 )

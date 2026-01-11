@@ -251,9 +251,9 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Опыт работы не может быть отрицательным"
                 )
-            if value > 80:
+            if value > 100:
                 raise serializers.ValidationError(
-                    "Опыт работы не может быть больше 80 лет"
+                    "Опыт работы не может быть больше 100 лет"
                 )
         return value or 0
 
@@ -378,9 +378,9 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Опыт работы не может быть отрицательным"
                 )
-            if value > 80:
+            if value > 100:
                 raise serializers.ValidationError(
-                    "Опыт работы не может быть больше 80 лет"
+                    "Опыт работы не может быть больше 100 лет"
                 )
         return value or 0
 

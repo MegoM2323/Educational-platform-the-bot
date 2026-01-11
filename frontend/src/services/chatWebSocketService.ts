@@ -101,7 +101,7 @@ export class ChatWebSocketService {
   private pollingInterval: NodeJS.Timeout | null = null;
   private offlineModeTimeout: NodeJS.Timeout | null = null;
   private pollingMessageIds = new Set<number>();
-  private offlineModeThreshold = 10 * 1000; // 10 seconds for testing, normally 5 minutes
+  private offlineModeThreshold = this.getOfflineModeThreshold();
   private lastSuccessfulWsConnection = 0;
   private configuredPollingInterval = 3000;
   private pollingAttempts = 0;
@@ -121,6 +121,13 @@ export class ChatWebSocketService {
       logger.error(`[ChatWebSocket] ${msg}`, error || "");
     },
   };
+
+  private getOfflineModeThreshold(): number {
+    if (typeof process !== "undefined" && process.env.NODE_ENV === "development") {
+      return 10 * 1000; // 10 seconds for testing in development
+    }
+    return 5 * 60 * 1000; // 5 minutes for production
+  }
 
   constructor() {
     // Подписываемся на системные события WebSocket
@@ -269,7 +276,7 @@ export class ChatWebSocketService {
   }
 
   /**
-   * Запуск обратного отсчета для включения offline mode (5 минут)
+   * Запуск обратного отсчета для включения offline mode (5 минут в production, 10 сек в dev)
    */
   private startOfflineModeCountdown(): void {
     this.stopOfflineModeTimeoutIfNeeded();
@@ -278,11 +285,17 @@ export class ChatWebSocketService {
       this.offlineModeStartTime = Date.now();
     }
 
+    const thresholdSec = this.offlineModeThreshold / 1000;
     this.offlineModeTimeout = setTimeout(() => {
       const elapsed = Date.now() - (this.offlineModeStartTime || 0);
       if (elapsed >= this.offlineModeThreshold && !this.isOfflineMode) {
-        logger.warn(
-          "[ChatWebSocket] Offline for 5+ minutes, switching to polling mode",
+        this.chatLogger.warn(
+          `Offline for ${thresholdSec}+ seconds, switching to polling mode`,
+          {
+            thresholdMs: this.offlineModeThreshold,
+            elapsedMs: elapsed,
+            environment: typeof process !== "undefined" ? process.env.NODE_ENV : "unknown",
+          },
         );
         this.initiateGracefulDegradation();
       }
@@ -623,10 +636,11 @@ export class ChatWebSocketService {
   }
 
   /**
-   * Получение токена авторизации из нескольких источников
+   * Получение токена авторизации - ТОЛЬКО из tokenStorage (memory-based)
+   * Никогда не используется localStorage fallback (security vulnerability XSS exposure)
+   * Никогда не передается в URL query string
    */
   private getAuthToken(): string | null {
-    // Попытка получить токен из tokenStorage
     const { accessToken } = tokenStorage.getTokens();
     if (accessToken) {
       const tokenFormat = this.detectTokenFormat(accessToken);
@@ -641,27 +655,12 @@ export class ChatWebSocketService {
       return accessToken;
     }
 
-    // Fallback: прямой доступ к localStorage
-    const localStorageToken = localStorage.getItem("auth_token");
-    if (localStorageToken) {
-      const tokenFormat = this.detectTokenFormat(localStorageToken);
-      const tokenPreview = this.getTokenPreview(localStorageToken);
-      logger.debug("[WEBSOCKET: token_retrieval]", {
-        source: "localStorage",
-        format: tokenFormat,
-        length: localStorageToken.length,
-        preview: tokenPreview,
-        found: true,
-      });
-      return localStorageToken;
-    }
-
-    logger.error("[WEBSOCKET: token_retrieval]", {
+    logger.warn("[WEBSOCKET: token_retrieval]", {
       source: "none",
       format: "unknown",
       length: 0,
       found: false,
-      message: "No authentication token found in any storage",
+      message: "No authentication token found - session may have expired",
     });
     return null;
   }

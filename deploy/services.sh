@@ -51,7 +51,7 @@ fi
 
 log_info "Ensuring Python dependencies are installed..."
 
-if ! ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH\"/bin/activate && pip install -q -r \"$PROD_HOME\"/backend/requirements.txt'" 2>/dev/null; then
+if ! ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH\"/bin/activate && pip install -q -r \"$PROD_HOME\"/backend/requirements-prod.txt'" 2>/dev/null; then
     log_warning "Python dependencies installation had issues (may be OK if already installed)"
 fi
 

@@ -13,6 +13,7 @@ EnvironmentFile=-/home/mg/THE_BOT_platform/backend/.env
 
 # Ensure PATH includes venv bin directory and full system paths
 Environment="PATH=/home/mg/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONUNBUFFERED=1"
 
 ExecStart=/home/mg/.venv/bin/celery \
     -A core \
@@ -25,8 +26,6 @@ Restart=always
 RestartSec=10
 StartLimitInterval=60s
 StartLimitBurst=5
-
-Environment="PYTHONUNBUFFERED=1"
 
 StandardOutput=journal
 StandardError=journal

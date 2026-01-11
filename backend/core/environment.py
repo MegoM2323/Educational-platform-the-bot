@@ -167,9 +167,6 @@ class EnvConfig:
                 self.PRODUCTION_DOMAIN,
                 self.PRODUCTION_DOMAIN_WWW,
                 self.PRODUCTION_IP,
-                "localhost",
-                self.DEV_LOOPBACK,
-                "testserver",
             ]
         elif self.is_test():
             return [

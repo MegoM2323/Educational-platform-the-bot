@@ -30,7 +30,7 @@ fi
 # Install Python dependencies first
 log_info "Installing Python dependencies..."
 
-ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH/bin/activate\" && pip install -q -r \"$PROD_HOME/backend/requirements.txt\"'" || exit 1
+ssh "$PROD_SERVER" "bash -c 'source \"$VENV_PATH/bin/activate\" && pip install -q -r \"$PROD_HOME/backend/requirements-prod.txt\"'" || exit 1
 
 log_success "Dependencies installed"
 

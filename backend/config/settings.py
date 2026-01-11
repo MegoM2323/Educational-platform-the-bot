@@ -102,14 +102,18 @@ ALLOWED_HOSTS = env_config.get_allowed_hosts()
 
 # Telegram Bot settings
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")  # Backward compatibility / default chat
+TELEGRAM_CHAT_ID = os.getenv(
+    "TELEGRAM_CHAT_ID"
+)  # Backward compatibility / default chat
 TELEGRAM_PUBLIC_CHAT_ID = os.getenv("TELEGRAM_PUBLIC_CHAT_ID", TELEGRAM_CHAT_ID)
 TELEGRAM_LOG_CHAT_ID = os.getenv("TELEGRAM_LOG_CHAT_ID", TELEGRAM_CHAT_ID)
 TELEGRAM_DISABLED = os.getenv("ENVIRONMENT", "production").lower() == "test"
 
 # Telegram Link settings (for account linking security)
 TELEGRAM_BOT_SECRET = os.getenv("TELEGRAM_BOT_SECRET", "")
-TELEGRAM_LINK_TOKEN_TTL_MINUTES = int(os.getenv("TELEGRAM_LINK_TOKEN_TTL_MINUTES", "10"))
+TELEGRAM_LINK_TOKEN_TTL_MINUTES = int(
+    os.getenv("TELEGRAM_LINK_TOKEN_TTL_MINUTES", "10")
+)
 
 # OpenRouter API settings (for study plan generation)
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
@@ -118,7 +122,9 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-development-key-change-in-production")
+SECRET_KEY = os.getenv(
+    "SECRET_KEY", "django-insecure-development-key-change-in-production"
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # Force DEBUG=True in test mode for proper error display
@@ -138,7 +144,9 @@ if not DEBUG:
     if not ALLOWED_HOSTS:
         raise ImproperlyConfigured("ALLOWED_HOSTS must be set in production")
     if SECRET_KEY.startswith("django-insecure-"):
-        raise ImproperlyConfigured("SECRET_KEY must not use the default insecure key in production")
+        raise ImproperlyConfigured(
+            "SECRET_KEY must not use the default insecure key in production"
+        )
 
 # Development warning for missing OpenRouter API key
 if DEBUG and not OPENROUTER_API_KEY and environment != "test":
@@ -201,7 +209,9 @@ def _validate_installed_apps_order():
         app_pos = positions[app]
         for dep in dependencies:
             if dep not in positions:
-                raise ImproperlyConfigured(f"App '{app}' depends on '{dep}', but '{dep}' not in INSTALLED_APPS")
+                raise ImproperlyConfigured(
+                    f"App '{app}' depends on '{dep}', but '{dep}' not in INSTALLED_APPS"
+                )
             dep_pos = positions[dep]
             if dep_pos > app_pos:
                 raise ImproperlyConfigured(
@@ -382,7 +392,9 @@ def _get_database_config() -> dict:
     if database_url:
         parsed = urlparse(database_url)
         if parsed.scheme not in ("postgres", "postgresql"):
-            raise ImproperlyConfigured("DATABASE_URL должен быть Postgres URI (postgres:// или postgresql://)")
+            raise ImproperlyConfigured(
+                "DATABASE_URL должен быть Postgres URI (postgres:// или postgresql://)"
+            )
 
         # Парсим URL и создаем конфигурацию
         db_config = {
@@ -459,7 +471,11 @@ import sys
 
 # Получаем текущее окружение и конфигурацию БД
 # Auto-detect test mode to allow pytest conftest.py to run first
-is_testing = "pytest" in sys.modules or "test" in sys.argv or any("pytest" in arg for arg in sys.argv)
+is_testing = (
+    "pytest" in sys.modules
+    or "test" in sys.argv
+    or any("pytest" in arg for arg in sys.argv)
+)
 if is_testing and "ENVIRONMENT" not in os.environ:
     os.environ["ENVIRONMENT"] = "test"
 
@@ -544,13 +560,19 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"
 # For testing: 2 hours (7200 seconds)
 # For production: 24 hours (86400 seconds)
 # Can be overridden via SESSION_TIMEOUT env variable
-TESTING_SESSION_TIMEOUT = int(os.getenv("TESTING_SESSION_TIMEOUT", "7200"))  # 2 hours for testing
-PRODUCTION_SESSION_TIMEOUT = int(os.getenv("PRODUCTION_SESSION_TIMEOUT", "86400"))  # 24 hours
+TESTING_SESSION_TIMEOUT = int(
+    os.getenv("TESTING_SESSION_TIMEOUT", "7200")
+)  # 2 hours for testing
+PRODUCTION_SESSION_TIMEOUT = int(
+    os.getenv("PRODUCTION_SESSION_TIMEOUT", "86400")
+)  # 24 hours
 SESSION_COOKIE_AGE = TESTING_SESSION_TIMEOUT if DEBUG else PRODUCTION_SESSION_TIMEOUT
 
 # SESSION_COOKIE_SECURE управляется через условие DEBUG выше
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"  # Allow cookies on redirect from YooKassa (not 'Strict')
+SESSION_COOKIE_SAMESITE = (
+    "Lax"  # Allow cookies on redirect from YooKassa (not 'Strict')
+)
 SESSION_COOKIE_DOMAIN = env_config.get_session_cookie_domain()
 
 # CRITICAL: Save session on every request to refresh timeout
@@ -598,7 +620,9 @@ else:
     MEDIA_ROOT = BASE_DIR / "media"
 
 # File Upload Configuration
-MAX_FILE_SIZE = 104857600  # 100 MB (100 * 1024 * 1024) - unified across nginx and Django
+MAX_FILE_SIZE = (
+    104857600  # 100 MB (100 * 1024 * 1024) - unified across nginx and Django
+)
 FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_FILE_SIZE
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_FILE_SIZE
 
@@ -737,7 +761,9 @@ REST_FRAMEWORK = {
 # Можно переопределить в .env: USE_REDIS_CACHE=True/False
 # КРИТИЧНО: Отключаем Redis для тестов чтобы избежать ConnectionError
 USE_REDIS_CACHE = (
-    False if current_environment == "test" else os.getenv("USE_REDIS_CACHE", str(not DEBUG)).lower() == "true"
+    False
+    if current_environment == "test"
+    else os.getenv("USE_REDIS_CACHE", str(not DEBUG)).lower() == "true"
 )
 
 if USE_REDIS_CACHE:
@@ -911,7 +937,9 @@ SYSTEM_MONITORING = {
 # ВАЖНО: В production Redis КРИТИЧНО необходим для WebSocket на нескольких процессах
 # КРИТИЧНО: Отключаем Redis для тестов чтобы избежать ConnectionError
 USE_REDIS_CHANNELS = (
-    False if current_environment == "test" else os.getenv("USE_REDIS_CHANNELS", str(not DEBUG)).lower() == "true"
+    False
+    if current_environment == "test"
+    else os.getenv("USE_REDIS_CHANNELS", str(not DEBUG)).lower() == "true"
 )
 
 if USE_REDIS_CHANNELS:
@@ -954,29 +982,51 @@ def _parse_int_env(key, default, min_val=None, max_val=None):
 
 
 WEBSOCKET_CONFIG = {
-    "HEARTBEAT_INTERVAL": _parse_int_env("WEBSOCKET_HEARTBEAT_INTERVAL", 30, min_val=5, max_val=300),
-    "HEARTBEAT_TIMEOUT": _parse_int_env("WEBSOCKET_HEARTBEAT_TIMEOUT", 15, min_val=3, max_val=120),
-    "AUTH_TIMEOUT": _parse_int_env("WEBSOCKET_AUTH_TIMEOUT", 15, min_val=5, max_val=120),
+    "HEARTBEAT_INTERVAL": _parse_int_env(
+        "WEBSOCKET_HEARTBEAT_INTERVAL", 30, min_val=5, max_val=300
+    ),
+    "HEARTBEAT_TIMEOUT": _parse_int_env(
+        "WEBSOCKET_HEARTBEAT_TIMEOUT", 15, min_val=3, max_val=120
+    ),
+    "AUTH_TIMEOUT": _parse_int_env(
+        "WEBSOCKET_AUTH_TIMEOUT", 15, min_val=5, max_val=120
+    ),
     # DoS protection: limit per-message size to prevent memory exhaustion
     # Checked BEFORE json.loads() to avoid CPU-intensive parsing of oversized payloads
-    "MESSAGE_SIZE_LIMIT": _parse_int_env("WEBSOCKET_MESSAGE_SIZE_LIMIT", 65536, min_val=100, max_val=1000000),
-    "MAX_CONNECTIONS_PER_USER": _parse_int_env("WEBSOCKET_MAX_CONNECTIONS_PER_USER", 5, min_val=1, max_val=100),
-    "RECONNECT_BACKOFF_MULTIPLIER": float(os.getenv("WEBSOCKET_RECONNECT_BACKOFF_MULTIPLIER", "2.0")),
-    "RECONNECT_MAX_DELAY": _parse_int_env("WEBSOCKET_RECONNECT_MAX_DELAY", 32000, min_val=1000, max_val=300000),
+    "MESSAGE_SIZE_LIMIT": _parse_int_env(
+        "WEBSOCKET_MESSAGE_SIZE_LIMIT", 65536, min_val=100, max_val=1000000
+    ),
+    "MAX_CONNECTIONS_PER_USER": _parse_int_env(
+        "WEBSOCKET_MAX_CONNECTIONS_PER_USER", 5, min_val=1, max_val=100
+    ),
+    "RECONNECT_BACKOFF_MULTIPLIER": float(
+        os.getenv("WEBSOCKET_RECONNECT_BACKOFF_MULTIPLIER", "2.0")
+    ),
+    "RECONNECT_MAX_DELAY": _parse_int_env(
+        "WEBSOCKET_RECONNECT_MAX_DELAY", 32000, min_val=1000, max_val=300000
+    ),
 }
 
 # WebSocket settings - environment-aware
 WEBSOCKET_URL = env_config.get_websocket_url()
-WEBSOCKET_AUTHENTICATION_TIMEOUT = WEBSOCKET_CONFIG["AUTH_TIMEOUT"]  # Derived from config
+WEBSOCKET_AUTHENTICATION_TIMEOUT = WEBSOCKET_CONFIG[
+    "AUTH_TIMEOUT"
+]  # Derived from config
 WEBSOCKET_MESSAGE_MAX_LENGTH = 1024 * 1024  # 1MB
 
 # Payment settings
 # PAYMENT_DEVELOPMENT_MODE: режим разработки с минимальными суммами (1 руб) и частыми платежами (10 мин)
 # По умолчанию берется из DEBUG, но можно переопределить в .env
 # Это позволяет тестировать реальные суммы даже в development, если нужно
-PAYMENT_DEVELOPMENT_MODE = os.getenv("PAYMENT_DEVELOPMENT_MODE", str(DEBUG)).lower() == "true"
-DEVELOPMENT_PAYMENT_AMOUNT = Decimal(os.getenv("DEVELOPMENT_PAYMENT_AMOUNT", "1.00"))  # 1 рубль в режиме разработки
-PRODUCTION_PAYMENT_AMOUNT = Decimal(os.getenv("PRODUCTION_PAYMENT_AMOUNT", "5000.00"))  # 5000 рублей в обычном режиме
+PAYMENT_DEVELOPMENT_MODE = (
+    os.getenv("PAYMENT_DEVELOPMENT_MODE", str(DEBUG)).lower() == "true"
+)
+DEVELOPMENT_PAYMENT_AMOUNT = Decimal(
+    os.getenv("DEVELOPMENT_PAYMENT_AMOUNT", "1.00")
+)  # 1 рубль в режиме разработки
+PRODUCTION_PAYMENT_AMOUNT = Decimal(
+    os.getenv("PRODUCTION_PAYMENT_AMOUNT", "5000.00")
+)  # 5000 рублей в обычном режиме
 DEVELOPMENT_RECURRING_INTERVAL_MINUTES = int(
     os.getenv("DEVELOPMENT_RECURRING_INTERVAL_MINUTES", "10")
 )  # 10 минут в режиме разработки
@@ -985,16 +1035,26 @@ PRODUCTION_RECURRING_INTERVAL_WEEKS = int(
 )  # 1 неделя в обычном режиме
 
 # Celery settings
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"))
-CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"))
+CELERY_BROKER_URL = os.getenv(
+    "CELERY_BROKER_URL", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+)
+CELERY_RESULT_BACKEND = os.getenv(
+    "CELERY_RESULT_BACKEND", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+)
 CELERY_ACCEPT_CONTENT = ["application/json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_ENABLE_UTC = True
 CELERY_TASK_TRACK_STARTED = True
-CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 минут максимум на задачу
+CELERY_TASK_TIME_LIMIT = 30 * 60
+CELERY_TASK_SOFT_TIME_LIMIT = 600
+CELERY_TASK_ACK_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_CONNECTION_RETRY = True
+CELERY_BROKER_CONNECTION_MAX_RETRIES = 10
+CELERY_WORKER_SHUTDOWN_TIMEOUT = 5
 
 # Test environment Celery configuration
 if current_environment == "test":
@@ -1075,7 +1135,9 @@ if not DEBUG:
         )
 
     # 4. Проверка FRONTEND_URL - не должен быть localhost
-    if FRONTEND_URL and ("localhost" in FRONTEND_URL.lower() or "127.0.0.1" in FRONTEND_URL):
+    if FRONTEND_URL and (
+        "localhost" in FRONTEND_URL.lower() or "127.0.0.1" in FRONTEND_URL
+    ):
         raise ImproperlyConfigured(
             f"Production mode with localhost FRONTEND_URL is not allowed.\n"
             f"Current value: {FRONTEND_URL}\n"
@@ -1126,15 +1188,21 @@ if not DEBUG:
     else:
         print(f"✅ Production mode active (DEBUG=False)")
         print(f"   - Environment: {current_env}")
-        print(f"   - Database: {'PostgreSQL' if database_url and 'postgres' in database_url else 'Unknown'}")
+        print(
+            f"   - Database: {'PostgreSQL' if database_url and 'postgres' in database_url else 'Unknown'}"
+        )
         print(f"   - Redis Cache: {'✅ Enabled' if USE_REDIS_CACHE else '❌ Disabled'}")
-        print(f"   - Redis Channels: {'✅ Enabled' if USE_REDIS_CHANNELS else '❌ Disabled'}")
+        print(
+            f"   - Redis Channels: {'✅ Enabled' if USE_REDIS_CHANNELS else '❌ Disabled'}"
+        )
         print(
             f"   - Payment Mode: {'💰 Production (5000₽/week)' if not PAYMENT_DEVELOPMENT_MODE else '🧪 Development (1₽/10min)'}"
         )
         print(f"   - Frontend URL: {FRONTEND_URL}")
         print(f"   - CORS Origins: {len(CORS_ALLOWED_ORIGINS)} configured")
-        print(f"   - OpenRouter API: {'✅ Configured' if OPENROUTER_API_KEY else '❌ Missing'}")
+        print(
+            f"   - OpenRouter API: {'✅ Configured' if OPENROUTER_API_KEY else '❌ Missing'}"
+        )
 
 
 # ==================== LOGGING CONFIGURATION ====================
@@ -1307,8 +1375,12 @@ def validate_websocket_config():
         ), f"HEARTBEAT_TIMEOUT ({config['HEARTBEAT_TIMEOUT']}s) must be < HEARTBEAT_INTERVAL ({config['HEARTBEAT_INTERVAL']}s)"
         assert config["AUTH_TIMEOUT"] > 0, "AUTH_TIMEOUT must be > 0"
         assert config["MESSAGE_SIZE_LIMIT"] > 0, "MESSAGE_SIZE_LIMIT must be > 0"
-        assert config["MAX_CONNECTIONS_PER_USER"] > 0, "MAX_CONNECTIONS_PER_USER must be > 0"
-        assert config["RECONNECT_BACKOFF_MULTIPLIER"] > 0, "RECONNECT_BACKOFF_MULTIPLIER must be > 0"
+        assert (
+            config["MAX_CONNECTIONS_PER_USER"] > 0
+        ), "MAX_CONNECTIONS_PER_USER must be > 0"
+        assert (
+            config["RECONNECT_BACKOFF_MULTIPLIER"] > 0
+        ), "RECONNECT_BACKOFF_MULTIPLIER must be > 0"
         assert config["RECONNECT_MAX_DELAY"] > 0, "RECONNECT_MAX_DELAY must be > 0"
 
         if DEBUG:
@@ -1342,4 +1414,6 @@ except ImproperlyConfigured:
 # =============================================================================
 PACHCA_CHAT_API_TOKEN = os.getenv("PACHCA_CHAT_API_TOKEN", "")
 PACHCA_CHAT_CHANNEL_ID = os.getenv("PACHCA_CHAT_CHANNEL_ID", "")
-PACHCA_CHAT_BASE_URL = os.getenv("PACHCA_CHAT_BASE_URL", "https://api.pachca.com/api/shared/v1")
+PACHCA_CHAT_BASE_URL = os.getenv(
+    "PACHCA_CHAT_BASE_URL", "https://api.pachca.com/api/shared/v1"
+)

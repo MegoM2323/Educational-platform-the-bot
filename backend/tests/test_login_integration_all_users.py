@@ -133,11 +133,16 @@ class TestLoginIntegration:
         response = self.client.post(self.login_url, credentials, format='json')
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        response_data = response.json()
+
+        # API wraps response in 'data' and 'success' fields
+        assert response_data.get('success') is True
+        assert 'data' in response_data
+        data = response_data['data']
 
         # Check token exists
-        assert 'token' in data or 'access' in data
-        token = data.get('token') or data.get('access')
+        assert 'token' in data
+        token = data.get('token')
         assert token is not None
         assert len(token) > 0
 
@@ -160,11 +165,16 @@ class TestLoginIntegration:
         response = self.client.post(self.login_url, credentials, format='json')
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        response_data = response.json()
+
+        # API wraps response in 'data' and 'success' fields
+        assert response_data.get('success') is True
+        assert 'data' in response_data
+        data = response_data['data']
 
         # Check token exists
-        assert 'token' in data or 'access' in data
-        token = data.get('token') or data.get('access')
+        assert 'token' in data
+        token = data.get('token')
         assert token is not None
         assert len(token) > 0
 
@@ -187,11 +197,16 @@ class TestLoginIntegration:
         response = self.client.post(self.login_url, credentials, format='json')
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        response_data = response.json()
+
+        # API wraps response in 'data' and 'success' fields
+        assert response_data.get('success') is True
+        assert 'data' in response_data
+        data = response_data['data']
 
         # Check token exists
-        assert 'token' in data or 'access' in data
-        token = data.get('token') or data.get('access')
+        assert 'token' in data
+        token = data.get('token')
         assert token is not None
         assert len(token) > 0
 
@@ -214,11 +229,16 @@ class TestLoginIntegration:
         response = self.client.post(self.login_url, credentials, format='json')
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        response_data = response.json()
+
+        # API wraps response in 'data' and 'success' fields
+        assert response_data.get('success') is True
+        assert 'data' in response_data
+        data = response_data['data']
 
         # Check token exists
-        assert 'token' in data or 'access' in data
-        token = data.get('token') or data.get('access')
+        assert 'token' in data
+        token = data.get('token')
         assert token is not None
         assert len(token) > 0
 
@@ -274,8 +294,11 @@ class TestLoginTokenValidation:
         response = self.client.post(self.login_url, credentials, format='json')
         assert response.status_code == status.HTTP_200_OK
 
-        data = response.json()
-        token = data.get('token') or data.get('access')
+        response_data = response.json()
+        # API wraps response in 'data' and 'success' fields
+        assert response_data.get('success') is True
+        data = response_data['data']
+        token = data.get('token')
         assert token is not None
 
         # Use token to authenticate a request

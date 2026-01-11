@@ -100,6 +100,11 @@ DEPLOYMENT PHASES:
     4. Services              - Systemd unit installation, service restart
     4.5. Cache Warmup        - Redis verification, cache initialization
     5. Health Checks         - Service status, API health, disk space
+    5.5. API Smoke Tests     - POST /login, GET /health endpoint tests
+    5.6. Database Verify     - SELECT 1, migrations table, pending checks
+    5.7. Log Verification    - ERROR/Traceback detection in systemd logs
+    5.8. SSL Certificate     - Expiry, domain validation, HTTPS test
+    5.9. Version Recording   - Git commit, timestamp, deployment summary
 
 ENVIRONMENT:
     Configuration: $DEPLOY_DIR/.env
@@ -284,6 +289,62 @@ run_deployment() {
             call_phase "rollback" || true
             return 1
         fi
+    fi
+    echo ""
+
+    # PHASE 5.5: API Smoke Tests
+    log_section "========== PHASE 5.5: API SMOKE TESTS =========="
+    if ! call_phase "smoke-tests"; then
+        EXIT_CODE=1
+        if [ "$ROLLBACK_ON_ERROR" = true ]; then
+            log_error "API smoke tests failed. Running rollback."
+            call_phase "rollback" || true
+            return 1
+        fi
+    fi
+    echo ""
+
+    # PHASE 5.6: Database Verification
+    log_section "========== PHASE 5.6: DATABASE VERIFICATION =========="
+    if ! call_phase "db-verify"; then
+        EXIT_CODE=1
+        if [ "$ROLLBACK_ON_ERROR" = true ]; then
+            log_error "Database verification failed. Running rollback."
+            call_phase "rollback" || true
+            return 1
+        fi
+    fi
+    echo ""
+
+    # PHASE 5.7: Log Verification
+    log_section "========== PHASE 5.7: LOG VERIFICATION =========="
+    if ! call_phase "log-verify"; then
+        EXIT_CODE=1
+        if [ "$ROLLBACK_ON_ERROR" = true ]; then
+            log_error "Log verification failed - critical errors found. Running rollback."
+            call_phase "rollback" || true
+            return 1
+        fi
+    fi
+    echo ""
+
+    # PHASE 5.8: SSL Certificate Check
+    log_section "========== PHASE 5.8: SSL CERTIFICATE CHECK =========="
+    if ! call_phase "ssl-verify"; then
+        EXIT_CODE=1
+        if [ "$ROLLBACK_ON_ERROR" = true ]; then
+            log_error "SSL certificate check failed. Running rollback."
+            call_phase "rollback" || true
+            return 1
+        fi
+    fi
+    echo ""
+
+    # PHASE 5.9: Version Recording
+    log_section "========== PHASE 5.9: VERSION RECORDING =========="
+    if ! call_phase "version-record"; then
+        EXIT_CODE=1
+        log_warning "Version recording failed (non-critical phase, continuing)"
     fi
     echo ""
 

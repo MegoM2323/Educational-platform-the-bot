@@ -21,8 +21,7 @@ ExecStartPre=-/bin/sleep 1
 ExecStart=/home/mg/.venv/bin/celery \
     -A core \
     beat \
-    --loglevel=info \
-    --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    --loglevel=info
 
 # Kill process group on stop
 ExecStop=-/usr/bin/pkill -9 -f "celery.*beat"

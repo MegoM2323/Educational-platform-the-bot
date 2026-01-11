@@ -20,10 +20,7 @@ import {
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChatRooms } from "@/hooks/useChatRooms";
-import {
-  useChatMessages,
-  useSendChatMessage,
-} from "@/hooks/useChatMessages";
+import { useChatMessages, useSendChatMessage } from "@/hooks/useChatMessages";
 import { Chat, ChatMessage, chatAPI } from "@/integrations/api/chatAPI";
 import {
   chatWebSocketService,
@@ -39,7 +36,12 @@ import { useToast } from "@/hooks/use-toast";
 import { EditMessageDialog } from "@/components/chat/EditMessageDialog";
 import { useChatMessageUpdate } from "@/hooks/useChatMessageUpdate";
 import { useChatMessageDelete } from "@/hooks/useChatMessageDelete";
-import { ChatList, ChatRoom, ContactsList, ErrorBoundary } from "@/components/chat";
+import {
+  ChatList,
+  ChatRoom,
+  ContactsList,
+  ErrorBoundary,
+} from "@/components/chat";
 
 const getSidebarComponent = (role: string) => {
   switch (role) {
@@ -235,13 +237,11 @@ function Chat() {
     [selectedChat, queryClient],
   );
 
-  const handleTyping = useCallback((user: TypingUser, roomId?: number) => {
+  const handleTyping = useCallback((user: TypingUser) => {
     setTypingUsers((prev) => {
       const filtered = prev.filter((u) => u.id !== user.id);
       return [...filtered, user];
     });
-
-    const timeoutKey = roomId?.toString() || "general";
 
     const existingTimeout = typingTimeoutsRef.current.get(user.id);
     if (existingTimeout) {
@@ -276,6 +276,7 @@ function Chat() {
 
     const chatId = selectedChat.id;
     let isEffectActive = true;
+    let unsubscribeConnectionChange: (() => void) | null = null;
 
     logger.debug(
       "[Chat] Chat selected, setting up WebSocket for chat:",
@@ -358,19 +359,32 @@ function Chat() {
       }
     };
 
-    chatWebSocketService.onConnectionChange(connectionCallback);
+    unsubscribeConnectionChange =
+      chatWebSocketService.onConnectionChange(connectionCallback);
 
     return () => {
       isEffectActive = false;
 
       logger.debug("[Chat] Cleaning up WebSocket for chat:", chatId);
+
+      if (unsubscribeConnectionChange) {
+        unsubscribeConnectionChange();
+        unsubscribeConnectionChange = null;
+      }
+
       if (previousChatIdRef.current) {
         chatWebSocketService.disconnectFromRoom(previousChatIdRef.current);
       }
+
       setTypingUsers([]);
 
       typingTimeoutsRef.current.forEach((timeoutId) => clearTimeout(timeoutId));
       typingTimeoutsRef.current.clear();
+
+      if (switchTimeoutRef.current) {
+        clearTimeout(switchTimeoutRef.current);
+        switchTimeoutRef.current = null;
+      }
     };
   }, [
     selectedChat,
@@ -384,7 +398,11 @@ function Chat() {
   const handleSelectChat = async (chat: Chat) => {
     if (switchTimeoutRef.current) {
       clearTimeout(switchTimeoutRef.current);
+      switchTimeoutRef.current = null;
     }
+
+    typingTimeoutsRef.current.forEach((timeoutId) => clearTimeout(timeoutId));
+    typingTimeoutsRef.current.clear();
 
     switchTimeoutRef.current = setTimeout(async () => {
       setIsSwitchingChat(true);
@@ -423,6 +441,10 @@ function Chat() {
         } catch (error) {
           logger.error("Failed to mark chat as read:", error);
         }
+      }
+
+      if (switchTimeoutRef.current) {
+        switchTimeoutRef.current = null;
       }
 
       setTimeout(() => {
@@ -471,9 +493,7 @@ function Chat() {
         .invalidateQueries({ queryKey: ["chat", "chats"] })
         .then(() => {
           if (!isMountedRef.current) {
-            logger.debug(
-              "[Chat] Component unmounted, skipping chat selection",
-            );
+            logger.debug("[Chat] Component unmounted, skipping chat selection");
             return;
           }
 

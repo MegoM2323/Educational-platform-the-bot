@@ -471,8 +471,14 @@ export class WebSocketService {
   /**
    * Подписка на изменения состояния соединения
    */
-  onConnectionChange(callback: (connected: boolean) => void): void {
+  onConnectionChange(callback: (connected: boolean) => void): () => void {
     this.connectionCallbacks.push(callback);
+    return () => {
+      const index = this.connectionCallbacks.indexOf(callback);
+      if (index > -1) {
+        this.connectionCallbacks.splice(index, 1);
+      }
+    };
   }
 
   /**

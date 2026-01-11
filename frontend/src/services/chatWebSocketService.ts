@@ -1605,8 +1605,8 @@ export class ChatWebSocketService {
   /**
    * Подписка на изменения состояния соединения
    */
-  onConnectionChange(callback: (connected: boolean) => void): void {
-    websocketService.onConnectionChange(callback);
+  onConnectionChange(callback: (connected: boolean) => void): () => void {
+    return websocketService.onConnectionChange(callback);
   }
 
   /**

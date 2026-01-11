@@ -1,0 +1,22 @@
+[Unit]
+Description=THE_BOT Celery Beat Scheduler
+After=network.target
+
+[Service]
+Type=simple
+User=mg
+WorkingDirectory=/home/mg/THE_BOT_platform/backend
+Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+ExecStart=/home/mg/THE_BOT_platform/.venv/bin/celery \
+    -A core \
+    beat \
+    --loglevel=info \
+    --logfile=/var/log/celery/beat.log
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=thebot-celery-beat
+
+[Install]
+WantedBy=multi-user.target

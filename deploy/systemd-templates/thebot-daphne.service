@@ -1,0 +1,31 @@
+[Unit]
+Description=THE_BOT Daphne ASGI Server
+After=network.target
+
+[Service]
+Type=simple
+User=mg
+WorkingDirectory=/home/mg/THE_BOT_platform/backend
+Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+
+ExecStart=/home/mg/THE_BOT_platform/.venv/bin/daphne \
+    -b 127.0.0.1 \
+    -p 8000 \
+    config.asgi:application
+
+Restart=always
+RestartSec=10
+StartLimitInterval=60s
+StartLimitBurst=3
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=thebot-daphne
+
+# Ensure systemd kills the process properly
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

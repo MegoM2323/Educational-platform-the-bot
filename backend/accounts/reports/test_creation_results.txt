@@ -1,0 +1,7 @@
+TOTAL: 200 passed, 0 failed, 0 skipped
+
+FAILED TESTS:
+(none)
+
+SKIPPED TESTS:
+(none)

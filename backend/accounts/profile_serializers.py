@@ -185,6 +185,13 @@ class StudentProfileDetailSerializer(serializers.ModelSerializer):
             return normalized
         return value
 
+    def update(self, instance, validated_data):
+        """Обновить профиль студента, сохраняя изменения в БД"""
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
+
 
 class TeacherProfileDetailSerializer(serializers.ModelSerializer):
     """
@@ -285,6 +292,13 @@ class TeacherProfileDetailSerializer(serializers.ModelSerializer):
             normalized = value.lstrip("@").lower()
             return normalized
         return value
+
+    def update(self, instance, validated_data):
+        """Обновить профиль преподавателя, сохраняя изменения в БД"""
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
 
 
 class TutorProfileDetailSerializer(serializers.ModelSerializer):
@@ -395,6 +409,13 @@ class TutorProfileDetailSerializer(serializers.ModelSerializer):
             return normalized
         return value
 
+    def update(self, instance, validated_data):
+        """Обновить профиль тьютора, сохраняя изменения в БД"""
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
+
 
 class ParentProfileDetailSerializer(serializers.ModelSerializer):
     """
@@ -448,6 +469,13 @@ class ParentProfileDetailSerializer(serializers.ModelSerializer):
             normalized = value.lstrip("@").lower()
             return normalized
         return value
+
+    def update(self, instance, validated_data):
+        """Обновить профиль родителя, сохраняя изменения в БД"""
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):

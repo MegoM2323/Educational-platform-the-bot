@@ -1,0 +1,90 @@
+TEST RESULTS: UPDATE, PROTECTED, SYNC TESTS
+============================================
+
+TOTAL: 221 passed, 57 failed, 1 warning
+
+FAILED TESTS SUMMARY:
+=====================
+
+TEACHERS UPDATE (4 failures):
+- test_roles_update_teachers.py::TestTeacherUpdateBasic::test_teacher_can_update_telegram → AssertionError: assert '' == '@teacher_username' (profile.telegram not updated)
+- test_roles_update_teachers.py::TestTeacherUpdateBasic::test_teacher_can_update_telegram_id → AssertionError: assert '' == '123456789' (profile.telegram_id not updated)
+- test_roles_update_teachers.py::TestTeacherUpdateBasic::test_teacher_update_all_editable_fields → Multiple fields not persisted
+- test_roles_update_teachers.py::TestTeacherUpdatePermissions::test_teacher_cannot_update_email → Expected 403 Forbidden but got 200 OK (email protection failed)
+
+TUTORS UPDATE (25 failures):
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_phone → AssertionError: assert '+79991234567' == '+79998765432' (phone not updated)
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_specialization → AssertionError: profile.specialization not updated
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_experience_years → AssertionError: profile.experience_years not updated
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_bio → AssertionError: profile.bio not updated
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_telegram → AssertionError: profile.telegram not updated
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_telegram_id → AssertionError: profile.telegram_id not updated
+- test_roles_update_tutors.py::TestTutorUpdateBasic::test_tutor_can_update_multiple_fields_at_once → Multiple fields not updated simultaneously
+- test_roles_update_tutors.py::TestTutorUpdatePermissions::test_tutor_cannot_change_role → Expected 403 Forbidden but got 200 OK (role protection failed)
+- test_roles_update_tutors.py::TestTutorUpdatePermissions::test_tutor_cannot_change_is_active → Expected 403 Forbidden but got 200 OK (is_active protection failed)
+- test_roles_update_tutors.py::TestTutorUpdatePermissions::test_tutor_cannot_change_is_staff → Expected 403 Forbidden but got 200 OK (is_staff protection failed)
+- test_roles_update_tutors.py::TestTutorUpdatePermissions::test_tutor_cannot_change_is_superuser → Expected 403 Forbidden but got 200 OK (is_superuser protection failed)
+- test_roles_update_tutors.py::TestTutorUpdateErrors::test_invalid_phone_format_rejected → Expected 400 Bad Request but got 200 OK (validation failed)
+- test_roles_update_tutors.py::TestTutorUpdateErrors::test_negative_experience_years_rejected → Expected 400 Bad Request but got 200 OK (validation failed)
+- test_roles_update_tutors.py::TestTutorUpdateErrors::test_inactive_tutor_cannot_update_profile → Expected 403 Forbidden but got 200 OK (inactive user protection failed)
+- test_roles_update_tutors.py::TestTutorUpdateErrors::test_empty_bio_accepted → AssertionError: empty bio should be accepted
+- test_roles_update_tutors.py::TestTutorUpdateErrors::test_zero_experience_years_accepted → AssertionError: zero experience should be accepted
+- test_roles_update_tutors.py::TestTutorUpdateDataPersistence::test_profile_refresh_shows_persisted_profile_changes → Data not persisted to database
+- test_roles_update_tutors.py::TestTutorUpdateDataPersistence::test_multiple_sequential_updates_persist → Sequential updates not accumulating
+- test_roles_update_tutors.py::TestTutorUpdateFieldValidation::test_specialization_field_accepts_long_text → Long text not accepted
+- test_roles_update_tutors.py::TestTutorUpdateFieldValidation::test_bio_field_accepts_long_text → Long text not accepted
+- test_roles_update_tutors.py::TestTutorUpdateFieldValidation::test_telegram_field_accepts_telegram_format → Telegram format not accepted
+- test_roles_update_tutors.py::TestTutorUpdateFieldValidation::test_large_experience_years_accepted → Large number not accepted
+- test_roles_update_tutors.py::TestTutorUpdateFieldValidation::test_valid_phone_formats_accepted → Valid phone format not accepted
+- test_roles_update_tutors.py::TestTutorUpdateResponseFormat::test_invalid_request_returns_400 → Expected 400 but got 200
+- test_roles_update_tutors.py::TestTutorUpdateResponseFormat::test_protected_field_update_returns_403 → Expected 403 but got 200
+
+PROTECTED FIELDS (28 failures):
+- test_roles_protected_fields.py::TestProtectedFieldsRole::test_student_cannot_change_own_role → AssertionError: role changed from 'student' to 'teacher' (protection FAILED)
+- test_roles_protected_fields.py::TestProtectedFieldsRole::test_teacher_cannot_change_own_role → AssertionError: role changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsRole::test_tutor_cannot_change_own_role → AssertionError: role changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsRole::test_parent_cannot_change_own_role → AssertionError: role changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsEmail::test_student_cannot_change_own_email → AssertionError: email changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsEmail::test_teacher_cannot_change_own_email → AssertionError: email changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsEmail::test_tutor_cannot_change_own_email → AssertionError: email changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsEmail::test_parent_cannot_change_own_email → AssertionError: email changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsIsActive::test_student_cannot_change_own_is_active → AssertionError: is_active changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsIsActive::test_teacher_cannot_deactivate_own_account → AssertionError: is_active changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsIsActive::test_tutor_cannot_deactivate_own_account → AssertionError: is_active changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsIsActive::test_parent_cannot_deactivate_own_account → AssertionError: is_active changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsUsername::test_student_cannot_change_own_username → AssertionError: username changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsUsername::test_teacher_cannot_change_own_username → AssertionError: username changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsUsername::test_tutor_cannot_change_own_username → AssertionError: username changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsUsername::test_parent_cannot_change_own_username → AssertionError: username changed when should be protected
+- test_roles_protected_fields.py::TestProtectedFieldsByRole::test_student_all_protected_fields_immutable → Multiple protected fields changed
+- test_roles_protected_fields.py::TestProtectedFieldsByRole::test_teacher_all_protected_fields_immutable → Multiple protected fields changed
+- test_roles_protected_fields.py::TestProtectedFieldsByRole::test_tutor_all_protected_fields_immutable → Multiple protected fields changed
+- test_roles_protected_fields.py::TestProtectedFieldsByRole::test_parent_all_protected_fields_immutable → Multiple protected fields changed
+- test_roles_protected_fields.py::TestProtectedFieldsAuditLogging::test_student_modification_attempt_preserved → Modification attempt not logged
+- test_roles_protected_fields.py::TestProtectedFieldsAuditLogging::test_multiple_protected_field_changes_all_protected → Modifications not logged properly
+- test_roles_protected_fields.py::TestProtectedFieldsAtomicity::test_refresh_after_failed_modification_shows_original_values → Original values not preserved after failed attempt
+- test_roles_protected_fields.py::TestProtectedFieldsAtomicity::test_concurrent_modifications_protected → Concurrent modifications not properly protected
+- test_roles_protected_fields.py::TestProtectedFieldsEdgeCases::test_protected_fields_with_partial_updates → Protected fields changed in partial update
+- test_roles_protected_fields.py::TestProtectedFieldsEdgeCases::test_protected_fields_consistent_across_queries → Protected fields inconsistent across different queries
+- test_roles_protected_fields.py::TestProtectedFieldsEdgeCases::test_null_values_for_optional_fields_protected → Null values allowed for protected fields
+- test_roles_protected_fields.py::TestProtectedFieldsEdgeCases::test_multiple_rapid_saves_protect_fields → Rapid saves allowed protected field changes
+
+ANALYSIS:
+=========
+
+CRITICAL ISSUES:
+1. Profile field updates NOT persisting - PATCH requests don't save to database (phone, specialization, experience_years, bio, telegram, telegram_id)
+2. Protected field validation NOT working - users can change protected fields (role, email, is_active, username)
+3. Protected field response code NOT 403 - should return 403 Forbidden but returns 200 OK
+4. Input validation NOT working - invalid phone formats and negative experience years accepted instead of 400 Bad Request
+5. Inactive user check NOT working - inactive tutors/teachers can still update profiles (should be 403)
+
+ROOT CAUSES TO INVESTIGATE:
+- TutorProfile/TeacherProfile serializer not updating fields correctly
+- Protected field filtering not implemented in serializer
+- HTTP status codes not correct for protected field violations
+- Database transaction/commit issues with profile updates
+- Permission checks not running before updates
+
+SYNC FLAGS TESTS:
+- All 7 tests PASSED (sync flags working correctly)

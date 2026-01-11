@@ -4,6 +4,7 @@
 # PHASE 2: Sync
 #
 # Synchronizes code from local to production server using rsync
+# Also syncs deploy/systemd-templates for service management
 ################################################################################
 
 set -euo pipefail
@@ -25,12 +26,13 @@ if [ "${DRY_RUN:-false}" = true ]; then
     log_info "[DRY-RUN] Would sync backend code"
     log_info "[DRY-RUN] Would sync frontend code"
     log_info "[DRY-RUN] Would sync scripts"
+    log_info "[DRY-RUN] Would sync deploy/systemd-templates"
     exit 0
 fi
 
 # Create necessary directories
 log_info "Creating remote directories..."
-ssh_cmd "mkdir -p '$PROD_HOME/backend' '$PROD_HOME/frontend' '$PROD_HOME/scripts'" "Create directories" || exit 1
+ssh_cmd "mkdir -p '$PROD_HOME/backend' '$PROD_HOME/frontend' '$PROD_HOME/scripts' '$PROD_HOME/deploy/systemd-templates'" "Create directories" || exit 1
 
 # Define rsync exclusions
 RSYNC_OPTS="-av --delete --delete-delay"
@@ -77,6 +79,14 @@ if [ -d "$LOCAL_ROOT/scripts" ]; then
 else
     log_info "[SKIPPED] Scripts directory not found"
 fi
+
+# Sync deploy/systemd-templates
+log_info "Syncing deploy/systemd-templates..."
+if ! rsync -av "$SCRIPT_DIR/systemd-templates/" "${PROD_SERVER}:${PROD_HOME}/deploy/systemd-templates/" >/dev/null 2>&1; then
+    log_error "Systemd templates sync failed"
+    exit 1
+fi
+log_success "Systemd templates synced"
 
 # Sync frontend (if not skipped)
 if [ "${SKIP_FRONTEND:-false}" = false ]; then

@@ -1,0 +1,23 @@
+[Unit]
+Description=THE_BOT Celery Worker
+After=network.target
+
+[Service]
+Type=simple
+User=mg
+WorkingDirectory=/home/mg/THE_BOT_platform/backend
+Environment="PATH=/home/mg/THE_BOT_platform/.venv/bin"
+ExecStart=/home/mg/THE_BOT_platform/.venv/bin/celery \
+    -A core \
+    worker \
+    --loglevel=info \
+    --concurrency=4 \
+    --logfile=/var/log/celery/worker.log
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=thebot-celery-worker
+
+[Install]
+WantedBy=multi-user.target

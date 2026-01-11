@@ -157,8 +157,8 @@ export class WebSocketService {
     }
 
     const targetUrl = this.currentUrl || this.config.url;
-    // Keep query string for authentication token passed in URL
-    const wsUrl = token ? `${targetUrl}?token=${encodeURIComponent(token)}` : targetUrl;
+    // SECURITY FIX: Never pass token in URL query string (exposed in browser history, proxy logs, referrer)
+    const wsUrl = targetUrl;
     const displayUrl = targetUrl.split("?")[0]; // For logging only
 
     if (this.isConnecting || this.connectionState === "connected") {
@@ -210,9 +210,8 @@ export class WebSocketService {
         this.reconnectAttempts = 0;
         this.startHeartbeat();
 
-        // Only send auth message if token was provided separately (not in URL)
-        // If token was in URL query string, middleware already authenticated
-        if (token && !this.currentUrl?.includes('token=')) {
+        // Send authentication message via WebSocket (secure: not in URL)
+        if (token) {
           this.log("debug", "Sending authentication message", {
             tokenLength: token.length,
             type: "auth",
@@ -283,7 +282,10 @@ export class WebSocketService {
             code: event.code,
             reason: event.reason,
           });
-          this.notifyAuthError(event.code, event.reason || "Invalid request parameters");
+          this.notifyAuthError(
+            event.code,
+            event.reason || "Invalid request parameters",
+          );
         } else if (event.code === 4001) {
           this.log("error", "Authentication error - token invalid or expired", {
             code: event.code,

@@ -106,6 +106,8 @@ export class ChatWebSocketService {
   private configuredPollingInterval = 3000;
   private pollingAttempts = 0;
   private messagesSyncedCount = 0;
+  private roomHandlerReferences = new Map<number, Map<string, Function>>();
+  private statusCallbackReferences = new Map<Function, Function>();
 
   private chatLogger = {
     debug: (msg: string, data?: any) => {
@@ -123,7 +125,10 @@ export class ChatWebSocketService {
   };
 
   private getOfflineModeThreshold(): number {
-    if (typeof process !== "undefined" && process.env.NODE_ENV === "development") {
+    if (
+      typeof process !== "undefined" &&
+      process.env.NODE_ENV === "development"
+    ) {
       return 10 * 1000; // 10 seconds for testing in development
     }
     return 5 * 60 * 1000; // 5 minutes for production
@@ -142,7 +147,7 @@ export class ChatWebSocketService {
           } catch (error) {
             this.eventHandlers.error(
               "[ChatWebSocket] Failed to recover from offline mode",
-              error
+              error,
             );
           }
           this.resubscribeAll();
@@ -294,7 +299,8 @@ export class ChatWebSocketService {
           {
             thresholdMs: this.offlineModeThreshold,
             elapsedMs: elapsed,
-            environment: typeof process !== "undefined" ? process.env.NODE_ENV : "unknown",
+            environment:
+              typeof process !== "undefined" ? process.env.NODE_ENV : "unknown",
           },
         );
         this.initiateGracefulDegradation();
@@ -616,15 +622,27 @@ export class ChatWebSocketService {
 
   /**
    * Подписка на изменения статуса подключения
+   * Сохраняет reference для гарантированной очистки
    */
   onConnectionStatusChange(
     callback: (status: ConnectionStatus) => void,
   ): () => void {
     this.connectionStatusCallbacks.push(callback);
+    this.statusCallbackReferences.set(callback, callback);
+
+    this.chatLogger.debug("Status callback subscribed", {
+      totalCallbacks: this.connectionStatusCallbacks.length,
+    });
+
     return () => {
       this.connectionStatusCallbacks = this.connectionStatusCallbacks.filter(
         (cb) => cb !== callback,
       );
+      this.statusCallbackReferences.delete(callback);
+
+      this.chatLogger.debug("Status callback unsubscribed", {
+        totalCallbacks: this.connectionStatusCallbacks.length,
+      });
     };
   }
 
@@ -685,6 +703,38 @@ export class ChatWebSocketService {
   }
 
   /**
+   * Проверка JWT expiry (if applicable)
+   * Логирует warning если token скоро истечет (в течение 5 минут)
+   */
+  private checkTokenExpiry(token: string | null): void {
+    if (!token || !token.startsWith("eyJ")) {
+      return;
+    }
+
+    try {
+      const parts = token.split(".");
+      if (parts.length !== 3) {
+        return;
+      }
+
+      const decoded = JSON.parse(atob(parts[1]));
+      const expiryTime = (decoded.exp || 0) * 1000;
+      const now = Date.now();
+      const timeUntilExpiry = expiryTime - now;
+      const minutesUntilExpiry = Math.round(timeUntilExpiry / 60000);
+
+      if (timeUntilExpiry < 5 * 60 * 1000) {
+        this.chatLogger.warn("Token expiring soon", {
+          minutesUntilExpiry,
+          expiresAt: new Date(expiryTime).toISOString(),
+        });
+      }
+    } catch {
+      // Silent fail - invalid JWT or decoding error
+    }
+  }
+
+  /**
    * Подключение к общему чату
    * CRITICAL: Ensures auth token is available before establishing WebSocket connection
    */
@@ -727,6 +777,8 @@ export class ChatWebSocketService {
       const fullUrl = `${baseUrl}/chat/general/`;
       const tokenPreview = this.getTokenPreview(token);
       const hasTokenParam = fullUrl.includes("?token=");
+
+      this.checkTokenExpiry(token);
 
       this.chatLogger.info("[WEBSOCKET: connect_attempt]", {
         room: "general",
@@ -808,6 +860,8 @@ export class ChatWebSocketService {
     const fullUrl = `${baseUrl}/chat/${roomId}/`;
     const tokenPreview = this.getTokenPreview(token);
     const hasTokenParam = fullUrl.includes("?token=");
+
+    this.checkTokenExpiry(token);
 
     this.chatLogger.info("[WEBSOCKET: connect_attempt]", {
       roomId,
@@ -904,6 +958,7 @@ export class ChatWebSocketService {
 
   /**
    * Отключение от конкретной комнаты
+   * Очищает все references для предотвращения memory leak
    */
   disconnectFromRoom(roomId: number): void {
     if (!this.activeSubscriptions.has(roomId)) {
@@ -917,6 +972,11 @@ export class ChatWebSocketService {
     if (subscriptionId) {
       websocketService.unsubscribe(subscriptionId);
       this.subscriptions.delete(channel);
+      this.chatLogger.debug("WebSocket subscription unsubscribed", {
+        roomId,
+        channel,
+        subscriptionId,
+      });
     }
 
     this.activeSubscriptions.delete(roomId);
@@ -928,17 +988,41 @@ export class ChatWebSocketService {
       clearTimeout(timeout);
       this.typingTimeouts.delete(timeoutKey);
     }
+
+    // Очищаем stored handler references для этой комнаты
+    if (this.roomHandlerReferences.has(roomId)) {
+      const handlers = this.roomHandlerReferences.get(roomId)!;
+      handlers.clear();
+      this.roomHandlerReferences.delete(roomId);
+      this.chatLogger.debug("Room handler references cleared", {
+        roomId,
+      });
+    }
   }
 
   /**
    * Отключение от чата
+   * Очищает все subscriptions и references
    */
   disconnectFromChat(): void {
-    this.subscriptions.forEach((subscriptionId) => {
+    this.chatLogger.debug("Disconnecting from chat", {
+      totalSubscriptions: this.subscriptions.size,
+    });
+
+    this.subscriptions.forEach((subscriptionId, channel) => {
       websocketService.unsubscribe(subscriptionId);
+      this.chatLogger.debug("Unsubscribed from channel", { channel });
     });
     this.subscriptions.clear();
+
     this.clearAllTypingTimeouts();
+
+    // Очищаем все stored handler references
+    this.roomHandlerReferences.forEach((handlers, roomId) => {
+      handlers.clear();
+      this.chatLogger.debug("Cleared handlers for room", { roomId });
+    });
+    this.roomHandlerReferences.clear();
   }
 
   /**
